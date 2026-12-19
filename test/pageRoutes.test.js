@@ -57,6 +57,16 @@ test("administrator help page covers application controls", () => {
   const help = fs.readFileSync(require.resolve("../public/pages/help.html"), "utf8");
 
   assert.match(help, /id="help-search"/);
+  assert.match(help, /Prijava i odjava korisnika/);
+  assert.match(help, /Brzi pregled cjelokupnog poslovanja/);
+  assert.match(help, /Izrada poslovne ponude i planiranje posla/);
+  assert.match(help, /Centralna baza ponavljajućih usluga i cijena/);
+  assert.match(help, /Operativno planiranje i evidencija izvršenih radova/);
+  assert.match(help, /Jedinstveni okvir za praćenje većeg posla/);
+  assert.match(help, /Dokumentiranje naplate i evidentiranje uplata/);
+  assert.match(help, /Kontrola artikala, zaliha i vrijednosti materijala/);
+  assert.match(help, /Analiza poslovnih podataka za odabrano razdoblje/);
+  assert.match(help, /Standardna pravila koja povezuju sve stranice/);
   assert.match(help, /Nadzorna ploča/);
   assert.match(help, /Ponude/);
   assert.match(help, /Računi/);
