@@ -4,7 +4,7 @@ const Offer = require("../models/Offer");
 const WorkOrder = require("../models/WorkOrder");
 const Invoice = require("../models/Invoice");
 const Project = require("../models/Project");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, requireRole } = require("../middleware/auth");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -28,7 +28,7 @@ router.get("/", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post("/", async (req, res, next) => {
+router.post("/", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
     const item = await Client.create(req.body);
     res.status(201).json({ success: true, item });
@@ -57,7 +57,7 @@ router.get("/:id", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.put("/:id", async (req, res, next) => {
+router.put("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
     const item = await Client.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Klijent nije pronađen." });
@@ -65,7 +65,7 @@ router.put("/:id", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.patch("/:id/archive", async (req, res, next) => {
+router.patch("/:id/archive", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
     const item = await Client.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
     if (!item) return res.status(404).json({ success: false, message: "Klijent nije pronađen." });
@@ -73,7 +73,7 @@ router.patch("/:id/archive", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.delete("/:id", async (req, res, next) => {
+router.delete("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
     const item = await Client.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Klijent nije pronađen." });

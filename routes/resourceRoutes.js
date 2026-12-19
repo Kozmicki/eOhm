@@ -1,7 +1,7 @@
 const express = require("express");
 const Equipment = require("../models/Equipment");
 const ActivityLog = require("../models/ActivityLog");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, requireRole } = require("../middleware/auth");
 
 const definitions = {
   equipment: { model: Equipment, name: "Oprema" },
@@ -45,7 +45,7 @@ function registerResourceRoutes(app) {
       }
     });
 
-    router.post("/", async (req, res, next) => {
+    router.post("/", requireRole("administrator", "manager"), async (req, res, next) => {
       try {
         if (!req.body || typeof req.body !== "object") return res.status(400).json({ success: false, message: "Neispravan JSON." });
         const item = await definition.model.create(req.body);
@@ -75,7 +75,7 @@ function registerResourceRoutes(app) {
       }
     });
 
-    router.put("/:id", async (req, res, next) => {
+    router.put("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
       try {
         const item = await definition.model.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
         if (!item) return res.status(404).json({ success: false, message: `${definition.name} nije pronađen.` });
@@ -92,7 +92,7 @@ function registerResourceRoutes(app) {
       }
     });
 
-    router.patch("/:id/archive", async (req, res, next) => {
+    router.patch("/:id/archive", requireRole("administrator", "manager"), async (req, res, next) => {
       try {
         const item = await definition.model.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
         if (!item) return res.status(404).json({ success: false, message: `${definition.name} nije pronađen.` });
@@ -102,7 +102,7 @@ function registerResourceRoutes(app) {
       }
     });
 
-    router.delete("/:id", async (req, res, next) => {
+    router.delete("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
       try {
         const item = await definition.model.findById(req.params.id);
         if (!item) return res.status(404).json({ success: false, message: `${definition.name} nije pronađen.` });
