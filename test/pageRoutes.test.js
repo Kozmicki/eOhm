@@ -20,6 +20,14 @@ test("admin-only permanent delete is available in generic CRUD", () => {
   assert.match(crud, /Trajno obrisati ovaj zapis/);
 });
 
+test("category options include category descriptions", () => {
+  const lineItems = fs.readFileSync(require.resolve("../public/js/line-items.js"), "utf8");
+
+  assert.match(lineItems, /categoryDescription/);
+  assert.match(lineItems, /category-description/);
+  assert.match(lineItems, /\$\{category\} — \$\{categoryDescription\(category\)\}/);
+});
+
 
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();

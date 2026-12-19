@@ -6,12 +6,44 @@ window.initLineItems = function initLineItems(containerId) {
   const readDecimal = (value) => value && typeof value === "object" && value.$numberDecimal !== undefined
     ? value.$numberDecimal
     : value ?? "";
+  const categoryDescriptions = {
+    "elektroinstalacije": "Polaganje instalacija, kutija i vodova za elektroopreme.",
+    "kućne elektroinstalacije": "Ugradnja i izvođenje elektroinstalacija u stambenim objektima.",
+    "industrijske instalacije": "Napojni i instalacijski radovi u industrijskim objektima.",
+    "mrežne instalacije": "LAN, TV, SAT i druge komunikacijske instalacije.",
+    "pametne instalacije": "Pametna upravljanja, automatizacija i povezana oprema.",
+    "završna montaža": "Montaža prekidača, utičnica, rasvjete i završne opreme.",
+    "rasvjeta": "Dobava i ugradnja unutarnjih i vanjskih rasvjetnih sustava.",
+    "razvodni ormari": "Izrada, montaža i priključivanje razvodnih ormara i osigurača.",
+    "ispitivanje i mjerenje": "Mjerenja zaštite, električnih parametara i ispravnosti instalacije.",
+    "dolazak i organizacija": "Dolazak na lokaciju, premještanja, organizacija i administrativni radovi.",
+    "tv i sat instalacije": "Ugradnja i podešavanje TV, SAT i prijemnih sustava.",
+    "priključivanje uređaja": "Priključivanje kućanskih, industrijskih i tehničkih uređaja.",
+    "video nadzor": "Montaža kamera, DVR/NVR sustava i prenosa snimaka.",
+    "solarni sustavi": "Projekti, montaža i priključivanje solarnih sustava i baterija.",
+    "uzemljenje i zaštita": "Izvedba uzemljenja i zaštite od prenapona i munje.",
+    "servis i održavanje": "Servisiranje, popravci i preventivno održavanje instalacija.",
+    "napojni vodovi": "Polaganje i priključivanje napojnih i energetskih vodova.",
+    "portafoni i videointerfoni": "Ugradnja, spajanje i podešavanje portafona i videointerfona.",
+    "protuprovalni sustavi": "Montaža alarma, senzora i protuprovalne opreme.",
+    "kontrola pristupa": "Čitači, brave, interfoni i sustavi kontrole ulaska.",
+    "protupožarni sustavi": "Detektori, dojave i protupožarna signalizacija.",
+    "punjači za električna vozila": "Montaža i priključivanje EV punjača.",
+    "demontaža": "Demontaža instalacija, opreme i elektro dijelova.",
+    "kompletne instalacije": "Kompletno projektiranje i izvođenje elektroinstalacija.",
+    "administracija": "Dokumentacija, prijave, nacrti i administrativni poslovi.",
+  };
+
+  function categoryDescription(category) {
+    const description = categoryDescriptions[String(category || "").trim().toLocaleLowerCase("hr")];
+    return description || (category ? `Usluge iz kategorije ${category}.` : "");
+  }
 
   function refreshCategoryOptions(categorySelect) {
     const selected = categorySelect.value;
     categorySelect.replaceChildren(new Option("Sve kategorije", ""));
     for (const category of [...new Set(services.map((service) => service.category).filter(Boolean))].sort()) {
-      categorySelect.add(new Option(category, category));
+      categorySelect.add(new Option(`${category} — ${categoryDescription(category)}`, category));
     }
     if ([...categorySelect.options].some((option) => option.value === selected)) categorySelect.value = selected;
   }
@@ -35,6 +67,11 @@ window.initLineItems = function initLineItems(containerId) {
     categoryLabel.textContent = "Kategorija";
     const categorySelect = document.createElement("select");
     categorySelect.className = "form-select category-select";
+    const categoryDescriptionText = document.createElement("div");
+    categoryDescriptionText.className = "form-text category-description";
+    const updateCategoryDescription = () => {
+      categoryDescriptionText.textContent = categoryDescription(categorySelect.value);
+    };
     const serviceLabel = document.createElement("label");
     serviceLabel.className = "form-label small";
     serviceLabel.textContent = "Usluga iz cjenika";
@@ -45,6 +82,7 @@ window.initLineItems = function initLineItems(containerId) {
     refreshServiceOptions(categorySelect, serviceSelect);
     if (item.category) categorySelect.value = item.category;
     refreshServiceOptions(categorySelect, serviceSelect);
+    updateCategoryDescription();
 
     const controls = [
       ["name", "Naziv stavke", "text", item.name || "", "col-md-3"],
@@ -77,7 +115,7 @@ window.initLineItems = function initLineItems(containerId) {
 
     const serviceColumn = document.createElement("div");
     serviceColumn.className = "col-md-3";
-    serviceColumn.append(categoryLabel, categorySelect, serviceLabel, serviceSelect);
+    serviceColumn.append(categoryLabel, categorySelect, categoryDescriptionText, serviceLabel, serviceSelect);
     row.prepend(serviceColumn);
 
     const serviceId = item.service && (item.service._id || item.service);
@@ -89,7 +127,10 @@ window.initLineItems = function initLineItems(containerId) {
       }
       serviceSelect.value = serviceId;
     }
-    categorySelect.addEventListener("change", () => refreshServiceOptions(categorySelect, serviceSelect));
+    categorySelect.addEventListener("change", () => {
+      refreshServiceOptions(categorySelect, serviceSelect);
+      updateCategoryDescription();
+    });
     serviceSelect.addEventListener("change", () => {
       const selected = services.find((service) => service._id === serviceSelect.value);
       if (!selected) return;
