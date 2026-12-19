@@ -32,18 +32,6 @@
     settings: "Uređujete podatke obrta i korisnike te procjenjujete isplativost poslova.",
   };
   const description = descriptions[document.body.dataset.page];
-  const content = document.querySelector(".dashboard-content > .container-fluid");
-  if (description && content) {
-    const info = document.createElement("div");
-    info.className = "page-intro";
-    const icon = document.createElement("i");
-    icon.className = "bi bi-info-circle";
-    icon.setAttribute("aria-hidden", "true");
-    const text = document.createElement("p");
-    text.textContent = description;
-    info.append(icon, text);
-    content.prepend(info);
-  }
 
   async function loadFragment(selector, url) {
     const host = document.querySelector(selector);
@@ -56,7 +44,32 @@
   await loadFragment("[data-navbar]", "/components/navbar.html");
 
   const title = document.body.dataset.title;
-  if (title) document.querySelector("#page-title")?.replaceChildren(document.createTextNode(title));
+  const pageTitle = document.querySelector("#page-title");
+  if (title) pageTitle?.replaceChildren(document.createTextNode(title));
+  if (description && pageTitle) {
+    const info = document.createElement("span");
+    info.className = "page-intro";
+    const button = document.createElement("button");
+    button.className = "page-intro-button";
+    button.type = "button";
+    button.setAttribute("aria-label", "Više informacija o stranici");
+    button.setAttribute("aria-describedby", "page-description");
+    button.addEventListener("click", () => button.focus());
+    button.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") button.blur();
+    });
+    const icon = document.createElement("i");
+    icon.className = "bi bi-info-circle";
+    icon.setAttribute("aria-hidden", "true");
+    button.append(icon);
+    const text = document.createElement("span");
+    text.id = "page-description";
+    text.className = "page-intro-text";
+    text.setAttribute("role", "tooltip");
+    text.textContent = description;
+    info.append(button, text);
+    pageTitle.after(info);
+  }
 
   const page = document.body.dataset.page;
   if (page) {
