@@ -180,6 +180,14 @@ window.initLineItems = function initLineItems(containerId) {
     for (const item of items || []) addRow(item);
   }
 
+  function setOfferLocked(locked) {
+    list.querySelectorAll("input, select, button").forEach((control) => {
+      control.disabled = Boolean(locked);
+    });
+    const addButton = container.querySelector("[data-add-item]");
+    if (addButton) addButton.disabled = Boolean(locked);
+  }
+
   addButton.addEventListener("click", () => addRow());
   ErpApi.get("/api/services?active=true&archived=false")
     .then((response) => {
@@ -193,5 +201,5 @@ window.initLineItems = function initLineItems(containerId) {
     })
     .catch((error) => window.showErpMessage?.(error.message));
 
-  return { addRow, getItems, setItems, reset: () => list.replaceChildren() };
+  return { addRow, getItems, setItems, setOfferLocked, reset: () => list.replaceChildren() };
 };

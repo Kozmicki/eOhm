@@ -1,6 +1,28 @@
 const invoiceLines = initLineItems("invoice-items");
 const paymentModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#payment-modal"));
 const externalResponsesModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#external-responses-modal"));
+const offerField = () => document.querySelector("#crud-form").elements.offer;
+
+async function loadOfferItems(offerId) {
+  invoiceLines.setOfferLocked(false);
+  if (!offerId) {
+    invoiceLines.reset();
+    return;
+  }
+  try {
+    const result = await ErpApi.get(`/api/offers/${offerId}`);
+    const offer = result.item;
+    const form = document.querySelector("#crud-form");
+    if (offer.client?._id) form.elements.client.value = offer.client._id;
+    if (offer.project?._id) form.elements.project.value = offer.project._id;
+    invoiceLines.setItems(offer.items || []);
+    invoiceLines.setOfferLocked(true);
+  } catch (error) {
+    offerField().value = "";
+    invoiceLines.reset();
+    window.showErpMessage?.(error.message);
+  }
+}
 
 initCrud({
   resource: "invoices",
@@ -32,8 +54,14 @@ initCrud({
     { name: "paymentStatus" },
   ],
   transform(body) { body.items = invoiceLines.getItems(); return body; },
-  onNew() { invoiceLines.reset(); },
-  onEdit(item) { invoiceLines.setItems(item.items); },
+  onNew() {
+    invoiceLines.reset();
+    invoiceLines.setOfferLocked(false);
+  },
+  onEdit(item) {
+    invoiceLines.setItems(item.items);
+    invoiceLines.setOfferLocked(Boolean(item.offer));
+  },
   actions: [
     { name: "pdf", label: "PDF" },
     { name: "ready", label: "Spremi za izdavanje", when: (item) => item.status === "nacrt", managerOnly: true },
@@ -76,6 +104,10 @@ initCrud({
     window.reloadInvoices = reload;
     window.flashInvoice = flash;
   },
+});
+
+document.querySelector("#crud-form").addEventListener("change", (event) => {
+  if (event.target === offerField()) loadOfferItems(event.target.value);
 });
 
 document.querySelector("#payment-form").addEventListener("submit", async (event) => {

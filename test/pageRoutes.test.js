@@ -30,6 +30,17 @@ test("category options include category descriptions", () => {
   assert.match(lineItems, /Vanjski elektroradovi u Knauf fasadama/);
 });
 
+test("invoice creation loads items from selected offer", () => {
+  const invoices = fs.readFileSync(require.resolve("../public/js/invoices.js"), "utf8");
+  const invoiceRoute = fs.readFileSync(require.resolve("../routes/invoiceRoutes.js"), "utf8");
+
+  assert.match(invoices, /loadOfferItems/);
+  assert.match(invoices, /invoiceLines\.setItems\(offer\.items/);
+  assert.match(invoices, /invoiceLines\.setOfferLocked\(true\)/);
+  assert.match(invoiceRoute, /Offer\.findById\(req\.body\.offer\)/);
+  assert.match(invoiceRoute, /items = offer\.items/);
+});
+
 
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();

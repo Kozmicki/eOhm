@@ -4,6 +4,7 @@ const Payment = require("../models/Payment");
 const Project = require("../models/Project");
 const BusinessSettings = require("../models/BusinessSettings");
 const Client = require("../models/Client");
+const Offer = require("../models/Offer");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { createWithAvailableNumber } = require("../services/numberingService");
 const { calculateOffer, toCents, fromCents, decimal } = require("../services/calculationService");
@@ -35,19 +36,30 @@ router.get("/", async (req, res, next) => {
 
 router.post("/", async (req, res, next) => {
   try {
-    if (!Array.isArray(req.body.items) || req.body.items.length === 0) {
+    let offer = null;
+    let items = req.body.items;
+    if (req.body.offer) {
+      offer = await Offer.findById(req.body.offer);
+      if (!offer || offer.archived) {
+        return res.status(400).json({ success: false, message: "Odaberite postojeću, aktivnu ponudu." });
+      }
+      items = offer.items;
+    }
+    if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: "Račun mora sadržavati barem jednu stavku." });
     }
+    const clientId = offer ? offer.client : req.body.client;
+    const projectId = offer?.project || req.body.project || null;
     const [settings, client] = await Promise.all([
       BusinessSettings.findOne(),
-      Client.findById(req.body.client),
+      Client.findById(clientId),
     ]);
     if (!client || client.archived) return res.status(400).json({ success: false, message: "Odaberite postojećeg, aktivnog klijenta." });
     const applicableTaxRate = settings?.taxStatus === "u sustavu PDV-a"
       ? String(settings.vatRate?.toString ? settings.vatRate.toString() : settings.vatRate || 25)
       : "0";
     const taxRate = applicableTaxRate;
-    const totals = calculateOffer(req.body.items, taxRate);
+    const totals = calculateOffer(items, taxRate);
     const {
       number, status, paymentStatus, archived, paidAmount, externalResponses,
       fiscalized, eracunReady, snapshot: ignoredSnapshot, taxRate: ignoredTaxRate,
@@ -55,6 +67,8 @@ router.post("/", async (req, res, next) => {
     } = req.body;
     const item = await createWithAvailableNumber("RAC", Invoice, {
       ...input,
+      client: clientId,
+      project: projectId,
       status: "nacrt",
       paymentStatus: calculatePaymentStatus("0", totals.total, input.dueDate),
       archived: false,
@@ -91,7 +105,14 @@ router.put("/:id", async (req, res, next) => {
     const current = await Invoice.findById(req.params.id);
     if (!current) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
     if (current.status !== "nacrt") return res.status(409).json({ success: false, message: "Moguće je uređivati samo račune u nacrtu." });
-    const totals = req.body.items ? calculateOffer(req.body.items, current.taxRate) : null;
+    let offer = null;
+    if (req.body.offer) {
+      offer = await Offer.findById(req.body.offer);
+      if (!offer || offer.archived) return res.status(400).json({ success: false, message: "Odaberite postojeću, aktivnu ponudu." });
+    }
+    const totals = offer?.items ? calculateOffer(offer.items, current.taxRate)
+      : req.body.items ? calculateOffer(req.body.items, current.taxRate)
+        : null;
     const {
       taxRate, number, snapshot, subtotal, total, taxAmount, paidAmount, status, paymentStatus, externalResponses,
       fiscalized, eracunReady, ...editable
@@ -103,6 +124,7 @@ router.put("/:id", async (req, res, next) => {
     const update = {
       ...editable,
       ...(totals || {}),
+      ...(offer ? { client: offer.client, project: offer.project || null } : {}),
       paymentStatus: calculatePaymentStatus(current.paidAmount, updatedTotal, editable.dueDate || current.dueDate),
     };
     const item = await Invoice.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
