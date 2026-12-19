@@ -2,8 +2,8 @@ const express = require("express");
 const path = require("path");
 const fs = require("fs");
 const Document = require("../models/Document");
-const { requireAuth } = require("../middleware/auth");
-const { upload } = require("../middleware/upload");
+const { requireAuth, requireRole } = require("../middleware/auth");
+const { upload, verifyFileSignature } = require("../middleware/upload");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -19,6 +19,7 @@ router.get("/", async (req, res, next) => {
 router.post("/", upload.single("file"), async (req, res, next) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: "Datoteka je obavezna." });
+    verifyFileSignature(req.file);
     const item = await Document.create({
       name: req.body.name || req.file.originalname,
       type: req.body.type || "ostalo",
@@ -43,7 +44,7 @@ router.get("/:id/download", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.delete("/:id", async (req, res, next) => {
+router.delete("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
     const item = await Document.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
     if (!item) return res.status(404).json({ success: false, message: "Dokument nije pronađen." });

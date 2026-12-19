@@ -1,9 +1,12 @@
 const express = require("express");
 const WorkOrder = require("../models/WorkOrder");
+const User = require("../models/User");
 const Project = require("../models/Project");
 const Material = require("../models/Material");
 const { requireAuth } = require("../middleware/auth");
 const { nextNumber } = require("../services/numberingService");
+const mongoose = require("mongoose");
+const { withTransactionFallback } = require("../services/transactionService");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -14,14 +17,26 @@ router.get("/", async (req, res, next) => {
     if (req.query.status) query.status = req.query.status;
     if (req.query.client) query.client = req.query.client;
     if (req.query.archived !== undefined) query.archived = req.query.archived === "true";
+    if (req.query.search) {
+      const regex = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      query.$or = [{ number: regex }, { location: regex }, { description: regex }];
+    }
     const items = await WorkOrder.find(query).populate("client", "name").populate("offer", "number").sort({ createdAt: -1 }).limit(500);
+    res.json({ success: true, items });
+  } catch (error) { next(error); }
+});
+
+router.get("/assignees", async (req, res, next) => {
+  try {
+    const items = await User.find({ active: true }).select("name role").sort({ name: 1 });
     res.json({ success: true, items });
   } catch (error) { next(error); }
 });
 
 router.post("/", async (req, res, next) => {
   try {
-    const item = await WorkOrder.create({ ...req.body, number: await nextNumber("RN", "WorkOrder") });
+    const { number, materials, status, archived, ...input } = req.body;
+    const item = await WorkOrder.create({ ...input, number: await nextNumber("RN", "WorkOrder"), status: "novi" });
     if (item.project) await Project.findByIdAndUpdate(item.project, { $addToSet: { workOrders: item.id } });
     res.status(201).json({ success: true, item });
   } catch (error) { next(error); }
@@ -37,7 +52,11 @@ router.get("/:id", async (req, res, next) => {
 
 router.put("/:id", async (req, res, next) => {
   try {
-    const item = await WorkOrder.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const {
+      number, materials, status, archived, offer, client, project,
+      ...editable
+    } = req.body;
+    const item = await WorkOrder.findByIdAndUpdate(req.params.id, editable, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Radni nalog nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -59,26 +78,69 @@ router.post("/:id/materials", async (req, res, next) => {
     if (!workOrder) return res.status(404).json({ success: false, message: "Radni nalog nije pronađen." });
     const material = await Material.findById(req.body.material);
     if (!material) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
-    const quantity = Number(req.body.quantity);
-    if (!Number.isFinite(quantity) || quantity <= 0) return res.status(400).json({ success: false, message: "Količina mora biti veća od nule." });
-    const available = Number(material.quantity.toString());
-    if (quantity > available) return res.status(409).json({ success: false, message: "Nema dovoljne količine na skladištu." });
-    workOrder.materials.push({
-      material: material.id,
-      name: material.name,
-      quantity: String(quantity),
-      unit: material.unit,
+    const quantity = String(req.body.quantity ?? "");
+    if (!/^\d+(?:\.\d{1,4})?$/.test(quantity) || Number(quantity) <= 0) return res.status(400).json({ success: false, message: "Količina mora biti veća od nule." });
+    const amount = new mongoose.Types.Decimal128(quantity);
+    const movementId = new mongoose.Types.ObjectId();
+    const movement = {
+      _id: movementId,
+      type: "izlaz",
+      quantity,
       unitPrice: material.salePrice,
-    });
-    await workOrder.save();
-    material.quantity = String(available - quantity);
-    material.movements.push({ type: "izlaz", quantity: String(quantity), unitPrice: material.salePrice, reason: `Radni nalog ${workOrder.number}`, referenceType: "WorkOrder", referenceId: workOrder.id });
-    await material.save();
-    res.json({ success: true, item: workOrder });
+      reason: `Radni nalog ${workOrder.number}`,
+      referenceType: "WorkOrder",
+      referenceId: workOrder.id,
+    };
+    const line = { material: material.id, name: material.name, quantity, unit: material.unit, unitPrice: material.salePrice };
+    let stockConsumed = false;
+    const consume = async (session) => {
+      const options = { new: true, runValidators: true, ...(session ? { session } : {}) };
+      const updatedMaterial = await Material.findOneAndUpdate(
+        { _id: material.id, archived: false, quantity: { $gte: amount } },
+        { $inc: { quantity: new mongoose.Types.Decimal128(`-${quantity}`) }, $push: { movements: movement } },
+        options
+      );
+      if (!updatedMaterial) throw Object.assign(new Error("Nema dovoljne količine na skladištu."), { status: 409 });
+      stockConsumed = true;
+      const updatedWorkOrder = await WorkOrder.findByIdAndUpdate(
+        workOrder.id,
+        { $push: { materials: line } },
+        options
+      );
+      if (!updatedWorkOrder) throw Object.assign(new Error("Radni nalog više nije dostupan."), { status: 404 });
+      return updatedWorkOrder;
+    };
+    const updatedWorkOrder = await withTransactionFallback(
+      consume,
+      async () => {
+        stockConsumed = false;
+        try {
+          await consume(null);
+        } catch (error) {
+          if (stockConsumed) {
+            await Material.findOneAndUpdate(
+              { _id: material.id },
+              { $inc: { quantity: amount }, $pull: { movements: { _id: movementId } } }
+            );
+          }
+          throw error;
+        }
+        return WorkOrder.findById(workOrder.id).populate("materials.material");
+      }
+    );
+    res.json({ success: true, item: updatedWorkOrder });
   } catch (error) { next(error); }
 });
 
 router.delete("/:id", async (req, res, next) => {
+  try {
+    const item = await WorkOrder.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    if (!item) return res.status(404).json({ success: false, message: "Radni nalog nije pronađen." });
+    res.json({ success: true, item });
+  } catch (error) { next(error); }
+});
+
+router.patch("/:id/archive", async (req, res, next) => {
   try {
     const item = await WorkOrder.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
     if (!item) return res.status(404).json({ success: false, message: "Radni nalog nije pronađen." });

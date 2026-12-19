@@ -1,6 +1,7 @@
 node_modules/
 .env
 storage/*
-public/uploads/*
+storage/documents/*
+!storage/documents/.gitkeep
 npm-debug.log*
 .DS_Store

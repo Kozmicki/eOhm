@@ -1,76 +1,184 @@
 const express = require("express");
+const PDFDocument = require("pdfkit");
 const Invoice = require("../models/Invoice");
+const Payment = require("../models/Payment");
 const Expense = require("../models/Expense");
 const Project = require("../models/Project");
 const WorkOrder = require("../models/WorkOrder");
 const Material = require("../models/Material");
-const Service = require("../models/Service");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, requireRole } = require("../middleware/auth");
 const { toNumber } = require("../services/calculationService");
 
 const router = express.Router();
 router.use(requireAuth);
+router.use(requireRole("administrator", "manager"));
 
 function dateFilter(req) {
   const query = {};
-  if (req.query.from) query.$gte = new Date(req.query.from);
+  if (req.query.from) {
+    query.$gte = new Date(req.query.from);
+    if (Number.isNaN(query.$gte.getTime())) throw Object.assign(new Error("Neispravan početni datum."), { status: 400 });
+  }
   if (req.query.to) {
     const end = new Date(req.query.to);
+    if (Number.isNaN(end.getTime())) throw Object.assign(new Error("Neispravan završni datum."), { status: 400 });
     end.setHours(23, 59, 59, 999);
     query.$lte = end;
+  }
+  if (query.$gte && query.$lte && query.$gte > query.$lte) {
+    throw Object.assign(new Error("Početni datum mora biti prije završnog datuma."), { status: 400 });
   }
   return Object.keys(query).length ? query : undefined;
 }
 
+async function buildReport(req) {
+  const range = dateFilter(req);
+  const [invoices, payments, expenses, projects, orders, materials] = await Promise.all([
+    Invoice.find({ archived: false, status: { $ne: "storniran" }, ...(range ? { issueDate: range } : {}) }).populate("client", "name"),
+    Payment.find(range ? { date: range } : {}),
+    Expense.find({ archived: false, ...(range ? { date: range } : {}) }),
+    Project.find({ archived: false }).populate("client", "name"),
+    WorkOrder.find({ archived: false, ...(range ? { actualStart: range } : {}) }).populate("client", "name"),
+    Material.find({ archived: false }),
+  ]);
+  const revenue = payments.reduce((sum, item) => sum + toNumber(item.amount), 0);
+  const costs = expenses.reduce((sum, item) => sum + (item.isOwnerDraw ? 0 : toNumber(item.amount)), 0);
+  const laborHours = orders.reduce((sum, item) => sum + toNumber(item.laborHours), 0);
+  const movementRange = range;
+  const materialMovements = materials.flatMap((material) => material.movements
+    .filter((movement) => movement.type === "izlaz" && (!movementRange || !movement.date || (movement.date >= movementRange.$gte || !movementRange.$gte) && (movement.date <= movementRange.$lte || !movementRange.$lte)))
+    .map((movement) => ({
+      material: material.name,
+      quantity: toNumber(movement.quantity),
+      unit: material.unit,
+      value: toNumber(movement.quantity) * toNumber(movement.unitPrice),
+    })));
+
+  const clientRevenue = new Map();
+  for (const invoice of invoices) {
+    const name = invoice.client?.name || "Nepoznati klijent";
+    clientRevenue.set(name, (clientRevenue.get(name) || 0) + toNumber(invoice.paidAmount));
+  }
+
+  const monthlyRevenue = new Map();
+  for (const payment of payments) {
+    const date = payment.date;
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    monthlyRevenue.set(key, (monthlyRevenue.get(key) || 0) + toNumber(payment.amount));
+  }
+  const monthlyCosts = new Map();
+  for (const expense of expenses.filter((item) => !item.isOwnerDraw)) {
+    const key = `${expense.date.getFullYear()}-${String(expense.date.getMonth() + 1).padStart(2, "0")}`;
+    monthlyCosts.set(key, (monthlyCosts.get(key) || 0) + toNumber(expense.amount));
+  }
+
+  const serviceUsage = new Map();
+  for (const invoice of invoices) {
+    for (const item of invoice.items) {
+      const current = serviceUsage.get(item.name) || { name: item.name, count: 0, quantity: 0, revenue: 0 };
+      current.count += 1;
+      current.quantity += toNumber(item.quantity);
+      current.revenue += toNumber(item.lineTotal);
+      serviceUsage.set(item.name, current);
+    }
+  }
+
+  const projectPerformance = projects.map((project) => {
+    const projectRevenue = invoices.filter((invoice) => String(invoice.project) === project.id).reduce((sum, invoice) => sum + toNumber(invoice.paidAmount), 0);
+    const projectOrders = orders.filter((order) => String(order.project) === project.id);
+    const projectCosts = expenses.filter((expense) => !expense.isOwnerDraw && String(expense.project) === project.id).reduce((sum, expense) => sum + toNumber(expense.amount), 0)
+      + projectOrders.reduce((sum, order) => sum + order.materials.reduce((cost, line) => cost + toNumber(line.quantity) * toNumber(line.unitPrice), 0), 0);
+    return {
+      id: project.id,
+      name: project.name,
+      client: project.client?.name || "",
+      status: project.status,
+      budget: toNumber(project.budget),
+      revenue: projectRevenue,
+      costs: projectCosts,
+      profit: projectRevenue - projectCosts,
+    };
+  });
+
+  return {
+    revenue,
+    costs,
+    profit: revenue - costs,
+    laborHours,
+    spentMaterial: materialMovements.reduce((sum, movement) => sum + movement.value, 0),
+    materialMovements,
+    monthlyRevenue: [...monthlyRevenue].map(([month, amount]) => ({ month, amount })),
+    monthlyCosts: [...monthlyCosts].map(([month, amount]) => ({ month, amount })),
+    clientRevenue: [...clientRevenue].map(([name, amount]) => ({ name, amount })),
+    serviceUsage: [...serviceUsage.values()].sort((a, b) => b.count - a.count),
+    projectPerformance,
+    collections: {
+      outstanding: invoices.reduce((sum, invoice) => sum + Math.max(0, toNumber(invoice.total) - toNumber(invoice.paidAmount)), 0),
+      count: invoices.filter((invoice) => toNumber(invoice.paidAmount) < toNumber(invoice.total)).length,
+    },
+    invoiceCount: invoices.length,
+  };
+}
+
 router.get("/summary", async (req, res, next) => {
   try {
-    const issuedAt = dateFilter(req);
-    const invoiceQuery = { archived: false, ...(issuedAt ? { issueDate: issuedAt } : {}) };
-    const expenseQuery = { archived: false, ...(issuedAt ? { date: issuedAt } : {}) };
-    const [invoices, expenses, projects, orders, materials] = await Promise.all([
-      Invoice.find(invoiceQuery).populate("client", "name"),
-      Expense.find(expenseQuery),
-      Project.find({ archived: false }).populate("client", "name"),
-      WorkOrder.find({ archived: false }).populate("client", "name"),
-      Material.find({ archived: false }),
-    ]);
-    const revenue = invoices.reduce((sum, item) => sum + toNumber(item.paidAmount), 0);
-    const costs = expenses.reduce((sum, item) => sum + (item.isOwnerDraw ? 0 : toNumber(item.amount)), 0);
-    const laborHours = orders.reduce((sum, item) => sum + toNumber(item.laborHours), 0);
-    const spentMaterial = materials.reduce((sum, item) => sum + item.movements.filter((move) => move.type === "izlaz").reduce((movementSum, move) => movementSum + toNumber(move.quantity) * toNumber(move.unitPrice), 0), 0);
-
-    const clientRevenue = {};
-    for (const invoice of invoices) {
-      const name = invoice.client?.name || "Nepoznati klijent";
-      clientRevenue[name] = (clientRevenue[name] || 0) + toNumber(invoice.paidAmount);
-    }
-
-    res.json({
-      success: true,
-      revenue,
-      costs,
-      profit: revenue - costs,
-      laborHours,
-      spentMaterial,
-      clientRevenue: Object.entries(clientRevenue).map(([name, amount]) => ({ name, amount })),
-      projects: projects.map((project) => ({ id: project.id, name: project.name, status: project.status, budget: toNumber(project.budget) })),
-      invoiceCount: invoices.length,
-    });
+    res.json({ success: true, ...(await buildReport(req)) });
   } catch (error) { next(error); }
 });
 
 router.get("/csv", async (req, res, next) => {
   try {
-    const issuedAt = dateFilter(req);
-    const query = { archived: false, ...(issuedAt ? { issueDate: issuedAt } : {}) };
-    const invoices = await Invoice.find(query).populate("client", "name");
-    const lines = ["Broj;Datum;Klijent;Status;Ukupan iznos;Uplaćeno"];
-    for (const invoice of invoices) {
-      lines.push([invoice.number, invoice.issueDate?.toISOString().slice(0, 10), invoice.client?.name || "", invoice.status, toNumber(invoice.total).toFixed(2), toNumber(invoice.paidAmount).toFixed(2)].join(";"));
+    const range = dateFilter(req);
+    const cell = (value) => {
+      const safe = String(value ?? "").replace(/^[\s]*[=+\-@]/, (prefix) => `'${prefix}`).replaceAll('"', '""');
+      return `"${safe}"`;
+    };
+    let rows;
+    let filename;
+    if (req.query.type === "expenses") {
+      const items = await Expense.find({ archived: false, ...(range ? { date: range } : {}) }).populate("supplier", "name").sort({ date: 1 });
+      rows = [["Datum", "Kategorija", "Opis", "Dobavljač", "Iznos", "Privatna isplata"]];
+      rows.push(...items.map((item) => [item.date?.toISOString().slice(0, 10), item.category, item.description, item.supplier?.name || "", toNumber(item.amount).toFixed(2), item.isOwnerDraw ? "Da" : "Ne"]));
+      filename = "troskovi.csv";
+    } else {
+      const items = await Invoice.find({ archived: false, ...(range ? { issueDate: range } : {}) }).populate("client", "name").sort({ issueDate: 1 });
+      rows = [["Broj", "Datum", "Klijent", "Status", "Ukupan iznos", "Uplaćeno"]];
+      rows.push(...items.map((invoice) => [invoice.number, invoice.issueDate?.toISOString().slice(0, 10), invoice.client?.name || "", invoice.status, toNumber(invoice.total).toFixed(2), toNumber(invoice.paidAmount).toFixed(2)]));
+      filename = "racuni.csv";
     }
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader("Content-Disposition", 'attachment; filename="racuni.csv"');
-    res.send(`\ufeff${lines.join("\n")}`);
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.send(`\ufeff${rows.map((row) => row.map(cell).join(";")).join("\r\n")}`);
+  } catch (error) { next(error); }
+});
+
+router.get("/pdf", async (req, res, next) => {
+  try {
+    const report = await buildReport(req);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", 'inline; filename="izvjestaj-poslovanja.pdf"');
+    const pdf = new PDFDocument({ margin: 48, size: "A4" });
+    pdf.pipe(res);
+    pdf.font("Helvetica-Bold").fontSize(20).text("Izvještaj poslovanja", { align: "center" });
+    pdf.moveDown();
+    pdf.font("Helvetica").fontSize(11)
+      .text(`Prihodi: ${report.revenue.toFixed(2)} EUR`)
+      .text(`Troškovi: ${report.costs.toFixed(2)} EUR`)
+      .text(`Razlika: ${report.profit.toFixed(2)} EUR`)
+      .text(`Nenaplaćena potraživanja: ${report.collections.outstanding.toFixed(2)} EUR`)
+      .text(`Radni sati: ${report.laborHours.toFixed(2)}`)
+      .text(`Utrošeni materijal: ${report.spentMaterial.toFixed(2)} EUR`);
+    pdf.moveDown().font("Helvetica-Bold").text("Profitabilnost projekata");
+    pdf.font("Helvetica").fontSize(9);
+    for (const project of report.projectPerformance) {
+      pdf.text(`${project.name} · ${project.client} · Prihodi ${project.revenue.toFixed(2)} EUR · Troškovi ${project.costs.toFixed(2)} EUR · Rezultat ${project.profit.toFixed(2)} EUR`);
+    }
+    pdf.moveDown().font("Helvetica-Bold").text("Najčešće fakturirane usluge");
+    pdf.font("Helvetica").fontSize(9);
+    for (const service of report.serviceUsage.slice(0, 30)) {
+      pdf.text(`${service.name} · ${service.count} stavki · ${service.quantity.toFixed(2)} jedinica · ${service.revenue.toFixed(2)} EUR`);
+    }
+    pdf.end();
   } catch (error) { next(error); }
 });
 

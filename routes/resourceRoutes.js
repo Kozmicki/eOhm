@@ -1,22 +1,10 @@
 const express = require("express");
-const Client = require("../models/Client");
-const Service = require("../models/Service");
-const Supplier = require("../models/Supplier");
-const Material = require("../models/Material");
 const Equipment = require("../models/Equipment");
-const Expense = require("../models/Expense");
-const Project = require("../models/Project");
 const ActivityLog = require("../models/ActivityLog");
 const { requireAuth } = require("../middleware/auth");
 
 const definitions = {
-  clients: { model: Client, name: "Klijent" },
-  services: { model: Service, name: "Usluga" },
-  suppliers: { model: Supplier, name: "Dobavljač" },
-  materials: { model: Material, name: "Materijal" },
   equipment: { model: Equipment, name: "Oprema" },
-  expenses: { model: Expense, name: "Trošak" },
-  projects: { model: Project, name: "Projekt" },
 };
 
 function escapeRegex(value) {

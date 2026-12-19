@@ -1,4 +1,122 @@
-<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Radni nalozi</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/css/style.css" rel="stylesheet"></head>
-<body data-page="work-orders" data-title="Radni nalozi"><main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div><div class="container-fluid py-4"><div class="d-flex gap-2 mb-3"><input id="search" class="form-control" placeholder="Pretraži radne naloge"><button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi nalog</button></div><div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0"><thead><tr><th>Broj</th><th>Klijent</th><th>Lokacija</th><th>Status</th><th>Početak</th><th>Sati</th><th>Akcije</th></tr></thead><tbody id="table-body"></tbody></table></div></div></div></section></main>
-<div class="modal fade" id="crud-modal"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h5" id="crud-modal-title">Radni nalog</h2><button class="btn-close" data-bs-dismiss="modal"></button></div><form id="crud-form"><div class="modal-body"><div id="crud-fields" class="row g-3"></div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Odustani</button><button class="btn btn-primary" type="submit">Spremi</button></div></form></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script><script src="/js/api.js"></script><script src="/js/main.js"></script><script src="/js/generic-crud.js"></script><script>initCrud({resource:"work-orders",title:"Radni nalog",fields:[{name:"client",label:"ID klijenta",required:true},{name:"offer",label:"ID ponude"},{name:"project",label:"ID projekta"},{name:"location",label:"Lokacija"},{name:"description",label:"Opis radova",type:"textarea",full:true},{name:"plannedStart",label:"Planirani početak",type:"datetime-local"},{name:"plannedEnd",label:"Planirani završetak",type:"datetime-local"},{name:"actualStart",label:"Stvarni početak",type:"datetime-local"},{name:"actualEnd",label:"Stvarni završetak",type:"datetime-local"},{name:"laborHours",label:"Utrošeni sati",type:"number"},{name:"additionalWorks",label:"Dodatni radovi",type:"textarea",full:true},{name:"notes",label:"Napomene",type:"textarea",full:true},{name:"status",label:"Status",type:"select",options:["novi","planiran","u tijeku","na čekanju","završen","predan klijentu"]}],columns:[{name:"number"},{name:"client",format:v=>v?.name||v||"-"},{name:"location"},{name:"status"},{name:"plannedStart",format:v=>v?new Date(v).toLocaleDateString("hr-HR"):"-"},{name:"laborHours",format:v=>v?.toString?.()||v||"0"}]});</script></body></html>
+<!doctype html>
+<html lang="hr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Radni nalozi</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="work-orders" data-title="Radni nalozi">
+  <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
+    <div class="container-fluid py-4">
+      <div class="d-flex gap-2 mb-3"><input id="search" class="form-control" placeholder="Pretražite radne naloge"><button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi nalog</button></div>
+      <div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0">
+        <thead><tr><th>Broj</th><th>Klijent</th><th>Lokacija</th><th>Status</th><th>Početak</th><th>Sati</th><th>Akcije</th></tr></thead><tbody id="table-body"></tbody>
+      </table></div></div>
+    </div>
+  </section></main>
+  <div class="modal fade" id="crud-modal"><div class="modal-dialog modal-xl"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5" id="crud-modal-title">Radni nalog</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="crud-form"><div class="modal-body"><div id="crud-fields" class="row g-3"></div></div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Odustani</button><button class="btn btn-primary" type="submit">Spremi</button></div></form>
+  </div></div></div>
+  <div class="modal fade" id="work-order-material-modal"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5">Dodaj utrošeni materijal</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="work-order-material-form"><div class="modal-body">
+      <input type="hidden" name="workOrder">
+      <label class="form-label">Materijal</label><select class="form-select mb-3" name="material" required></select>
+      <label class="form-label">Količina</label><input class="form-control" name="quantity" type="number" min="0.0001" step="0.0001" required>
+      <p class="form-text">Količina će se odmah oduzeti od skladišne zalihe.</p>
+    </div><div class="modal-footer"><button class="btn btn-primary">Spremi</button></div></form>
+  </div></div></div>
+  <div class="modal fade" id="work-order-status-modal"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5">Promijeni status naloga</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="work-order-status-form"><div class="modal-body">
+      <input type="hidden" name="workOrder">
+      <label class="form-label" for="work-order-status">Status</label>
+      <select class="form-select" id="work-order-status" name="status" required>
+        <option>novi</option><option>planiran</option><option>u tijeku</option><option>na čekanju</option><option>završen</option><option>predan klijentu</option>
+      </select>
+    </div><div class="modal-footer"><button class="btn btn-primary">Spremi status</button></div></form>
+  </div></div></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js"></script><script src="/js/main.js"></script><script src="/js/generic-crud.js"></script>
+  <script>
+    const materialModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#work-order-material-modal"));
+    const statusModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#work-order-status-modal"));
+    initCrud({
+      resource: "work-orders", title: "Radni nalog", writeRoles: ["administrator", "manager", "radnik"],
+      fields: [
+        { name: "client", label: "Klijent", type: "select", optionsFrom: "clients", optionLabel: (item) => item.name, required: true },
+        { name: "project", label: "Projekt", type: "select", optionsFrom: "projects", optionLabel: (item) => item.name },
+        { name: "assignedWorkers", label: "Dodijeljeni radnici", type: "multiselect", optionsFrom: "work-orders/assignees", optionLabel: (item) => `${item.name} (${item.role})`, full: true },
+        { name: "location", label: "Lokacija" }, { name: "description", label: "Opis radova", type: "textarea", full: true },
+        { name: "plannedStart", label: "Planirani početak", type: "datetime-local" },
+        { name: "plannedEnd", label: "Planirani završetak", type: "datetime-local" },
+        { name: "actualStart", label: "Stvarni početak", type: "datetime-local" },
+        { name: "actualEnd", label: "Stvarni završetak", type: "datetime-local" },
+        { name: "laborHours", label: "Utrošeni sati", type: "number" },
+        { name: "additionalWorks", label: "Dodatni radovi", type: "textarea", full: true },
+        { name: "notes", label: "Napomene", type: "textarea", full: true },
+      ],
+      columns: [
+        { name: "number" }, { name: "client", format: (value) => value?.name || "-" },
+        { name: "location" }, { name: "status" },
+        { name: "plannedStart", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
+        { name: "laborHours", format: (value) => value?.$numberDecimal || value || "0" },
+      ],
+      actions: [{ name: "status", label: "Status" }, { name: "pdf", label: "PDF" }, { name: "material", label: "Materijal" }],
+      async onAction(action, item) {
+        if (action === "status") {
+          const form = document.querySelector("#work-order-status-form");
+          form.elements.workOrder.value = item._id;
+          form.elements.status.value = item.status;
+          statusModal.show();
+          return;
+        }
+        if (action === "pdf") {
+          window.open(`/api/pdf/work-orders/${item._id}`, "_blank", "noopener");
+          return;
+        }
+        const form = document.querySelector("#work-order-material-form");
+        form.reset();
+        form.elements.workOrder.value = item._id;
+        const select = form.elements.material;
+        select.replaceChildren(new Option("Odaberite materijal", ""));
+        const data = await ErpApi.get("/api/materials?archived=false");
+        for (const material of data.items) {
+          const option = new Option(`${material.name} (${material.quantity?.$numberDecimal || material.quantity} ${material.unit})`, material._id);
+          select.append(option);
+        }
+        materialModal.show();
+      },
+    });
+    document.querySelector("#work-order-material-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const orderId = form.elements.workOrder.value;
+      try {
+        const result = await ErpApi.post(`/api/work-orders/${orderId}/materials`, {
+          material: form.elements.material.value,
+          quantity: form.elements.quantity.value,
+        });
+        materialModal.hide();
+        window.showErpMessage?.(`Materijal je dodan nalogu ${result.item.number}, a zaliha ažurirana.`, "success");
+        document.querySelector("#search").dispatchEvent(new Event("input"));
+      } catch (error) {
+        window.showErpMessage?.(error.message);
+      }
+    });
+    document.querySelector("#work-order-status-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      try {
+        await ErpApi.patch(`/api/work-orders/${form.elements.workOrder.value}/status`, { status: form.elements.status.value });
+        statusModal.hide();
+        window.showErpMessage?.("Status radnog naloga je ažuriran.", "success");
+        document.querySelector("#search").dispatchEvent(new Event("input"));
+      } catch (error) {
+        window.showErpMessage?.(error.message);
+      }
+    });
+  </script>
+</body>
+</html>

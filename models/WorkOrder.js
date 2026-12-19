@@ -28,4 +28,5 @@ const workOrderSchema = new mongoose.Schema({
   archived: { type: Boolean, default: false },
 }, { timestamps: true });
 
+workOrderSchema.index({ project: 1, status: 1 });
 module.exports = mongoose.model("WorkOrder", workOrderSchema);

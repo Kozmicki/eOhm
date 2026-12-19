@@ -1,5 +1,7 @@
 const PDFDocument = require("pdfkit");
 const BusinessSettings = require("../models/BusinessSettings");
+const fs = require("fs");
+const path = require("path");
 
 function formatEuro(value) {
   const number = value?.toString ? Number(value.toString()) : Number(value || 0);
@@ -11,13 +13,18 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("hr-HR").format(new Date(value));
 }
 
-async function addDocumentHeader(doc, title, number) {
-  const settings = await BusinessSettings.findOne();
-  doc.font("Helvetica-Bold").fontSize(20).text(settings?.name || "Elektro obrt", 50, 45);
+async function addDocumentHeader(doc, title, number, businessSnapshot) {
+  const settings = businessSnapshot || await BusinessSettings.findOne();
+  const logo = settings?.logoPath ? path.join(__dirname, "..", settings.logoPath) : null;
+  if (logo && fs.existsSync(logo)) {
+    doc.image(logo, 50, 42, { fit: [54, 54] });
+  }
+  const left = logo && fs.existsSync(logo) ? 115 : 50;
+  doc.font("Helvetica-Bold").fontSize(20).text(settings?.name || "Elektro obrt", left, 45);
   doc.font("Helvetica").fontSize(9).fillColor("#4b5563")
-    .text(settings?.ownerName || "", 50, 70)
-    .text([settings?.address, settings?.postalCode, settings?.city].filter(Boolean).join(", "), 50, 84)
-    .text([settings?.phone, settings?.email].filter(Boolean).join(" | "), 50, 98);
+    .text(settings?.ownerName || "", left, 70)
+    .text([settings?.address, settings?.postalCode, settings?.city].filter(Boolean).join(", "), left, 84)
+    .text([settings?.phone, settings?.email].filter(Boolean).join(" | "), left, 98);
   doc.fillColor("#111827").font("Helvetica-Bold").fontSize(16).text(title, 380, 45, { width: 160, align: "right" });
   doc.font("Helvetica").fontSize(10).text(number, 380, 68, { width: 160, align: "right" });
   doc.moveTo(50, 125).lineTo(545, 125).strokeColor("#d1d5db").stroke();
@@ -52,7 +59,7 @@ function addTable(doc, items, y) {
 
 async function createBusinessDocument(title, number, client, items, totals, extra = {}) {
   const doc = new PDFDocument({ margin: 50, size: "A4" });
-  await addDocumentHeader(doc, title, number);
+  await addDocumentHeader(doc, title, number, extra.businessSnapshot);
   doc.font("Helvetica-Bold").fontSize(11).text("Klijent", 50, 145);
   doc.font("Helvetica").fontSize(10)
     .text(client?.name || extra.clientName || "-", 50, 160)
@@ -60,8 +67,18 @@ async function createBusinessDocument(title, number, client, items, totals, extr
     .text([client?.oib, client?.email, client?.phone].filter(Boolean).join(" | "), 50, 188);
   const tableY = addTable(doc, items || [], 220);
   doc.moveTo(350, tableY + 10).lineTo(545, tableY + 10).strokeColor("#d1d5db").stroke();
-  doc.font("Helvetica").fontSize(10).text("Ukupno", 350, tableY + 22, { width: 80 });
-  doc.font("Helvetica-Bold").text(formatEuro(totals?.total), 430, tableY + 22, { width: 115, align: "right" });
+  doc.font("Helvetica").fontSize(9)
+    .text("Osnovica", 350, tableY + 22, { width: 80 })
+    .text(formatEuro(totals?.subtotal), 430, tableY + 22, { width: 115, align: "right" })
+    .text(`PDV (${totals?.taxRate?.toString ? totals.taxRate.toString() : totals?.taxRate || 0}%)`, 350, tableY + 36, { width: 80 })
+    .text(formatEuro(totals?.taxAmount), 430, tableY + 36, { width: 115, align: "right" });
+  doc.font("Helvetica").fontSize(10).text("Ukupno", 350, tableY + 50, { width: 80 });
+  doc.font("Helvetica-Bold").text(formatEuro(totals?.total), 430, tableY + 50, { width: 115, align: "right" });
+  const settings = extra.businessSnapshot || await BusinessSettings.findOne();
+  if (settings?.iban) {
+    doc.font("Helvetica").fontSize(9).fillColor("#4b5563")
+      .text(`IBAN: ${settings.iban}${settings.bank ? ` | ${settings.bank}` : ""}`, 50, tableY + 76);
+  }
   doc.font("Helvetica").fontSize(9).fillColor("#4b5563")
     .text(extra.footer || "Dokument je izračunat putem aplikacije i podliježe provjeri izdavatelja.", 50, 740, { width: 495, align: "center" });
   doc.end();

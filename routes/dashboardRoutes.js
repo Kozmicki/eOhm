@@ -5,15 +5,23 @@ const Project = require("../models/Project");
 const Offer = require("../models/Offer");
 const WorkOrder = require("../models/WorkOrder");
 const ActivityLog = require("../models/ActivityLog");
-const { requireAuth } = require("../middleware/auth");
+const Payment = require("../models/Payment");
+const { requireAuth, requireRole } = require("../middleware/auth");
 const { toNumber } = require("../services/calculationService");
 
 const router = express.Router();
 router.use(requireAuth);
+router.use(requireRole("administrator", "manager"));
 
 router.get("/", async (req, res, next) => {
   try {
-    const [invoices, expenses, activeProjects, openOffers, unpaidInvoices, completedOrders, activities] = await Promise.all([
+    await Invoice.updateMany(
+      { archived: false, status: { $in: ["izdan", "djelomično plaćen"] }, dueDate: { $lt: new Date() } },
+      { $set: { status: "dospio" } }
+    );
+    const now = new Date();
+    const twelveMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+    const [invoices, expenses, activeProjects, openOffers, unpaidInvoices, completedOrders, activities, payments, deadlines] = await Promise.all([
       Invoice.find({ archived: false, status: { $ne: "storniran" } }),
       Expense.find({ archived: false, isOwnerDraw: { $ne: true } }),
       Project.countDocuments({ archived: false, status: "aktivan" }),
@@ -21,16 +29,25 @@ router.get("/", async (req, res, next) => {
       Invoice.countDocuments({ archived: false, status: { $in: ["izdan", "djelomično plaćen", "dospio"] } }),
       WorkOrder.countDocuments({ archived: false, status: { $in: ["završen", "predan klijentu"] } }),
       ActivityLog.find().populate("user", "name").sort({ createdAt: -1 }).limit(12),
+      Payment.find({ date: { $gte: twelveMonthsAgo } }).sort({ date: 1 }),
+      Promise.all([
+        WorkOrder.find({ archived: false, status: { $in: ["novi", "planiran", "u tijeku"] }, plannedEnd: { $gte: now } }).populate("client", "name").select("number plannedEnd client").limit(15),
+        Invoice.find({ archived: false, status: { $in: ["izdan", "djelomično plaćen", "dospio"] }, dueDate: { $gte: now } }).populate("client", "name").select("number dueDate client").limit(15),
+        Offer.find({ archived: false, status: { $in: ["nacrt", "poslana"] }, validUntil: { $gte: now } }).populate("client", "name").select("number validUntil client").limit(15),
+      ]),
     ]);
 
     const revenue = invoices.reduce((sum, invoice) => sum + toNumber(invoice.paidAmount), 0);
     const costs = expenses.reduce((sum, expense) => sum + toNumber(expense.amount), 0);
-    const monthly = {};
-    for (const invoice of invoices) {
-      const date = invoice.issueDate || invoice.createdAt;
-      if (!date) continue;
+    const monthly = new Map();
+    for (let index = 0; index < 12; index += 1) {
+      const date = new Date(now.getFullYear(), now.getMonth() - 11 + index, 1);
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-      monthly[key] = (monthly[key] || 0) + toNumber(invoice.paidAmount);
+      monthly.set(key, 0);
+    }
+    for (const payment of payments) {
+      const key = `${payment.date.getFullYear()}-${String(payment.date.getMonth() + 1).padStart(2, "0")}`;
+      if (monthly.has(key)) monthly.set(key, monthly.get(key) + toNumber(payment.amount));
     }
     const categories = {};
     for (const expense of expenses) {
@@ -48,9 +65,14 @@ router.get("/", async (req, res, next) => {
         unpaidInvoices,
         completedOrders,
       },
-      monthlyRevenue: Object.entries(monthly).sort(([a], [b]) => a.localeCompare(b)).map(([month, amount]) => ({ month, amount })),
+      monthlyRevenue: [...monthly.entries()].map(([month, amount]) => ({ month, amount })),
       expenseCategories: Object.entries(categories).map(([category, amount]) => ({ category, amount })),
       recentActivities: activities,
+      upcomingDeadlines: [
+        ...deadlines[0].map((item) => ({ number: item.number, date: item.plannedEnd, client: item.client?.name, type: "Radni nalog" })),
+        ...deadlines[1].map((item) => ({ number: item.number, date: item.dueDate, client: item.client?.name, type: "Dospijeće računa" })),
+        ...deadlines[2].map((item) => ({ number: item.number, date: item.validUntil, client: item.client?.name, type: "Rok ponude" })),
+      ].sort((a, b) => new Date(a.date) - new Date(b.date)).slice(0, 12),
     });
   } catch (error) { next(error); }
 });

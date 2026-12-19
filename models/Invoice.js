@@ -33,4 +33,5 @@ const invoiceSchema = new mongoose.Schema({
   snapshot: { type: mongoose.Schema.Types.Mixed, default: {} },
 }, { timestamps: true });
 
+invoiceSchema.index({ project: 1, issueDate: -1 });
 module.exports = mongoose.model("Invoice", invoiceSchema);

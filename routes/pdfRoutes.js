@@ -14,7 +14,10 @@ router.get("/offers/:id", async (req, res, next) => {
     if (!item) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="${item.number}.pdf"`);
-    const doc = await createBusinessDocument("Ponuda", item.number, item.client, item.items, item, { footer: item.notes || "Ponuda je važeća do navedenog datuma." });
+    const doc = await createBusinessDocument("Ponuda", item.number, item.snapshot?.client || item.client, item.items, item, {
+      businessSnapshot: item.snapshot?.business,
+      footer: item.notes || "Ponuda je važeća do navedenog datuma.",
+    });
     doc.pipe(res);
   } catch (error) { next(error); }
 });
@@ -25,7 +28,10 @@ router.get("/invoices/:id", async (req, res, next) => {
     if (!item) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="${item.number}.pdf"`);
-    const doc = await createBusinessDocument("Račun", item.number, item.client, item.items, item, { footer: item.notes || "Račun je evidencijski dokument i podliježe kasnijoj fiskalnoj provjeri." });
+    const doc = await createBusinessDocument("Račun", item.number, item.snapshot?.client || item.client, item.items, item, {
+      businessSnapshot: item.snapshot?.business,
+      footer: item.notes || "Račun je evidencijski dokument i podliježe kasnijoj fiskalnoj provjeri.",
+    });
     doc.pipe(res);
   } catch (error) { next(error); }
 });

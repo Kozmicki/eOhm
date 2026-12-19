@@ -1,0 +1,105 @@
+const express = require("express");
+const mongoose = require("mongoose");
+const Material = require("../models/Material");
+const { requireAuth, requireRole } = require("../middleware/auth");
+
+const router = express.Router();
+router.use(requireAuth);
+
+router.get("/", async (req, res, next) => {
+  try {
+    const query = { archived: req.query.archived === "true" };
+    if (req.query.search) {
+      const regex = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      query.$or = [{ name: regex }, { code: regex }, { manufacturer: regex }];
+    }
+    const items = await Material.find(query).populate("supplier", "name").sort({ name: 1 }).limit(500);
+    res.json({ success: true, items });
+  } catch (error) { next(error); }
+});
+
+router.post("/", requireRole("administrator", "manager"), async (req, res, next) => {
+  try {
+    const item = await Material.create({ ...req.body, quantity: "0" });
+    res.status(201).json({ success: true, item });
+  } catch (error) { next(error); }
+});
+
+router.post("/:id/movements", requireRole("administrator", "manager"), async (req, res, next) => {
+  try {
+    const { type, reason = "", referenceType, referenceId } = req.body;
+    const quantity = String(req.body.quantity ?? "");
+    if (!["ulaz", "izlaz", "ispravak"].includes(type) || !/^\d+(?:\.\d{1,4})?$/.test(quantity) || Number(quantity) <= 0) {
+      return res.status(400).json({ success: false, message: "Vrsta kretanja ili količina nije valjana." });
+    }
+    if (type === "ispravak" && !req.body.absoluteQuantity) {
+      return res.status(400).json({ success: false, message: "Ispravak zalihe mora sadržavati apsolutnu količinu." });
+    }
+    const movement = {
+      type,
+      quantity,
+      unitPrice: String(req.body.unitPrice || "0"),
+      reason,
+      referenceType,
+      referenceId: referenceId || undefined,
+    };
+    let update;
+    let filter = { _id: req.params.id, archived: false };
+    if (type === "ispravak") {
+      const absolute = String(req.body.absoluteQuantity);
+      if (!/^\d+(?:\.\d{1,4})?$/.test(absolute)) return res.status(400).json({ success: false, message: "Nova količina zalihe nije valjana." });
+      const material = await Material.findById(req.params.id);
+      if (!material) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+      const difference = Number(absolute) - Number(material.quantity.toString());
+      movement.quantity = String(Math.abs(difference));
+      update = { $set: { quantity: new mongoose.Types.Decimal128(absolute) }, $push: { movements: movement } };
+    } else {
+      const amount = new mongoose.Types.Decimal128(quantity);
+      const delta = type === "ulaz" ? amount : new mongoose.Types.Decimal128(`-${quantity}`);
+      if (type === "izlaz") filter.quantity = { $gte: amount };
+      update = { $inc: { quantity: delta }, $push: { movements: movement } };
+    }
+    const item = await Material.findOneAndUpdate(filter, update, { new: true, runValidators: true });
+    if (!item) {
+      const exists = await Material.exists({ _id: req.params.id });
+      if (!exists) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+      return res.status(409).json({ success: false, message: "Zaliha nije dovoljna za izlaz." });
+    }
+    res.status(201).json({ success: true, item });
+  } catch (error) { next(error); }
+});
+
+router.get("/:id", async (req, res, next) => {
+  try {
+    const item = await Material.findById(req.params.id).populate("supplier", "name");
+    if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+    res.json({ success: true, item });
+  } catch (error) { next(error); }
+});
+
+router.put("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
+  try {
+    const { quantity, movements, ...editable } = req.body;
+    const item = await Material.findByIdAndUpdate(req.params.id, editable, { new: true, runValidators: true });
+    if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+    res.json({ success: true, item });
+  } catch (error) { next(error); }
+});
+
+router.patch("/:id/archive", requireRole("administrator", "manager"), async (req, res, next) => {
+  try {
+    const item = await Material.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+    res.json({ success: true, item });
+  } catch (error) { next(error); }
+});
+
+router.delete("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
+  try {
+    const item = await Material.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+    res.json({ success: true, item });
+  } catch (error) { next(error); }
+});
+
+module.exports = router;

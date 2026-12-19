@@ -1,6 +1,80 @@
-<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Izvještaji</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/css/style.css" rel="stylesheet"></head>
-<body data-page="reports" data-title="Izvještaji"><main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div><div class="container-fluid py-4"><div class="card shadow-sm mb-3"><div class="card-body"><div class="row g-2 align-items-end"><div class="col-md-3"><label class="form-label">Od</label><input class="form-control" id="from" type="date"></div><div class="col-md-3"><label class="form-label">Do</label><input class="form-control" id="to" type="date"></div><div class="col-md-6 d-flex gap-2"><button class="btn btn-primary" id="load-report">Prikaži</button><button class="btn btn-outline-primary" id="csv-export">Izvoz CSV</button></div></div></div></div><div id="report-cards" class="row g-3"></div><div class="card shadow-sm mt-3"><div class="card-body"><h2 class="h5">Prihodi po klijentima</h2><div id="client-revenue" class="table-responsive"></div></div></div></div></section></main>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script><script src="/js/api.js"></script><script src="/js/main.js"></script><script>
-async function loadReport(){const from=document.querySelector("#from").value,to=document.querySelector("#to").value;const params=new URLSearchParams();if(from)params.set("from",from);if(to)params.set("to",to);const data=await ErpApi.get("/api/reports/summary?"+params);const cards=[["Prihodi",data.revenue,"text-success"],["Troškovi",data.costs,"text-danger"],["Profit",data.profit,"text-primary"],["Radni sati",data.laborHours,"text-secondary"],["Utrošen materijal",data.spentMaterial,"text-secondary"]];document.querySelector("#report-cards").innerHTML=cards.map(([label,value,color])=>`<div class="col-md-4 col-xl-2"><div class="card shadow-sm"><div class="card-body"><span class="text-muted">${label}</span><h3 class="${color} h5">${new Intl.NumberFormat("hr-HR",{maximumFractionDigits:2}).format(value)}</h3></div></div></div>`).join("");document.querySelector("#client-revenue").innerHTML=data.clientRevenue.length?`<table class="table mb-0"><thead><tr><th>Klijent</th><th>Iznos</th></tr></thead><tbody>${data.clientRevenue.map(row=>`<tr><td>${row.name}</td><td>${new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"}).format(row.amount)}</td></tr>`).join("")}</tbody></table>`:'<p class="text-muted mb-0">Nema podataka.</p>'}
-document.querySelector("#load-report").addEventListener("click",loadReport);document.querySelector("#csv-export").addEventListener("click",()=>{const from=document.querySelector("#from").value,to=document.querySelector("#to").value;const params=new URLSearchParams();if(from)params.set("from",from);if(to)params.set("to",to);window.location.href="/api/reports/csv?"+params});loadReport();
-</script></body></html>
+<!doctype html>
+<html lang="hr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Izvještaji</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="reports" data-title="Izvještaji">
+  <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
+    <div class="container-fluid py-4">
+      <div class="card shadow-sm mb-3"><div class="card-body"><div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label">Od</label><input class="form-control" id="from" type="date"></div>
+        <div class="col-md-3"><label class="form-label">Do</label><input class="form-control" id="to" type="date"></div>
+        <div class="col-md-6 d-flex flex-wrap gap-2">
+          <button class="btn btn-primary" id="load-report">Prikaži</button>
+          <button class="btn btn-outline-primary" id="invoice-export">Izvoz računa CSV</button>
+          <button class="btn btn-outline-primary" id="expense-export">Izvoz troškova CSV</button>
+          <button class="btn btn-outline-secondary" id="pdf-export">Izvoz PDF</button>
+        </div>
+      </div></div></div>
+      <div id="report-cards" class="row g-3"></div>
+      <div class="row g-3 mt-1">
+        <div class="col-xl-6"><div class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">Prihodi po klijentima</h2><div id="client-revenue" class="table-responsive"></div></div></div></div>
+        <div class="col-xl-6"><div class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">Profitabilnost projekata</h2><div id="project-profitability" class="table-responsive"></div></div></div></div>
+        <div class="col-xl-6"><div class="card shadow-sm"><div class="card-body"><h2 class="h5">Najčešće usluge</h2><div id="service-usage" class="table-responsive"></div></div></div></div>
+        <div class="col-xl-6"><div class="card shadow-sm"><div class="card-body"><h2 class="h5">Utrošeni materijal</h2><div id="material-usage" class="table-responsive"></div></div></div></div>
+      </div>
+    </div>
+  </section></main>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script><script src="/js/api.js"></script><script src="/js/main.js"></script>
+  <script>
+    const escapeHtml = window.escapeErpHtml;
+    const format = (value) => new Intl.NumberFormat("hr-HR", { style: "currency", currency: "EUR" }).format(value || 0);
+    async function loadReport() {
+      try {
+        const params = new URLSearchParams();
+        const from = document.querySelector("#from").value;
+        const to = document.querySelector("#to").value;
+        if (from) params.set("from", from);
+        if (to) params.set("to", to);
+        const report = await ErpApi.get(`/api/reports/summary?${params}`);
+        const cards = [
+          ["Prihodi", format(report.revenue), "text-success"],
+          ["Troškovi", format(report.costs), "text-danger"],
+          ["Razlika", format(report.profit), "text-primary"],
+          ["Nenaplaćena potraživanja", format(report.collections.outstanding), "text-warning"],
+          ["Neplaćeni računi", report.collections.count, "text-secondary"],
+          ["Radni sati", report.laborHours.toLocaleString("hr-HR"), "text-secondary"],
+          ["Utrošeni materijal", format(report.spentMaterial), "text-secondary"],
+        ];
+        document.querySelector("#report-cards").innerHTML = cards.map(([label, value, color]) =>
+          `<div class="col-md-4 col-xl"><div class="card shadow-sm"><div class="card-body"><span class="text-muted">${escapeHtml(label)}</span><h3 class="${color} h5">${escapeHtml(value)}</h3></div></div></div>`
+        ).join("");
+        const table = (heads, rows) => rows.length
+          ? `<table class="table table-sm"><thead><tr>${heads.map((head) => `<th>${escapeHtml(head)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`
+          : '<p class="text-muted mb-0">Nema podataka.</p>';
+        document.querySelector("#client-revenue").innerHTML = table(["Klijent", "Naplaćeno"], report.clientRevenue.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(format(row.amount))}</td></tr>`));
+        document.querySelector("#project-profitability").innerHTML = table(["Projekt", "Prihodi", "Troškovi", "Razlika"], report.projectPerformance.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(format(row.revenue))}</td><td>${escapeHtml(format(row.costs))}</td><td>${escapeHtml(format(row.profit))}</td></tr>`));
+        document.querySelector("#service-usage").innerHTML = table(["Usluga", "Stavki", "Količina", "Iznos"], report.serviceUsage.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${row.count}</td><td>${row.quantity.toLocaleString("hr-HR")}</td><td>${escapeHtml(format(row.revenue))}</td></tr>`));
+        document.querySelector("#material-usage").innerHTML = table(["Materijal", "Količina", "Jedinica", "Vrijednost"], report.materialMovements.map((row) => `<tr><td>${escapeHtml(row.material)}</td><td>${row.quantity.toLocaleString("hr-HR")}</td><td>${escapeHtml(row.unit)}</td><td>${escapeHtml(format(row.value))}</td></tr>`));
+      } catch (error) {
+        window.showErpMessage?.(error.message);
+      }
+    }
+    function exportReport(path) {
+      const params = new URLSearchParams();
+      const from = document.querySelector("#from").value;
+      const to = document.querySelector("#to").value;
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+      const query = params.toString();
+      window.location.href = query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path;
+    }
+    document.querySelector("#load-report").addEventListener("click", loadReport);
+    document.querySelector("#invoice-export").addEventListener("click", () => exportReport("/api/reports/csv"));
+    document.querySelector("#expense-export").addEventListener("click", () => exportReport("/api/reports/csv?type=expenses"));
+    document.querySelector("#pdf-export").addEventListener("click", () => exportReport("/api/reports/pdf"));
+    loadReport();
+  </script>
+</body>
+</html>

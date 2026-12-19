@@ -1,6 +1,8 @@
 require("dotenv").config();
 
 const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
 const express = require("express");
 const helmet = require("helmet");
 const mongoose = require("mongoose");
@@ -22,17 +24,45 @@ const calculatorRoutes = require("./routes/calculatorRoutes");
 const reportRoutes = require("./routes/reportRoutes");
 const documentRoutes = require("./routes/documentRoutes");
 const pdfRoutes = require("./routes/pdfRoutes");
+const clientRoutes = require("./routes/clientRoutes");
+const expenseRoutes = require("./routes/expenseRoutes");
+const serviceRoutes = require("./routes/serviceRoutes");
+const supplierRoutes = require("./routes/supplierRoutes");
+const materialRoutes = require("./routes/materialRoutes");
+const projectRoutes = require("./routes/projectRoutes");
 const { registerResourceRoutes } = require("./routes/resourceRoutes");
 
 const app = express();
+const publicDirectory = path.join(__dirname, "public");
 const port = Number(process.env.PORT) || 3000;
 const mongoUri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/elektro_erp";
 const sessionSecret = process.env.SESSION_SECRET;
 const csrfSecret = process.env.CSRF_SECRET;
+const jwtSecret = process.env.JWT_SECRET;
 const isProduction = process.env.NODE_ENV === "production";
 
-if (!sessionSecret || !csrfSecret) {
-  console.error("Nedostaju SESSION_SECRET i/ili CSRF_SECRET u .env datoteci.");
+const secrets = [sessionSecret, csrfSecret, jwtSecret];
+
+function inlineScriptHashes(directory) {
+  const hashes = new Set();
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const filePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      for (const hash of inlineScriptHashes(filePath)) hashes.add(hash);
+    } else if (entry.isFile() && path.extname(entry.name).toLowerCase() === ".html") {
+      const html = fs.readFileSync(filePath, "utf8");
+      for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+        if (/\bsrc\s*=/i.test(match[1]) || !match[2].trim()) continue;
+        const digest = crypto.createHash("sha256").update(match[2]).digest("base64");
+        hashes.add(`'sha256-${digest}'`);
+      }
+    }
+  }
+  return hashes;
+}
+
+if (secrets.some((secret) => !secret || secret.length < 32 || secret.startsWith("zamijeni-"))) {
+  console.error("Postavite jedinstvene SESSION_SECRET, CSRF_SECRET i JWT_SECRET vrijednosti od najmanje 32 znaka.");
   process.exit(1);
 }
 
@@ -43,7 +73,7 @@ app.use(helmet({
     directives: {
       "default-src": ["'self'"],
       "img-src": ["'self'", "data:", "blob:"],
-      "script-src": ["'self'", "https://cdn.jsdelivr.net"],
+      "script-src": ["'self'", "https://cdn.jsdelivr.net", ...inlineScriptHashes(publicDirectory)],
       "style-src": ["'self'", "https://cdn.jsdelivr.net", "'unsafe-inline'"],
       "font-src": ["'self'", "https://cdn.jsdelivr.net", "data:"],
     },
@@ -101,6 +131,12 @@ app.use("/api/calculator", calculatorRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/documents", documentRoutes);
 app.use("/api/pdf", pdfRoutes);
+app.use("/api/clients", clientRoutes);
+app.use("/api/expenses", expenseRoutes);
+app.use("/api/services", serviceRoutes);
+app.use("/api/suppliers", supplierRoutes);
+app.use("/api/materials", materialRoutes);
+app.use("/api/projects", projectRoutes);
 registerResourceRoutes(app);
 
 app.get("/api/health", (req, res) => {
@@ -114,11 +150,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.use("/uploads", express.static(path.join(__dirname, "public", "uploads")));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(publicDirectory));
 
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(path.join(publicDirectory, "index.html"));
 });
 
 app.use("/api", notFoundHandler);

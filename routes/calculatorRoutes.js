@@ -13,7 +13,8 @@ router.post("/", (req, res) => {
     req.body.materialCost,
     req.body.assistantCost,
     req.body.otherCosts,
-    req.body.plannedPrice
+    req.body.plannedPrice,
+    req.body.actualCosts
   );
   res.json({ success: true, ...result });
 });

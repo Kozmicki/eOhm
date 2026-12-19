@@ -13,4 +13,5 @@ const serviceSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 serviceSchema.index({ category: 1, active: 1 });
+serviceSchema.index({ name: "text", description: "text", category: "text" });
 module.exports = mongoose.model("Service", serviceSchema);

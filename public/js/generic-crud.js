@@ -6,41 +6,97 @@ window.initCrud = function initCrud(config) {
   const modalElement = document.querySelector("#crud-modal");
   const modal = modalElement ? bootstrap.Modal.getOrCreateInstance(modalElement) : null;
   const fieldsContainer = document.querySelector("#crud-fields");
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+  const flash = (message, type = "danger") => {
+    let node = document.querySelector("#page-alert");
+    if (!node) {
+      node = document.createElement("div");
+      node.id = "page-alert";
+      node.className = "alert position-fixed top-0 end-0 m-3 shadow";
+      node.style.zIndex = "2000";
+      document.body.append(node);
+    }
+    node.className = `alert alert-${type} position-fixed top-0 end-0 m-3 shadow`;
+    node.textContent = message;
+    window.setTimeout(() => node.remove(), 5000);
+  };
+  window.showErpMessage = flash;
+  const canWrite = () => (config.writeRoles || ["administrator", "manager"]).includes(window.currentUser?.role);
 
   fieldsContainer.innerHTML = config.fields.map((field) => {
     const required = field.required ? "required" : "";
+    const options = (field.options || []).map((option) => {
+      const value = typeof option === "string" ? option : option.value;
+      const label = typeof option === "string" ? option : option.label;
+      return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
+    }).join("");
     if (field.type === "textarea") return `<div class="${field.full ? "col-12" : "col-md-6"}"><label class="form-label">${field.label}</label><textarea class="form-control" name="${field.name}" ${required}></textarea></div>`;
     if (field.type === "select") {
-      const options = field.options.map((option) => `<option value="${option}">${option}</option>`).join("");
-      return `<div class="${field.full ? "col-12" : "col-md-6"}"><label class="form-label">${field.label}</label><select class="form-control" name="${field.name}" ${required}>${options}</select></div>`;
+      const emptyOption = field.optionsFrom ? `<option value="">Odaberite...</option>` : "";
+      return `<div class="${field.full ? "col-12" : "col-md-6"}"><label class="form-label">${field.label}</label><select class="form-control" name="${field.name}" ${required}>${emptyOption}${options}</select></div>`;
+    }
+    if (field.type === "multiselect") {
+      return `<div class="${field.full ? "col-12" : "col-md-6"}"><label class="form-label">${field.label}</label><select class="form-select" name="${field.name}" multiple ${required}>${options}</select></div>`;
     }
     return `<div class="${field.full ? "col-12" : "col-md-6"}"><label class="form-label">${field.label}</label><input class="form-control" name="${field.name}" type="${field.type || "text"}" ${required}></div>`;
   }).join("");
 
+  for (const field of config.fields.filter((item) => item.optionsFrom)) {
+    ErpApi.get(`/api/${field.optionsFrom}`)
+      .then((response) => {
+        const select = form.elements[field.name];
+        const firstOption = field.type === "multiselect" ? null : select.options[0];
+        select.replaceChildren(...(firstOption ? [firstOption] : []));
+        for (const item of response[field.optionsKey] || response.items || []) {
+          const option = document.createElement("option");
+          option.value = item._id;
+          option.textContent = field.optionLabel ? field.optionLabel(item) : item.name;
+          select.append(option);
+        }
+        document.querySelector("#category-filter")?.addEventListener("change", load);
+      })
+      .catch((error) => flash(error.message));
+  }
+
   function valueFor(item, field) {
     const value = item[field.name];
+    if (value && typeof value === "object" && value._id) return String(value._id);
+    if (value && typeof value === "object" && value.$numberDecimal !== undefined) return value.$numberDecimal;
     if (value && typeof value === "object" && typeof value.toString === "function") return value.toString();
     return value ?? "";
   }
 
   async function load() {
-    const query = search?.value ? `?search=${encodeURIComponent(search.value)}&archived=false` : "?archived=false";
-    const data = await ErpApi.get(`/api/${config.resource}${query}`);
-    const items = data.items || [];
-    tableBody.innerHTML = items.map((item) => `
-      <tr>
-        ${config.columns.map((column) => `<td>${column.format ? column.format(item[column.name], item) : (valueFor(item, { name: column.name }) || "-")}</td>`).join("")}
-        <td class="text-nowrap">
-          <button class="btn btn-sm btn-outline-primary edit" data-id="${item._id}" title="Uredi"><i class="bi bi-pencil"></i></button>
-          <button class="btn btn-sm btn-outline-danger archive" data-id="${item._id}" title="Arhiviraj"><i class="bi bi-trash"></i></button>
-        </td>
-      </tr>
-    `).join("") || `<tr><td colspan="${config.columns.length + 1}" class="text-center text-muted py-4">Nema zapisa.</td></tr>`;
+    try {
+      const params = new URLSearchParams({ archived: "false" });
+      if (search?.value) params.set("search", search.value);
+      if (config.filters) {
+        for (const [key, value] of Object.entries(config.filters())) if (value) params.set(key, value);
+      }
+      const data = await ErpApi.get(`/api/${config.resource}?${params}`);
+      const items = data.items || [];
+      tableBody.innerHTML = items.map((item) => `
+        <tr>
+          ${config.columns.map((column) => `<td>${escapeHtml(column.format ? column.format(item[column.name], item) : (valueFor(item, { name: column.name }) || "-"))}</td>`).join("")}
+          <td class="text-nowrap">
+            ${config.actions?.filter((action) => (!action.when || action.when(item)) && (!action.managerOnly || canWrite())).map((action) => `<button class="btn btn-sm btn-outline-secondary custom-action me-1" data-action="${escapeHtml(action.name)}" data-id="${escapeHtml(item._id)}" title="${escapeHtml(action.label)}">${escapeHtml(action.label)}</button>`).join("") || ""}
+            ${canWrite() ? `<button class="btn btn-sm btn-outline-primary edit" data-id="${escapeHtml(item._id)}" title="Uredi"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger archive" data-id="${escapeHtml(item._id)}" title="Arhiviraj"><i class="bi bi-archive"></i></button>` : ""}
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="${config.columns.length + 1}" class="text-center text-muted py-4">Nema zapisa.</td></tr>`;
+    } catch (error) {
+      flash(error.message);
+    }
   }
 
   document.querySelector("#new-button")?.addEventListener("click", () => {
+    if (!canWrite()) return flash("Nemate ovlasti za izmjenu podataka.");
     state.editingId = null;
     form.reset();
+    config.onNew?.();
     document.querySelector("#crud-modal-title").textContent = `Novi zapis: ${config.title}`;
     modal?.show();
   });
@@ -48,37 +104,86 @@ window.initCrud = function initCrud(config) {
   tableBody?.addEventListener("click", async (event) => {
     const edit = event.target.closest(".edit");
     const archive = event.target.closest(".archive");
+    const action = event.target.closest(".custom-action");
+    try {
+    if (action) {
+      const item = (await ErpApi.get(`/api/${config.resource}/${action.dataset.id}`)).item;
+      await config.onAction?.(action.dataset.action, item, { reload: load, flash });
+    }
     if (edit) {
+      if (!canWrite()) return flash("Nemate ovlasti za izmjenu podataka.");
       const data = await ErpApi.get(`/api/${config.resource}/${edit.dataset.id}`);
       const item = data.item;
       state.editingId = item._id;
       for (const field of config.fields) {
         const input = form.elements[field.name];
-        if (input) input.value = valueFor(item, field);
+        if (input && field.type !== "file") {
+          if (field.type === "multiselect") {
+            const selectedIds = new Set((item[field.name] || []).map((value) => String(value?._id || value)));
+            for (const option of input.options) option.selected = selectedIds.has(option.value);
+            continue;
+          }
+          const value = valueFor(item, field);
+          input.value = field.type === "date" && value ? String(value).slice(0, 10)
+            : field.type === "datetime-local" && value ? new Date(value).toISOString().slice(0, 16)
+              : value;
+        }
       }
+      await config.onEdit?.(item);
       document.querySelector("#crud-modal-title").textContent = `Uredi: ${config.title}`;
       modal?.show();
     }
     if (archive && confirm("Arhivirati ovaj zapis?")) {
-      await ErpApi.delete(`/api/${config.resource}/${archive.dataset.id}`);
+      if (!canWrite()) return flash("Nemate ovlasti za arhiviranje podataka.");
+      await ErpApi.patch(`/api/${config.resource}/${archive.dataset.id}/archive`);
       load();
+    }
+    } catch (error) {
+      flash(error.message);
     }
   });
 
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!canWrite()) return flash("Nemate ovlasti za spremanje podataka.");
     let body = Object.fromEntries(new FormData(form));
+    try {
     if (config.transform) body = config.transform(body);
     for (const field of config.fields) {
+      if (field.type === "multiselect") {
+        body[field.name] = Array.from(form.elements[field.name].selectedOptions, (option) => option.value);
+      }
       if (field.type === "number" && body[field.name] !== "") body[field.name] = Number(body[field.name]);
       if (field.type === "checkbox") body[field.name] = form.elements[field.name].checked;
     }
-    if (state.editingId) await ErpApi.put(`/api/${config.resource}/${state.editingId}`, body);
+    if (config.upload) delete body[config.upload];
+    if (config.upload && form.elements[config.upload]) {
+      const data = new FormData();
+      for (const [key, value] of Object.entries(body)) {
+        if (value !== undefined && value !== null) data.append(key, String(value));
+      }
+      const file = form.elements[config.upload].files[0];
+      if (file) data.append(config.upload, file);
+      if (state.editingId) {
+        const update = Object.fromEntries(new FormData(form));
+        delete update[config.upload];
+        await ErpApi.put(`/api/${config.resource}/${state.editingId}`, update);
+      }
+      else await ErpApi.post(`/api/${config.resource}`, data);
+    } else if (state.editingId) await ErpApi.put(`/api/${config.resource}/${state.editingId}`, body);
     else await ErpApi.post(`/api/${config.resource}`, body);
     modal?.hide();
     load();
+    } catch (error) {
+      flash(error.message);
+    }
   });
 
   search?.addEventListener("input", () => window.clearTimeout(state.searchTimer) || (state.searchTimer = window.setTimeout(load, 250)));
+  window.addEventListener("erp:auth", () => {
+    if (!canWrite()) document.querySelector("#new-button")?.setAttribute("hidden", "");
+    load();
+  });
+  if (window.currentUser && !canWrite()) document.querySelector("#new-button")?.setAttribute("hidden", "");
   load();
 };

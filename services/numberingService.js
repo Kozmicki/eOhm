@@ -9,11 +9,17 @@ const Counter = mongoose.models.Counter || mongoose.model("Counter", CounterSche
 async function nextNumber(prefix, modelName) {
   const year = new Date().getFullYear();
   const key = `${modelName}:${year}`;
-  const counter = await Counter.findByIdAndUpdate(
-    key,
-    { $inc: { sequence: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
-  );
+  let counter;
+  try {
+    counter = await Counter.findByIdAndUpdate(
+      key,
+      { $inc: { sequence: 1 } },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    counter = await Counter.findByIdAndUpdate(key, { $inc: { sequence: 1 } }, { new: true });
+  }
   return `${prefix}-${year}-${String(counter.sequence).padStart(4, "0")}`;
 }
 

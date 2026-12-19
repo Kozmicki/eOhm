@@ -1,12 +1,21 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 const { z } = require("zod");
 const User = require("../models/User");
 const BusinessSettings = require("../models/BusinessSettings");
 const { validate } = require("../middleware/validate");
 const { requireAuth } = require("../middleware/auth");
+const { rateLimit } = require("express-rate-limit");
 
 const router = express.Router();
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "Previše pokušaja prijave. Pokušajte ponovno za 15 minuta." },
+});
 
 const loginSchema = z.object({
   email: z.string().email("Neispravna e-mail adresa."),
@@ -17,7 +26,7 @@ router.get("/status", (req, res) => {
   res.json({ authenticated: Boolean(req.session?.user), user: req.session?.user || null });
 });
 
-router.post("/login", validate(loginSchema), async (req, res, next) => {
+router.post("/login", loginLimiter, validate(loginSchema), async (req, res, next) => {
   try {
     const { email, password } = req.validatedBody;
     const user = await User.findOne({ email: email.toLowerCase(), active: true }).select("+passwordHash");
@@ -29,6 +38,11 @@ router.post("/login", validate(loginSchema), async (req, res, next) => {
     req.session.regenerate((error) => {
       if (error) return next(error);
       req.session.user = { id: user.id, name: user.name, email: user.email, role: user.role };
+      req.session.authToken = jwt.sign(
+        { sub: user.id, role: user.role },
+        process.env.JWT_SECRET,
+        { algorithm: "HS256", expiresIn: "8h", issuer: "elektro-erp" }
+      );
       req.session.save((saveError) => {
         if (saveError) return next(saveError);
         res.json({ success: true, user: req.session.user });

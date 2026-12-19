@@ -1,4 +1,51 @@
-<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Troškovi</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/css/style.css" rel="stylesheet"></head>
-<body data-page="expenses" data-title="Troškovi"><main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div><div class="container-fluid py-4"><div class="d-flex gap-2 mb-3"><input id="search" class="form-control" placeholder="Pretraži troškove"><button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi trošak</button></div><div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0"><thead><tr><th>Kategorija</th><th>Opis</th><th>Iznos</th><th>Datum</th><th>Akcije</th></tr></thead><tbody id="table-body"></tbody></table></div></div></div></section></main>
-<div class="modal fade" id="crud-modal"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h5" id="crud-modal-title">Trošak</h2><button class="btn-close" data-bs-dismiss="modal"></button></div><form id="crud-form"><div class="modal-body"><div id="crud-fields" class="row g-3"></div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Odustani</button><button class="btn btn-primary" type="submit">Spremi</button></div></form></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script><script src="/js/api.js"></script><script src="/js/main.js"></script><script src="/js/generic-crud.js"></script><script>initCrud({resource:"expenses",title:"Trošak",fields:[{name:"category",label:"Kategorija",required:true,type:"select",options:["nabava materijala","gorivo","održavanje vozila","alat","servis opreme","knjigovodstvo","osiguranje","doprinose","porezi","ostali poslovni troškovi"]},{name:"description",label:"Opis",required:true},{name:"amount",label:"Iznos (€)",type:"number",required:true},{name:"date",label:"Datum",type:"date",required:true},{name:"notes",label:"Napomene",type:"textarea",full:true}],columns:[{name:"category"},{name:"description"},{name:"amount",format:v=>v?.toString?.()||v||"0"},{name:"date",format:v=>v?new Date(v).toLocaleDateString("hr-HR"):"-"}]});</script></body></html>
+<!doctype html>
+<html lang="hr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Troškovi</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="expenses" data-title="Troškovi">
+  <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
+    <div class="container-fluid py-4">
+      <div class="d-flex gap-2 mb-3"><input id="search" class="form-control" placeholder="Pretražite troškove"><button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi trošak</button></div>
+      <p class="form-text">Privatne isplate vlasniku nisu poslovni trošak i nisu uključene u izvještaje.</p>
+      <div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0">
+        <thead><tr><th>Kategorija</th><th>Opis</th><th>Iznos</th><th>Datum</th><th>Akcije</th></tr></thead><tbody id="table-body"></tbody>
+      </table></div></div>
+    </div>
+  </section></main>
+  <div class="modal fade" id="crud-modal"><div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5" id="crud-modal-title">Trošak</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="crud-form"><div class="modal-body"><div id="crud-fields" class="row g-3"></div></div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Odustani</button><button class="btn btn-primary" type="submit">Spremi</button></div></form>
+  </div></div></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js"></script><script src="/js/main.js"></script><script src="/js/generic-crud.js"></script>
+  <script>
+    initCrud({
+      resource: "expenses", title: "Trošak", upload: "attachment",
+      fields: [
+        { name: "category", label: "Kategorija", required: true, type: "select", options: ["nabava materijala", "gorivo", "održavanje vozila", "alat", "servis opreme", "knjigovodstvo", "osiguranje", "doprinose", "porezi", "ostali poslovni troškovi"] },
+        { name: "description", label: "Opis", required: true },
+        { name: "amount", label: "Iznos (€)", type: "number", required: true },
+        { name: "date", label: "Datum", type: "date", required: true },
+        { name: "supplier", label: "Dobavljač", type: "select", optionsFrom: "suppliers", optionLabel: (item) => item.name },
+        { name: "project", label: "Projekt", type: "select", optionsFrom: "projects", optionLabel: (item) => item.name },
+        { name: "isOwnerDraw", label: "Privatna isplata vlasniku (ne uključuje se kao rashod)", type: "checkbox", full: true },
+        { name: "notes", label: "Napomene", type: "textarea", full: true },
+        { name: "attachment", label: "PDF prilog računa", type: "file", full: true },
+      ],
+      columns: [
+        { name: "category" }, { name: "description" },
+        { name: "amount", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
+        { name: "date", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
+      ],
+      actions: [{ name: "attachment", label: "PDF" }],
+      async onAction(action, item) {
+        if (action === "attachment" && item.invoiceDocument) window.open(`/api/expenses/${item._id}/attachment`, "_blank", "noopener");
+        else if (action === "attachment") window.showErpMessage?.("Ovaj trošak nema PDF prilog.", "warning");
+      },
+    });
+  </script>
+</body>
+</html>

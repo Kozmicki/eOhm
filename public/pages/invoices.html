@@ -1,4 +1,109 @@
-<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Računi</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/css/style.css" rel="stylesheet"></head>
-<body data-page="invoices" data-title="Računi"><main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div><div class="container-fluid py-4"><div class="d-flex gap-2 mb-3"><input id="search" class="form-control" placeholder="Pretraži račune"><button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi račun</button></div><div class="alert alert-secondary">Nacrt računa nije fiskaliziran niti zakonski ovjeren; fiskalizacija i eRačun zahtijevaju kasniju integraciju.</div><div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0"><thead><tr><th>Broj</th><th>Klijent</th><th>Datum</th><th>Dospijeće</th><th>Ukupno</th><th>Uplaćeno</th><th>Status</th><th>Akcije</th></tr></thead><tbody id="table-body"></tbody></table></div></div></div></section></main>
-<div class="modal fade" id="crud-modal"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h5" id="crud-modal-title">Račun</h2><button class="btn-close" data-bs-dismiss="modal"></button></div><form id="crud-form"><div class="modal-body"><div id="crud-fields" class="row g-3"></div><hr><h3 class="h6">Stavke računa (JSON)</h3><textarea class="form-control" id="items-json" rows="5" placeholder='[{"name":"Montaža","quantity":"1","unit":"komplet","unitPrice":"100","discountPercent":"0"}]'></textarea></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Odustani</button><button class="btn btn-primary" type="submit">Spremi</button></div></form></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script><script src="/js/api.js"></script><script src="/js/main.js"></script><script src="/js/generic-crud.js"></script><script>initCrud({resource:"invoices",title:"Račun",fields:[{name:"client",label:"ID klijenta",required:true},{name:"offer",label:"ID ponude"},{name:"workOrder",label:"ID radnog naloga"},{name:"project",label:"ID projekta"},{name:"issueDate",label:"Datum izdavanja",type:"date",required:true},{name:"dueDate",label:"Rok dospijeća",type:"date",required:true},{name:"taxRate",label:"PDV (%)",type:"number"},{name:"paymentMethod",label:"Način plaćanja",type:"select",options:["transakcijski račun","gotovina","kartica","virmansko","ostalo"]},{name:"status",label:"Status",type:"select",options:["nacrt","izdan","djelomično plaćen","plaćen","dospio","storniran"]},{name:"notes",label:"Napomene",type:"textarea",full:true}],columns:[{name:"number"},{name:"client",format:v=>v?.name||v||"-"},{name:"issueDate",format:v=>v?new Date(v).toLocaleDateString("hr-HR"):"-"},{name:"dueDate",format:v=>v?new Date(v).toLocaleDateString("hr-HR"):"-"},{name:"total",format:v=>v?.toString?.()||v||"0"},{name:"paidAmount",format:v=>v?.toString?.()||v||"0"},{name:"status"}],transform(body){const text=document.querySelector("#items-json")?.value;if(text){body.items=JSON.parse(text)}return body}});</script></body></html>
+<!doctype html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Računi</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="invoices" data-title="Računi">
+  <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
+    <div class="container-fluid py-4">
+      <div class="d-flex gap-2 mb-3"><input id="search" class="form-control" placeholder="Pretražite račune"><button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi račun</button></div>
+      <div class="alert alert-secondary">Evidencijski nacrt nije fiskaliziran ni zakonski ovjeren. Fiskalizacija i eRačun zahtijevaju odgovarajuću integraciju i provjeru.</div>
+      <div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0">
+        <thead><tr><th>Broj</th><th>Klijent</th><th>Datum</th><th>Dospijeće</th><th>Ukupno</th><th>Uplaćeno</th><th>Status</th><th>Akcije</th></tr></thead>
+        <tbody id="table-body"></tbody>
+      </table></div></div>
+    </div>
+  </section></main>
+  <div class="modal fade" id="crud-modal"><div class="modal-dialog modal-xl"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5" id="crud-modal-title">Račun</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="crud-form"><div class="modal-body">
+      <div id="crud-fields" class="row g-3"></div><hr>
+      <div id="invoice-items">
+        <div class="d-flex justify-content-between align-items-center mb-2"><h3 class="h6 mb-0">Stavke računa</h3><button class="btn btn-sm btn-outline-primary" type="button" data-add-item>Dodaj stavku</button></div>
+        <div data-items-list></div>
+      </div>
+    </div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Odustani</button><button class="btn btn-primary" type="submit">Spremi</button></div></form>
+  </div></div></div>
+  <div class="modal fade" id="payment-modal"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5">Evidentiraj uplatu</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="payment-form"><div class="modal-body">
+      <input type="hidden" name="invoice">
+      <label class="form-label">Iznos (€)</label><input class="form-control mb-3" name="amount" type="number" min="0.01" step="0.01" required>
+      <label class="form-label">Datum uplate</label><input class="form-control mb-3" name="date" type="date" required>
+      <label class="form-label">Način plaćanja</label><select class="form-select" name="method"><option>transakcijski račun</option><option>gotovina</option><option>kartica</option><option>virmansko</option><option>ostalo</option></select>
+    </div><div class="modal-footer"><button class="btn btn-primary">Spremi uplatu</button></div></form>
+  </div></div></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js"></script><script src="/js/main.js"></script><script src="/js/generic-crud.js"></script><script src="/js/line-items.js"></script>
+  <script>
+    const invoiceLines = initLineItems("invoice-items");
+    const paymentModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#payment-modal"));
+    initCrud({
+      resource: "invoices",
+      title: "Račun",
+      fields: [
+        { name: "client", label: "Klijent", type: "select", optionsFrom: "clients", optionLabel: (item) => item.name, required: true },
+        { name: "offer", label: "Ponuda", type: "select", optionsFrom: "offers", optionLabel: (item) => item.number },
+        { name: "workOrder", label: "Radni nalog", type: "select", optionsFrom: "work-orders", optionLabel: (item) => item.number },
+        { name: "project", label: "Projekt", type: "select", optionsFrom: "projects", optionLabel: (item) => item.name },
+        { name: "issueDate", label: "Datum izdavanja", type: "date", required: true },
+        { name: "dueDate", label: "Rok dospijeća", type: "date", required: true },
+        { name: "paymentMethod", label: "Način plaćanja", type: "select", options: ["transakcijski račun", "gotovina", "kartica", "virmansko", "ostalo"] },
+        { name: "notes", label: "Napomene", type: "textarea", full: true },
+      ],
+      columns: [
+        { name: "number" }, { name: "client", format: (value) => value?.name || "-" },
+        { name: "issueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
+        { name: "dueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
+        { name: "total", format: (value) => value?.$numberDecimal || value || "0" },
+        { name: "paidAmount", format: (value) => value?.$numberDecimal || value || "0" },
+        { name: "status" },
+      ],
+      transform(body) { body.items = invoiceLines.getItems(); return body; },
+      onNew() { invoiceLines.reset(); },
+      onEdit(item) { invoiceLines.setItems(item.items); },
+      actions: [
+        { name: "pdf", label: "PDF" },
+        { name: "issue", label: "Izdaj", when: (item) => item.status === "nacrt" },
+        { name: "payment", label: "Uplata", when: (item) => ["izdan", "djelomično plaćen", "dospio"].includes(item.status) },
+      ],
+      async onAction(action, item, { reload, flash }) {
+        if (action === "pdf") {
+          window.open(`/api/pdf/invoices/${item._id}`, "_blank", "noopener");
+        } else if (action === "issue") {
+          await ErpApi.patch(`/api/invoices/${item._id}/status`, { status: "izdan" });
+          flash("Račun je izdan kao evidencijski dokument.", "success");
+          reload();
+        } else if (action === "payment") {
+          const form = document.querySelector("#payment-form");
+          form.elements.invoice.value = item._id;
+          form.elements.amount.value = "";
+          form.elements.date.value = new Date().toISOString().slice(0, 10);
+          paymentModal.show();
+        }
+        window.reloadInvoices = reload;
+        window.flashInvoice = flash;
+      },
+    });
+    document.querySelector("#payment-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const invoiceId = form.elements.invoice.value;
+      const payload = Object.fromEntries(new FormData(form));
+      delete payload.invoice;
+      try {
+        await ErpApi.post(`/api/invoices/${invoiceId}/payments`, payload);
+        paymentModal.hide();
+        window.flashInvoice?.("Uplata je evidentirana.", "success");
+        window.reloadInvoices?.();
+      } catch (error) {
+        window.showErpMessage?.(error.message);
+      }
+    });
+  </script>
+</body>
+</html>

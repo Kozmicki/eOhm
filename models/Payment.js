@@ -9,4 +9,5 @@ const paymentSchema = new mongoose.Schema({
   notes: { type: String, default: "" },
 }, { timestamps: true });
 
+paymentSchema.index({ date: -1 });
 module.exports = mongoose.model("Payment", paymentSchema);

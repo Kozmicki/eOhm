@@ -3,9 +3,13 @@ const bcrypt = require("bcryptjs");
 const BusinessSettings = require("../models/BusinessSettings");
 const User = require("../models/User");
 const { requireAuth, requireRole } = require("../middleware/auth");
+const { upload, verifyFileSignature } = require("../middleware/upload");
+const fs = require("fs");
+const path = require("path");
+const { z } = require("zod");
 
 const router = express.Router();
-router.use(requireAuth);
+router.use(requireAuth, requireRole("administrator", "manager"));
 
 router.get("/", async (req, res, next) => {
   try {
@@ -17,39 +21,84 @@ router.get("/", async (req, res, next) => {
 
 router.put("/", requireRole("administrator"), async (req, res, next) => {
   try {
-    const settings = await BusinessSettings.findOneAndUpdate({}, req.body, { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true });
+    const { logoPath, ...editable } = req.body;
+    const settings = await BusinessSettings.findOneAndUpdate({}, editable, { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true });
     res.json({ success: true, settings });
+  } catch (error) { next(error); }
+});
+
+router.post("/logo", requireRole("administrator"), upload.single("logo"), async (req, res, next) => {
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: "Odaberite PNG ili JPEG logo." });
+    if (!["image/png", "image/jpeg"].includes(req.file.mimetype)) {
+      fs.unlinkSync(req.file.path);
+      return res.status(400).json({ success: false, message: "Logo mora biti PNG ili JPEG." });
+    }
+    verifyFileSignature(req.file);
+    const settings = await BusinessSettings.findOneAndUpdate(
+      {},
+      { logoPath: path.relative(path.join(__dirname, ".."), req.file.path).replace(/\\/g, "/") },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
+    res.json({ success: true, logoPath: settings.logoPath });
+  } catch (error) {
+    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    next(error);
+  }
+});
+
+router.get("/logo", async (req, res, next) => {
+  try {
+    const settings = await BusinessSettings.findOne();
+    if (!settings?.logoPath) return res.status(404).json({ success: false, message: "Logo nije postavljen." });
+    const file = path.join(__dirname, "..", settings.logoPath);
+    if (!fs.existsSync(file)) return res.status(404).json({ success: false, message: "Datoteka logotipa nije dostupna." });
+    res.type(path.extname(file)).sendFile(file);
   } catch (error) { next(error); }
 });
 
 router.get("/users", requireRole("administrator"), async (req, res, next) => {
   try {
-    const users = await User.find().sort({ name: 1 });
+    const users = await User.find().select("name email role active lastLoginAt createdAt").sort({ name: 1 });
     res.json({ success: true, users });
   } catch (error) { next(error); }
 });
 
 router.post("/users", requireRole("administrator"), async (req, res, next) => {
   try {
-    if (!req.body.name || !req.body.email || !req.body.password || req.body.password.length < 8) {
+    const parsed = z.object({
+      name: z.string().trim().min(2).max(120),
+      email: z.string().email(),
+      password: z.string().min(8).max(128),
+      role: z.enum(["administrator", "manager", "radnik"]).optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) {
       return res.status(400).json({ success: false, message: "Ime, e-mail i lozinka od najmanje 8 znakova su obavezni." });
     }
-    const passwordHash = await bcrypt.hash(req.body.password, 12);
-    const user = await User.create({ name: req.body.name, email: req.body.email, passwordHash, role: req.body.role || "radnik", active: req.body.active !== false });
-    res.status(201).json({ success: true, user });
+    const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+    const user = await User.create({ name: parsed.data.name, email: parsed.data.email, passwordHash, role: parsed.data.role || "radnik", active: true });
+    res.status(201).json({ success: true, user: { id: user.id, name: user.name, email: user.email, role: user.role, active: user.active } });
   } catch (error) { next(error); }
 });
 
 router.put("/users/:id", requireRole("administrator"), async (req, res, next) => {
   try {
+    const parsed = z.object({
+      name: z.string().trim().min(2).max(120).optional(),
+      email: z.string().email().optional(),
+      password: z.string().min(8).max(128).optional(),
+      role: z.enum(["administrator", "manager", "radnik"]).optional(),
+      active: z.boolean().optional(),
+    }).strict().safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: "Podaci korisnika nisu valjani." });
     const update = { name: req.body.name, email: req.body.email, role: req.body.role, active: req.body.active };
-    if (req.body.password) {
-      if (req.body.password.length < 8) return res.status(400).json({ success: false, message: "Lozinka mora imati najmanje 8 znakova." });
-      update.passwordHash = await bcrypt.hash(req.body.password, 12);
+    if (req.params.id === req.session.user.id && (update.role && update.role !== "administrator" || update.active === false)) {
+      return res.status(400).json({ success: false, message: "Ne možete ukloniti administratorska prava ili deaktivirati vlastiti račun." });
     }
+    if (parsed.data.password) update.passwordHash = await bcrypt.hash(parsed.data.password, 12);
     const user = await User.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
     if (!user) return res.status(404).json({ success: false, message: "Korisnik nije pronađen." });
-    res.json({ success: true, user });
+    res.json({ success: true, user: { id: user.id, name: user.name, email: user.email, role: user.role, active: user.active } });
   } catch (error) { next(error); }
 });
 

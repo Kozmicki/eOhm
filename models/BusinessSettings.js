@@ -14,6 +14,7 @@ const businessSettingsSchema = new mongoose.Schema({
   taxStatus: { type: String, enum: ["u sustavu PDV-a", "nije u sustavu PDV-a"], default: "nije u sustavu PDV-a" },
   vatRate: { type: mongoose.Schema.Types.Decimal128, default: "25" },
   logoUrl: { type: String, default: "" },
+  logoPath: { type: String, default: "" },
   paymentTerms: { type: String, default: "Plaćanje u roku 8 dana." },
   offerText: { type: String, default: "" },
   invoiceText: { type: String, default: "" },

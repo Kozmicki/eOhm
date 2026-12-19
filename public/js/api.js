@@ -1,13 +1,20 @@
 window.ErpApi = (() => {
   let csrfToken = null;
+  let tokenPromise = null;
 
   async function ensureCsrf() {
     if (csrfToken) return csrfToken;
-    const response = await fetch("/api/csrf-token", { credentials: "same-origin" });
-    if (!response.ok) throw new Error("Nije moguće dohvatiti CSRF token.");
-    const data = await response.json();
-    csrfToken = data.token;
-    return csrfToken;
+    if (!tokenPromise) {
+      tokenPromise = fetch("/api/csrf-token", { credentials: "same-origin" })
+        .then(async (response) => {
+          if (!response.ok) throw new Error("Nije moguće dohvatiti CSRF token.");
+          const data = await response.json();
+          csrfToken = data.token;
+          return csrfToken;
+        })
+        .finally(() => { tokenPromise = null; });
+    }
+    return tokenPromise;
   }
 
   async function request(url, options = {}) {
@@ -41,3 +48,21 @@ window.ErpApi = (() => {
     delete: (url) => request(url, { method: "DELETE" }),
   };
 })();
+
+window.escapeErpHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+})[char]);
+
+window.showErpMessage = (message, type = "danger") => {
+  let node = document.querySelector("#global-alert");
+  if (!node) {
+    node = document.createElement("div");
+    node.id = "global-alert";
+    node.className = "alert position-fixed top-0 end-0 m-3 shadow";
+    node.style.zIndex = "2000";
+    document.body.append(node);
+  }
+  node.className = `alert alert-${type} position-fixed top-0 end-0 m-3 shadow`;
+  node.textContent = message;
+  window.setTimeout(() => node.remove(), 5000);
+};

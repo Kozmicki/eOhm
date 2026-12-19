@@ -3,12 +3,14 @@ const Offer = require("../models/Offer");
 const WorkOrder = require("../models/WorkOrder");
 const Project = require("../models/Project");
 const BusinessSettings = require("../models/BusinessSettings");
-const { requireAuth } = require("../middleware/auth");
+const Client = require("../models/Client");
+const { requireAuth, requireRole } = require("../middleware/auth");
 const { nextNumber } = require("../services/numberingService");
 const { calculateOffer } = require("../services/calculationService");
 
 const router = express.Router();
 router.use(requireAuth);
+router.use(requireRole("administrator", "manager"));
 
 router.get("/", async (req, res, next) => {
   try {
@@ -16,6 +18,10 @@ router.get("/", async (req, res, next) => {
     if (req.query.status) query.status = req.query.status;
     if (req.query.client) query.client = req.query.client;
     if (req.query.archived !== undefined) query.archived = req.query.archived === "true";
+    if (req.query.search) {
+      const regex = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      query.$or = [{ number: regex }, { description: regex }];
+    }
     const items = await Offer.find(query).populate("client", "name email phone").sort({ createdAt: -1 }).limit(500);
     res.json({ success: true, items });
   } catch (error) { next(error); }
@@ -23,20 +29,35 @@ router.get("/", async (req, res, next) => {
 
 router.post("/", async (req, res, next) => {
   try {
-    const settings = await BusinessSettings.findOne();
-    const taxRate = String(settings?.vatRate?.toString ? settings.vatRate.toString() : settings?.vatRate || 25);
-    const totals = calculateOffer(req.body.items || [], req.body.taxRate || taxRate);
+    if (!Array.isArray(req.body.items) || req.body.items.length === 0) {
+      return res.status(400).json({ success: false, message: "Ponuda mora sadržavati barem jednu stavku." });
+    }
+    const [settings, client] = await Promise.all([
+      BusinessSettings.findOne(),
+      Client.findById(req.body.client),
+    ]);
+    if (!client || client.archived) return res.status(400).json({ success: false, message: "Odaberite postojećeg, aktivnog klijenta." });
+    const taxRate = settings?.taxStatus === "u sustavu PDV-a"
+      ? String(settings.vatRate?.toString ? settings.vatRate.toString() : settings.vatRate || 25)
+      : "0";
+    const totals = calculateOffer(req.body.items, taxRate);
+    const { number, status, archived, convertedWorkOrder, snapshot: ignoredSnapshot, taxRate: ignoredTaxRate, ...input } = req.body;
     const snapshot = {
       taxStatus: settings?.taxStatus,
+      client: client.toObject(),
+      business: settings?.toObject(),
       items: totals.items.map((item) => ({ name: item.name, description: item.description, unit: item.unit, unitPrice: item.unitPrice })),
     };
     const offer = await Offer.create({
-      ...req.body,
+      ...input,
       number: await nextNumber("PON", "Offer"),
+      status: "nacrt",
+      archived: false,
+      convertedWorkOrder: null,
       subtotal: totals.subtotal,
       taxAmount: totals.taxAmount,
       total: totals.total,
-      taxRate: req.body.taxRate || taxRate,
+      taxRate,
       items: totals.items,
       snapshot,
     });
@@ -57,21 +78,22 @@ router.put("/:id", async (req, res, next) => {
   try {
     const current = await Offer.findById(req.params.id);
     if (!current) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
-    if (["prihvaćena", "odbijena", "stornirana"].includes(current.status) && req.body.status === undefined) {
-      return res.status(409).json({ success: false, message: "Arhivirani status ponude nije moguće uređivati." });
-    }
-    const totals = calculateOffer(req.body.items || current.items, req.body.taxRate || current.taxRate);
-    const item = await Offer.findByIdAndUpdate(req.params.id, { ...req.body, ...totals }, { new: true, runValidators: true });
+    if (current.status !== "nacrt") return res.status(409).json({ success: false, message: "Moguće je uređivati samo ponude u nacrtu." });
+    const totals = calculateOffer(req.body.items || current.items, current.taxRate);
+    const { taxRate, number, snapshot, status, convertedWorkOrder, ...editable } = req.body;
+    const item = await Offer.findByIdAndUpdate(req.params.id, { ...editable, ...totals }, { new: true, runValidators: true });
     res.json({ success: true, item });
   } catch (error) { next(error); }
 });
 
 router.patch("/:id/status", async (req, res, next) => {
   try {
-    const allowed = ["nacrt", "poslana", "prihvaćena", "odbijena", "istekla", "stornirana"];
-    if (!allowed.includes(req.body.status)) return res.status(400).json({ success: false, message: "Neispravan status." });
-    const item = await Offer.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true });
+    const transitions = { nacrt: ["poslana"], poslana: ["prihvaćena", "odbijena", "istekla"], prihvaćena: ["stornirana"] };
+    const item = await Offer.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
+    if (!transitions[item.status]?.includes(req.body.status)) return res.status(409).json({ success: false, message: "Nije dopušten prijelaz u traženi status." });
+    item.status = req.body.status;
+    await item.save();
     res.json({ success: true, item });
   } catch (error) { next(error); }
 });
@@ -115,6 +137,14 @@ router.post("/:id/convert", async (req, res, next) => {
 });
 
 router.delete("/:id", async (req, res, next) => {
+  try {
+    const item = await Offer.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    if (!item) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
+    res.json({ success: true, item });
+  } catch (error) { next(error); }
+});
+
+router.patch("/:id/archive", async (req, res, next) => {
   try {
     const item = await Offer.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
     if (!item) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
