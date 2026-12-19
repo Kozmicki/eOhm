@@ -91,6 +91,7 @@ body {
   border-bottom: 1px solid #e2e8f0;
   padding: 0 1.5rem;
 }
+.topbar-heading { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .topbar h1 { font-size: 1.35rem; margin: 0; }
 
 @media (max-width: 991.98px) {
@@ -388,14 +389,37 @@ body {
   .sidebar.open { height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; box-shadow: 12px 0 40px rgb(15 23 42 / 25%); }
 }
 @media (max-width: 575.98px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: .1rem .5rem;
+    padding: .5rem 1rem;
+  }
+  .topbar-heading { grid-column: 2; grid-row: 1; gap: .25rem; }
+  .topbar h1 { font-size: clamp(1rem, 4.2vw, 1.2rem); line-height: 1.2; }
+  .topbar-account { display: contents !important; }
+  .topbar #current-user {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-self: start;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: .15rem .5rem;
+  }
+  .topbar #current-user:empty { display: none; }
+  .topbar #logout-button { grid-column: 3; grid-row: 1; }
+  .dashboard-content > .container-fluid > .d-flex { flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .dashboard-content > .container-fluid > .d-flex > #search { flex: 1 0 100%; }
+  .crud-view-filter { flex: 1 1 auto; max-width: none; }
+  [data-page="documents"] .container-fluid > .d-flex > h2 { flex: 1 1 12rem; margin-bottom: 0; }
+  .card-body { padding: 1rem; }
+  .card-body > h2.h5 { font-size: 1.05rem; line-height: 1.35; }
   .dashboard-heading { align-items: flex-start; flex-direction: column; }
   .dashboard-heading h2 { font-size: 1.35rem; }
-  .topbar #current-user { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .app-footer { padding: 1rem; flex-direction: column; text-align: center; }
   .login-page .app-footer { align-items: center; }
-}
-@media (max-width: 374.98px) {
-  .topbar #current-user { max-width: 4.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
