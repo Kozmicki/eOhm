@@ -1,4 +1,17 @@
 (async () => {
+  const footerHost = document.querySelector(".dashboard-content, .login-page");
+  if (footerHost) {
+    const footer = document.createElement("footer");
+    footer.className = "app-footer";
+    const copyright = document.createElement("span");
+    copyright.textContent = `© ${new Date().getFullYear()} Elektro ERP. Sva prava pridržana.`;
+    const credit = document.createElement("span");
+    credit.textContent = "Developed by Nenad Kežić";
+    footer.append(copyright, credit);
+    footerHost.append(footer);
+  }
+  if (document.body.classList.contains("auth-page")) return;
+
   const descriptions = {
     dashboard: "Ovdje pratite interne prihode i troškove, otvorene poslove, aktivnosti i rokove. Kliknite karticu za detaljniji pregled.",
     clients: "Ovdje unosite i uređujete podatke o klijentima te pregledavate njihovu povijest ponuda, naloga, računa i projekata.",
@@ -43,10 +56,39 @@
   if (title) document.querySelector("#page-title")?.replaceChildren(document.createTextNode(title));
 
   const page = document.body.dataset.page;
-  if (page) document.querySelector(`[data-page="${page}"]`)?.classList.add("active");
+  if (page) {
+    const activeLink = document.querySelector(`[data-sidebar] [data-page="${page}"]`);
+    activeLink?.classList.add("active");
+    activeLink?.setAttribute("aria-current", "page");
+  }
 
-  document.querySelector("#mobile-menu")?.addEventListener("click", () => {
-    document.querySelector(".sidebar")?.classList.toggle("open");
+  const menuButton = document.querySelector("#mobile-menu");
+  const sidebar = document.querySelector(".sidebar");
+  const closeMenuButton = document.querySelector(".sidebar-close");
+  function setMenuOpen(open) {
+    sidebar?.classList.toggle("open", open);
+    menuButton?.setAttribute("aria-expanded", String(open));
+    menuButton?.setAttribute("aria-label", open ? "Zatvori izbornik" : "Otvori izbornik");
+  }
+  menuButton?.addEventListener("click", () => {
+    const open = !sidebar?.classList.contains("open");
+    setMenuOpen(open);
+    if (open) closeMenuButton?.focus();
+  });
+  closeMenuButton?.addEventListener("click", () => {
+    setMenuOpen(false);
+    menuButton?.focus();
+  });
+  document.addEventListener("click", (event) => {
+    if (sidebar?.classList.contains("open") && !sidebar.contains(event.target) && !menuButton?.contains(event.target)) {
+      setMenuOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar?.classList.contains("open")) {
+      setMenuOpen(false);
+      menuButton?.focus();
+    }
   });
 
   try {

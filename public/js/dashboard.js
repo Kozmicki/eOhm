@@ -3,16 +3,16 @@ async function loadDashboard() {
     const data = await ErpApi.get("/api/dashboard");
     const summary = data.summary;
     const cards = [
-      ["Interno evidentirani prihodi", "€", summary.revenue, "text-success", "/pages/reports.html"],
-      ["Interno evidentirani troškovi", "€", summary.expenses, "text-danger", "/pages/expenses.html"],
-      ["Interno evidentirana razlika", "€", summary.profit, summary.profit >= 0 ? "text-success" : "text-danger", "/pages/reports.html"],
-      ["Aktivni projekti", "", summary.activeProjects, "text-primary", "/pages/projects.html?view=active"],
-      ["Otvorene ponude", "", summary.openOffers, "text-primary", "/pages/offers.html?view=open"],
-      ["Interno evidentirani neplaćeni nacrti", "", summary.unpaidInvoices, "text-warning", "/pages/invoices.html?view=unpaid"],
-      ["Završeni poslovi", "", summary.completedOrders, "text-success", "/pages/work-orders.html?view=completed"],
+      ["Interno evidentirani prihodi", "€", summary.revenue, "text-success", "/pages/reports.html", "bi-graph-up-arrow"],
+      ["Interno evidentirani troškovi", "€", summary.expenses, "text-danger", "/pages/expenses.html", "bi-wallet2"],
+      ["Interno evidentirana razlika", "€", summary.profit, summary.profit >= 0 ? "text-success" : "text-danger", "/pages/reports.html", "bi-pie-chart"],
+      ["Aktivni projekti", "", summary.activeProjects, "text-primary", "/pages/projects.html?view=active", "bi-kanban"],
+      ["Otvorene ponude", "", summary.openOffers, "text-primary", "/pages/offers.html?view=open", "bi-file-earmark-text"],
+      ["Interno evidentirani neplaćeni nacrti", "", summary.unpaidInvoices, "text-warning", "/pages/invoices.html?view=unpaid", "bi-receipt"],
+      ["Završeni poslovi", "", summary.completedOrders, "text-success", "/pages/work-orders.html?view=completed", "bi-check2-circle"],
     ];
-    document.querySelector("#summary-cards").innerHTML = cards.map(([label, prefix, value, color, href]) =>
-      `<div class="col-xl-3 col-md-4 col-sm-6"><a class="card metric-card metric-link shadow-sm" href="${href}"><div class="card-body"><span class="text-muted">${label}</span><h2 class="${color}">${prefix}${new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 2 }).format(value)}</h2><span class="metric-more">Otvori pregled <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></div></a></div>`
+    document.querySelector("#summary-cards").innerHTML = cards.map(([label, prefix, value, color, href, icon], index) =>
+      `<div class="${index < 3 ? "col-xl-4 col-md-4" : "col-xl-3 col-md-6"} col-sm-6"><a class="card metric-card metric-link shadow-sm ${index < 3 ? "metric-featured" : ""}" href="${href}"><div class="card-body"><div class="metric-heading"><span>${label}</span><span class="metric-icon"><i class="bi ${icon}" aria-hidden="true"></i></span></div><h2 class="${color}">${prefix}${new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 2 }).format(value)}</h2><span class="metric-more">Otvori pregled <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></div></a></div>`
     ).join("");
 
     document.querySelector("#activities").innerHTML = data.recentActivities.map((activity) =>

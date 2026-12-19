@@ -14,27 +14,31 @@
     <section class="dashboard-content">
       <div data-navbar></div>
       <div class="container-fluid py-4">
+        <div class="dashboard-heading">
+          <div><span class="dashboard-eyebrow">POSLOVANJE NA JEDNOM MJESTU</span><h2>Pregled poslovanja</h2></div>
+          <span class="dashboard-heading-badge"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Vaš radni prostor</span>
+        </div>
         <div id="summary-cards" class="row g-3"></div>
         <div class="row g-3 mt-1">
           <div class="col-xl-8">
             <div class="card shadow-sm"><div class="card-body">
-              <h2 class="h5">Interno evidentirani prihodi po mjesecima</h2>
+              <h2 class="h5 dashboard-section-title"><i class="bi bi-graph-up" aria-hidden="true"></i> Interno evidentirani prihodi po mjesecima</h2>
               <canvas id="monthly-chart" height="130"></canvas>
             </div></div>
           </div>
           <div class="col-xl-4">
             <div class="card shadow-sm"><div class="card-body">
-              <h2 class="h5">Posljednje aktivnosti</h2>
+              <h2 class="h5 dashboard-section-title"><i class="bi bi-activity" aria-hidden="true"></i> Posljednje aktivnosti</h2>
               <ul id="activities" class="list-group list-group-flush"></ul>
             </div></div>
           </div>
         </div>
         <div class="row g-3 mt-1">
           <div class="col-xl-6"><div class="card shadow-sm"><div class="card-body">
-            <h2 class="h5">Interno evidentirani troškovi po kategorijama</h2><canvas id="expense-chart" height="160"></canvas>
+            <h2 class="h5 dashboard-section-title"><i class="bi bi-pie-chart" aria-hidden="true"></i> Interno evidentirani troškovi po kategorijama</h2><canvas id="expense-chart" height="160"></canvas>
           </div></div></div>
           <div class="col-xl-6"><div class="card shadow-sm"><div class="card-body">
-            <h2 class="h5">Nadolazeći rokovi</h2><ul id="deadlines" class="list-group list-group-flush"></ul>
+            <h2 class="h5 dashboard-section-title"><i class="bi bi-calendar-event" aria-hidden="true"></i> Nadolazeći rokovi</h2><ul id="deadlines" class="list-group list-group-flush"></ul>
           </div></div></div>
         </div>
       </div>
