@@ -32,6 +32,10 @@ window.initLineItems = function initLineItems(containerId) {
     "demontaža": "Demontaža instalacija, opreme i elektro dijelova.",
     "kompletne instalacije": "Kompletno projektiranje i izvođenje elektroinstalacija.",
     "administracija": "Dokumentacija, prijave, nacrti i administrativni poslovi.",
+    "knauf i suhozidne pregrade": "Izgradnja i oblaganje suhozidnih pregrada Knauf sustavima.",
+    "knauf spušteni stropovi": "Izrada spuštenih stropova i stropnih podkonstrukcija.",
+    "knauf obloge i obodna zaštita": "Oblaganje zidova, šahtova i zaštita rubova i otvora.",
+    "knauf fasade i vanjske obloge": "Izvedba ventiliranih i obloženih vanjskih Knauf sustava.",
   };
 
   function categoryDescription(category) {
