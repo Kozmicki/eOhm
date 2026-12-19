@@ -128,6 +128,21 @@ router.post("/:id/convert", async (req, res, next) => {
       project: offer.project,
       location: req.body.location || "",
       description: offer.description,
+      items: offer.items.map((item) => ({
+        service: item.service || null,
+        name: item.name,
+        description: item.description,
+        unit: item.unit,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        discountPercent: item.discountPercent,
+        lineTotal: item.lineTotal,
+        category: item.category,
+      })),
+      subtotal: offer.subtotal,
+      taxRate: offer.taxRate,
+      taxAmount: offer.taxAmount,
+      total: offer.total,
       status: "novi",
     });
     offer.convertedWorkOrder = workOrder.id;

@@ -1,5 +1,17 @@
 const mongoose = require("mongoose");
 
+const workOrderItemSchema = new mongoose.Schema({
+  service: { type: mongoose.Schema.Types.ObjectId, ref: "Service", default: null },
+  name: { type: String, required: true },
+  description: { type: String, default: "" },
+  unit: { type: String, default: "komad" },
+  quantity: { type: mongoose.Schema.Types.Decimal128, required: true },
+  unitPrice: { type: mongoose.Schema.Types.Decimal128, required: true },
+  discountPercent: { type: mongoose.Schema.Types.Decimal128, default: "0" },
+  lineTotal: { type: mongoose.Schema.Types.Decimal128, required: true },
+  category: { type: String, default: "" },
+}, { _id: true });
+
 const workOrderSchema = new mongoose.Schema({
   number: { type: String, required: true, unique: true, index: true },
   client: { type: mongoose.Schema.Types.ObjectId, ref: "Client", required: true, index: true },
@@ -7,6 +19,11 @@ const workOrderSchema = new mongoose.Schema({
   project: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null },
   location: { type: String, default: "" },
   description: { type: String, default: "" },
+  items: { type: [workOrderItemSchema], default: [] },
+  subtotal: { type: mongoose.Schema.Types.Decimal128, default: "0" },
+  taxRate: { type: mongoose.Schema.Types.Decimal128, default: "0" },
+  taxAmount: { type: mongoose.Schema.Types.Decimal128, default: "0" },
+  total: { type: mongoose.Schema.Types.Decimal128, default: "0" },
   plannedStart: Date,
   plannedEnd: Date,
   actualStart: Date,

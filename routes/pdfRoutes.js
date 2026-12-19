@@ -38,11 +38,14 @@ router.get("/invoices/:id", async (req, res, next) => {
 
 router.get("/work-orders/:id", async (req, res, next) => {
   try {
-    const item = await WorkOrder.findById(req.params.id).populate("client");
+    const item = await WorkOrder.findById(req.params.id).populate("client").populate("offer", "snapshot");
     if (!item) return res.status(404).json({ success: false, message: "Radni nalog nije pronađen." });
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="${item.number}.pdf"`);
-    const doc = await createBusinessDocument("Radni nalog", item.number, item.client, [], {}, { footer: item.description || item.notes || "" });
+    const doc = await createBusinessDocument("Radni nalog", item.number, item.client, item.items, item, {
+      businessSnapshot: item.offer?.snapshot?.business,
+      footer: item.description || item.notes || "",
+    });
     doc.pipe(res);
   } catch (error) { next(error); }
 });

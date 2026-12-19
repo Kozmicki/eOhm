@@ -41,6 +41,19 @@ test("invoice creation loads items from selected offer", () => {
   assert.match(invoiceRoute, /items = offer\.items/);
 });
 
+test("offer conversion copies items and totals to work order", () => {
+  const offerRoute = fs.readFileSync(require.resolve("../routes/offerRoutes.js"), "utf8");
+  const workOrderModel = fs.readFileSync(require.resolve("../models/WorkOrder.js"), "utf8");
+  const pdfRoute = fs.readFileSync(require.resolve("../routes/pdfRoutes.js"), "utf8");
+
+  assert.match(offerRoute, /items: offer\.items\.map/);
+  assert.match(offerRoute, /subtotal: offer\.subtotal/);
+  assert.match(offerRoute, /total: offer\.total/);
+  assert.match(workOrderModel, /items: \{ type: \[workOrderItemSchema\]/);
+  assert.match(pdfRoute, /createBusinessDocument\("Radni nalog"/);
+  assert.match(pdfRoute, /item\.items, item/);
+});
+
 test("invoice PDFs and pages omit fiscalization warnings", () => {
   const pdfRoute = fs.readFileSync(require.resolve("../routes/pdfRoutes.js"), "utf8");
   const invoices = fs.readFileSync(require.resolve("../public/pages/invoices.html"), "utf8");
