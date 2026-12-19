@@ -1,29 +1,40 @@
 # Elektro ERP
 
-Web aplikacija za upravljanje električarskim obrtom, izgrađena Node.js i Express arhitekturo kao jednom projekt datoteke te MongoDB/Mongoose bazom.
+## Namjena
 
-## Pokretanje
+Elektro ERP namijenjen je svakodnevnom internom upravljanju električarskim obrtom. Objedinjuje poslovne podatke kako bi korisnik mogao pratiti klijente, ponude, poslove, materijal, troškove i opremu na jednom mjestu, pripremati dokumente te pregledavati poslovne pokazatelje.
 
-1. Kopirajte `.env.example` u `.env`.
-2. Zamijenite `SESSION_SECRET`, `CSRF_SECRET` i `JWT_SECRET` s tri zasebna, nasumična ključa od najmanje 32 znaka. Na macOS/Linuxu možete ih generirati naredbom `openssl rand -base64 48`.
-3. Pokrenite MongoDB, instalirajte ovisnosti i pokrenite aplikaciju:
+Aplikacija je alat za organizaciju i internu evidenciju. Ne zamjenjuje knjigovodstvo, porezno savjetovanje, fiskalizacijski sustav ni informacijskog posrednika za eRačune.
 
-```bash
-npm install
-npm start
-```
+## Kako koristiti aplikaciju
 
-Aplikacija je dostupna na `http://localhost:3000`.
+1. **Prijava:** prijavite se korisničkim računom. Ako baza još nema korisnika, na početnoj stranici dostupna je jednokratna inicijalizacija administratorskog računa. Ne postoji zadani administratorski e-mail ni lozinka.
+2. **Početne postavke:** unesite podatke obrta, porezni status i druge poslovne podatke u Postavkama. Ti se podaci koriste u poslovnim dokumentima.
+3. **Priprema poslovanja:** dodajte klijente i usluge u cjenik. Izradite ponudu od stavki cjenika ili ručno unesenih stavki te je spremite ili preuzmite kao PDF.
+4. **Izvedba posla:** nakon prihvaćanja ponude organizirajte radni nalog i projekt. Bilježite status i rokove, utrošeni materijal i sate te povezane troškove.
+5. **Interna financijska evidencija:** pripremite račun kao nacrt i po potrebi evidentirajte uplate. Unosi služe internoj evidenciji; sama priprema dokumenta ili bilježenje uplate ne izdaje niti fiskalizira račun.
+6. **Praćenje:** koristite Nadzornu ploču za sažetak aktivnosti i Izvještaje za pregled prihoda, troškova, projekata, materijala i naplate. Dostupni su izvozi izvještaja u CSV i PDF.
 
-Prvi administratorski račun kreira se kroz obrazac za inicijalizaciju na početnoj stranici i dostupan je samo dok baza nema korisnika. U aplikaciji nema zadane administratorske lozinke. Dokumenti se generiraju kao nacrti; PDF računi sami po sebi nisu fiskalizirani niti zamjenjuju integraciju s hrvatskim sustavima eRačuna i fiskalizacije.
+Izbornik i dostupne akcije mogu ovisiti o korisničkoj ulozi. Administratori i menadžeri imaju pristup financijskim modulima, izvještajima i postavkama.
 
-Pokrenite provjere s `npm test`.
+## Mogućnosti
+
+- **Klijenti:** podaci o klijentima te povijest povezanih ponuda, naloga, računa i projekata.
+- **Ponude i cjenik:** izrada ponuda od usluga ili vlastitih stavki, upravljanje cijenama i generiranje PDF-a. Stavke ponude čuvaju cijene korištene u trenutku izrade.
+- **Radni nalozi i projekti:** praćenje klijenta, lokacije, statusa, planiranih termina, utrošenih sati i materijala te povezivanje poslovnih zapisa.
+- **Računi i uplate:** priprema nacrta računa, pregled odvojenih statusa dokumenta i plaćanja, evidencija uplata i izvoz podataka. Računi su jasno označeni kao nefiskalizirani nacrti.
+- **Materijal i skladište:** evidencija artikala, dobavljača, zaliha i kretanja materijala.
+- **Troškovi, dobavljači, alat i oprema:** organiziranje poslovnih rashoda, nabave, dobavljača, inventara i servisnih informacija.
+- **Dokumentacija:** priprema poslovnih dokumenata i pristup pohranjenim datotekama.
+- **Nadzorna ploča i izvještaji:** sažeci internih evidencija, trendovi, troškovi po kategorijama, naplata i profitabilnost projekata, uz CSV/PDF izvoz.
+- **Kalkulator isplativosti:** procjena troškova, prihoda, zarade, zarade po satu i marže prema unesenim pretpostavkama.
+- **Postavke obrta:** upravljanje poslovnim podacima koji se koriste u aplikaciji i dokumentima.
 
 ## Fiskalizacija i eRačun
 
 **Stanje provjereno 19. prosinca 2026.** Aplikacija nema vezu s Poreznom upravom ni informacijskim posrednikom. Račun koji se ovdje generira uvijek je označen **NEFISKALIZIRANI NACRT**; status „Spreman za izdavanje” samo je interna oznaka. Ne generiraju se JIR, ZKI ni fiskalizacijski QR kodovi, a evidentirane uplate i pohranjeni odgovori ne šalju se automatski Poreznoj upravi. Statusi „Poslan na fiskalizaciju”, „Fiskaliziran” i „Odbijen” mogu se postaviti samo kroz internu obradu stvarnog odgovora integriranog servisa.
 
-Pri pokretanju se stari statusi računa bez pohranjenog dokaza vanjskog servisa konzervativno vraćaju u „Nacrt”; status plaćanja ponovno se izračunava iz pohranjenih iznosa i roka dospijeća. Prije nadogradnje postojeće baze izradite i provjerite sigurnosnu kopiju.
+Prije nadogradnje postojeće baze izradite i provjerite sigurnosnu kopiju. Stari statusi računa bez pohranjenog dokaza vanjskog servisa konzervativno se vraćaju u „Nacrt”; status plaćanja ponovno se izračunava iz pohranjenih iznosa i roka dospijeća.
 
 Prema trenutačnim objavama Porezne uprave, od 1. siječnja 2026. obveze razmjene i fiskalizacije domaćih eRačuna u B2B poslovanju ovise o poreznom statusu; obveznici izvan sustava PDV-a u 2026. imaju obvezu zaprimanja, dok se obveza izdavanja za tu skupinu širi od 1. siječnja 2027. Fiskalizacija računa u krajnjoj potrošnji od 2026. primjenjuje se neovisno o načinu plaćanja, uz zakonske iznimke. eRačun je strukturirani elektronički dokument, a ne PDF. Za buduću integraciju treba odabrati dopušteni informacijski sustav ili posrednika, provjeriti ovlaštenja i certifikate te primijeniti aktualne specifikacije, uključujući EU normu, KPD, AS4 i pripadne poruke fiskalizacije/eIzvještavanja. Propise i porezni status obrta provjeriti sa stručnom osobom prije produkcijske uporabe.
 
