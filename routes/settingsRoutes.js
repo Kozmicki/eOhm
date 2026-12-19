@@ -91,13 +91,21 @@ router.put("/users/:id", requireRole("administrator"), async (req, res, next) =>
       active: z.boolean().optional(),
     }).strict().safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, message: "Podaci korisnika nisu valjani." });
-    const update = { name: req.body.name, email: req.body.email, role: req.body.role, active: req.body.active };
-    if (req.params.id === req.session.user.id && (update.role && update.role !== "administrator" || update.active === false)) {
+    const update = {};
+    for (const key of ["name", "email", "role", "active"]) {
+      if (parsed.data[key] !== undefined) update[key] = parsed.data[key];
+    }
+    if (req.params.id === req.session.user.id
+      && ((update.role !== undefined && update.role !== "administrator") || update.active === false)) {
       return res.status(400).json({ success: false, message: "Ne možete ukloniti administratorska prava ili deaktivirati vlastiti račun." });
     }
     if (parsed.data.password) update.passwordHash = await bcrypt.hash(parsed.data.password, 12);
     const user = await User.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
     if (!user) return res.status(404).json({ success: false, message: "Korisnik nije pronađen." });
+    if (req.params.id === req.session.user.id) {
+      if (parsed.data.name !== undefined) req.session.user.name = user.name;
+      if (parsed.data.email !== undefined) req.session.user.email = user.email;
+    }
     res.json({ success: true, user: { id: user.id, name: user.name, email: user.email, role: user.role, active: user.active } });
   } catch (error) { next(error); }
 });

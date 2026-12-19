@@ -64,6 +64,30 @@
       </div>
     </div>
   </section></main>
+  <div class="modal fade" id="edit-user-modal" tabindex="-1" aria-labelledby="edit-user-modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="edit-user-form">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="edit-user-modal-title">Uredi korisnika</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+          </div>
+          <div class="modal-body row g-3">
+            <input type="hidden" name="id">
+            <div class="col-12"><label class="form-label">Ime i prezime</label><input class="form-control" name="name" minlength="2" maxlength="120" required></div>
+            <div class="col-12"><label class="form-label">E-mail</label><input class="form-control" name="email" type="email" required></div>
+            <div class="col-md-6"><label class="form-label">Uloga</label><select class="form-select" name="role"><option value="radnik">Radnik</option><option value="manager">Voditelj</option><option value="administrator">Administrator</option></select></div>
+            <div class="col-md-6"><label class="form-label">Stanje</label><select class="form-select" name="active"><option value="true">Aktivan</option><option value="false">Deaktiviran</option></select></div>
+            <div class="col-12"><label class="form-label">Nova lozinka</label><input class="form-control" name="password" type="password" minlength="8" maxlength="128" placeholder="Ostavite prazno ako se ne mijenja"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Odustani</button>
+            <button type="submit" class="btn btn-primary">Spremi izmjene</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/js/api.js"></script><script src="/js/main.js"></script>
   <script>
@@ -125,7 +149,12 @@
         <tr><td>${escapeHtml(user.name)}</td><td>${escapeHtml(user.email)}</td><td>${escapeHtml(user.role)}</td>
         <td>${user.active ? "Aktivan" : "Deaktiviran"}</td>
         <td>${user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString("hr-HR") : "—"}</td>
-        <td>${user.active ? `<button class="btn btn-sm btn-outline-danger deactivate-user" data-id="${escapeHtml(user._id)}">Deaktiviraj</button>` : ""}</td></tr>
+        <td class="text-nowrap">
+          <button class="btn btn-sm btn-outline-primary edit-user" data-id="${escapeHtml(user.id || user._id)}" title="Uredi korisnika"><i class="bi bi-pencil"></i></button>
+          ${user.active
+            ? `<button class="btn btn-sm btn-outline-danger deactivate-user" data-id="${escapeHtml(user.id || user._id)}" title="Deaktiviraj"><i class="bi bi-person-x"></i></button>`
+            : `<button class="btn btn-sm btn-outline-success activate-user" data-id="${escapeHtml(user.id || user._id)}" title="Aktiviraj"><i class="bi bi-person-check"></i></button>`}
+        </td></tr>
       `).join("");
     }
     document.querySelector("#user-form").addEventListener("submit", async (event) => {
@@ -138,12 +167,48 @@
       } catch (error) { flash(error.message); }
     });
     document.querySelector("#users-list").addEventListener("click", async (event) => {
-      const button = event.target.closest(".deactivate-user");
-      if (!button || !confirm("Deaktivirati ovaj korisnički račun?")) return;
+      const editButton = event.target.closest(".edit-user");
+      if (editButton) {
+        try {
+          const result = await ErpApi.get("/api/settings/users");
+          const user = result.users.find((item) => String(item.id || item._id) === editButton.dataset.id);
+          if (!user) throw new Error("Korisnik nije pronađen.");
+          const form = document.querySelector("#edit-user-form");
+          form.elements.id.value = editButton.dataset.id;
+          form.elements.name.value = user.name;
+          form.elements.email.value = user.email;
+          form.elements.role.value = user.role;
+          form.elements.active.value = String(user.active);
+          form.elements.password.value = "";
+          bootstrap.Modal.getOrCreateInstance(document.querySelector("#edit-user-modal")).show();
+        } catch (error) { flash(error.message); }
+        return;
+      }
+      const statusButton = event.target.closest(".deactivate-user, .activate-user");
+      if (!statusButton) return;
+      const activate = statusButton.classList.contains("activate-user");
+      if (!activate && !confirm("Deaktivirati ovaj korisnički račun?")) return;
       try {
-        await ErpApi.put(`/api/settings/users/${button.dataset.id}`, { active: false });
+        await ErpApi.put(`/api/settings/users/${statusButton.dataset.id}`, { active: activate });
         await loadUsers();
-        flash("Korisnički račun je deaktiviran.", "success");
+        flash(activate ? "Korisnički račun je aktiviran." : "Korisnički račun je deaktiviran.", "success");
+      } catch (error) { flash(error.message); }
+    });
+    document.querySelector("#edit-user-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const body = {
+        name: form.elements.name.value.trim(),
+        email: form.elements.email.value.trim(),
+        role: form.elements.role.value,
+        active: form.elements.active.value === "true",
+      };
+      if (form.elements.password.value) body.password = form.elements.password.value;
+      try {
+        await ErpApi.put(`/api/settings/users/${form.elements.id.value}`, body);
+        bootstrap.Modal.getInstance(document.querySelector("#edit-user-modal"))?.hide();
+        await loadUsers();
+        flash("Podaci korisnika su spremljeni.", "success");
       } catch (error) { flash(error.message); }
     });
     document.querySelector("#calculator-form").addEventListener("submit", async (event) => {
