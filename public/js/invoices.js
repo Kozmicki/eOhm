@@ -2,6 +2,54 @@ const invoiceLines = initLineItems("invoice-items");
 const paymentModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#payment-modal"));
 const externalResponsesModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#external-responses-modal"));
 const offerField = () => document.querySelector("#crud-form").elements.offer;
+const workOrderField = () => document.querySelector("#crud-form").elements.workOrder;
+const projectField = () => document.querySelector("#crud-form").elements.project;
+
+function addDays(date, days) {
+  const copy = new Date(date);
+  copy.setDate(copy.getDate() + days);
+  return copy.toISOString().slice(0, 10);
+}
+
+async function loadProjectItems(projectId) {
+  if (!projectId) return;
+  try {
+    const [projectResult, offersResult, workOrdersResult] = await Promise.all([
+      ErpApi.get(`/api/projects/${projectId}`),
+      ErpApi.get(`/api/offers?project=${encodeURIComponent(projectId)}&archived=false`),
+      ErpApi.get(`/api/work-orders?project=${encodeURIComponent(projectId)}&archived=false`),
+    ]);
+    const project = projectResult.item;
+    const form = document.querySelector("#crud-form");
+    if (project.client?._id) form.elements.client.value = project.client._id;
+
+    const issueDate = project.startDate
+      ? String(project.startDate).slice(0, 10)
+      : new Date().toISOString().slice(0, 10);
+    form.elements.issueDate.value = issueDate;
+    form.elements.dueDate.value = project.endDate
+      ? String(project.endDate).slice(0, 10)
+      : addDays(issueDate, 30);
+    if (project.description && !form.elements.notes.value) form.elements.notes.value = project.description;
+
+    const offers = offersResult.items || [];
+    const workOrders = workOrdersResult.items || [];
+    if (offers.length) {
+      form.elements.offer.value = offers[0]._id;
+      await loadOfferItems(offers[0]._id);
+    } else if (workOrders.length) {
+      form.elements.workOrder.value = workOrders[0]._id;
+      const workOrder = await ErpApi.get(`/api/work-orders/${workOrders[0]._id}`);
+      invoiceLines.setItems(workOrder.item.items || []);
+      invoiceLines.setOfferLocked(false);
+    } else {
+      invoiceLines.reset();
+      invoiceLines.setOfferLocked(false);
+    }
+  } catch (error) {
+    window.showErpMessage?.(error.message);
+  }
+}
 
 async function loadOfferItems(offerId) {
   invoiceLines.setOfferLocked(false);
@@ -108,6 +156,7 @@ initCrud({
 
 document.querySelector("#crud-form").addEventListener("change", (event) => {
   if (event.target === offerField()) loadOfferItems(event.target.value);
+  if (event.target === projectField()) loadProjectItems(event.target.value);
 });
 
 document.querySelector("#payment-form").addEventListener("submit", async (event) => {

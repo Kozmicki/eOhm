@@ -2,6 +2,7 @@ const express = require("express");
 const Invoice = require("../models/Invoice");
 const Payment = require("../models/Payment");
 const Project = require("../models/Project");
+const WorkOrder = require("../models/WorkOrder");
 const BusinessSettings = require("../models/BusinessSettings");
 const Client = require("../models/Client");
 const Offer = require("../models/Offer");
@@ -37,6 +38,8 @@ router.get("/", async (req, res, next) => {
 router.post("/", async (req, res, next) => {
   try {
     let offer = null;
+    let workOrder = null;
+    let project = null;
     let items = req.body.items;
     if (req.body.offer) {
       offer = await Offer.findById(req.body.offer);
@@ -45,11 +48,29 @@ router.post("/", async (req, res, next) => {
       }
       items = offer.items;
     }
+    if (!offer && req.body.project) {
+      project = await Project.findById(req.body.project);
+      if (!project || project.archived) {
+        return res.status(400).json({ success: false, message: "Odaberite postojeći, aktivni projekt." });
+      }
+      if (req.body.workOrder) {
+        workOrder = await WorkOrder.findById(req.body.workOrder);
+      }
+      if (!workOrder) {
+        workOrder = await WorkOrder.findOne({ project: project.id, archived: false }).sort({ createdAt: -1 });
+      }
+      if (!workOrder) {
+        offer = await Offer.findOne({ project: project.id, archived: false }).sort({ createdAt: -1 });
+        if (offer) items = offer.items;
+      } else if (workOrder.items?.length) {
+        items = workOrder.items;
+      }
+    }
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: "Račun mora sadržavati barem jednu stavku." });
     }
-    const clientId = offer ? offer.client : req.body.client;
-    const projectId = offer?.project || req.body.project || null;
+    const clientId = project?.client || offer?.client || req.body.client;
+    const projectId = project?.id || offer?.project || req.body.project || null;
     const [settings, client] = await Promise.all([
       BusinessSettings.findOne(),
       Client.findById(clientId),
@@ -65,10 +86,21 @@ router.post("/", async (req, res, next) => {
       fiscalized, eracunReady, snapshot: ignoredSnapshot, taxRate: ignoredTaxRate,
       ...input
     } = req.body;
+    const issueDate = input.issueDate || project?.startDate || new Date();
+    let dueDate = input.dueDate || project?.endDate;
+    if (!dueDate) {
+      const fallbackIssueDate = new Date(issueDate);
+      fallbackIssueDate.setDate(fallbackIssueDate.getDate() + 30);
+      dueDate = fallbackIssueDate;
+    }
     const item = await createWithAvailableNumber("RAC", Invoice, {
       ...input,
       client: clientId,
       project: projectId,
+      offer: offer?.id || req.body.offer || null,
+      workOrder: workOrder?.id || req.body.workOrder || null,
+      issueDate,
+      dueDate,
       status: "nacrt",
       paymentStatus: calculatePaymentStatus("0", totals.total, input.dueDate),
       archived: false,
@@ -110,6 +142,19 @@ router.put("/:id", async (req, res, next) => {
       offer = await Offer.findById(req.body.offer);
       if (!offer || offer.archived) return res.status(400).json({ success: false, message: "Odaberite postojeću, aktivnu ponudu." });
     }
+    let project = null;
+    if (!offer && req.body.project) {
+      project = await Project.findById(req.body.project);
+      if (!project || project.archived) return res.status(400).json({ success: false, message: "Odaberite postojeći, aktivni projekt." });
+      if (req.body.workOrder) {
+        const workOrder = await WorkOrder.findById(req.body.workOrder);
+        if (workOrder?.items?.length) req.body.items = workOrder.items;
+      }
+      if (!req.body.items) {
+        const linkedOffer = await Offer.findOne({ project: project.id, archived: false }).sort({ createdAt: -1 });
+        if (linkedOffer?.items?.length) offer = linkedOffer;
+      }
+    }
     const totals = offer?.items ? calculateOffer(offer.items, current.taxRate)
       : req.body.items ? calculateOffer(req.body.items, current.taxRate)
         : null;
@@ -124,7 +169,8 @@ router.put("/:id", async (req, res, next) => {
     const update = {
       ...editable,
       ...(totals || {}),
-      ...(offer ? { client: offer.client, project: offer.project || null } : {}),
+      ...(offer ? { client: offer.client, project: offer.project || null, offer: offer.id } : {}),
+      ...(project ? { client: project.client, project: project.id } : {}),
       paymentStatus: calculatePaymentStatus(current.paidAmount, updatedTotal, editable.dueDate || current.dueDate),
     };
     const item = await Invoice.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });

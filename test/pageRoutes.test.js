@@ -54,6 +54,20 @@ test("offer conversion copies items and totals to work order", () => {
   assert.match(pdfRoute, /item\.items, item/);
 });
 
+test("invoice project selection fills linked invoice data", () => {
+  const invoices = fs.readFileSync(require.resolve("../public/js/invoices.js"), "utf8");
+  const invoiceRoute = fs.readFileSync(require.resolve("../routes/invoiceRoutes.js"), "utf8");
+
+  assert.match(invoices, /loadProjectItems/);
+  assert.match(invoices, /form\.elements\.client\.value = project\.client\._id/);
+  assert.match(invoices, /form\.elements\.issueDate\.value = issueDate/);
+  assert.match(invoices, /form\.elements\.dueDate\.value/);
+  assert.match(invoices, /offersResult\.items/);
+  assert.match(invoices, /workOrdersResult\.items/);
+  assert.match(invoiceRoute, /project\?\.client/);
+  assert.match(invoiceRoute, /project\?\.startDate/);
+});
+
 test("invoice PDFs and pages omit fiscalization warnings", () => {
   const pdfRoute = fs.readFileSync(require.resolve("../routes/pdfRoutes.js"), "utf8");
   const invoices = fs.readFileSync(require.resolve("../public/pages/invoices.html"), "utf8");
