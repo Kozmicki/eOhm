@@ -55,6 +55,8 @@ test("invoice PDFs and pages omit fiscalization warnings", () => {
 
 test("administrator help page covers application controls", () => {
   const help = fs.readFileSync(require.resolve("../public/pages/help.html"), "utf8");
+  const main = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
+  const css = fs.readFileSync(require.resolve("../public/css/style.css"), "utf8");
 
   assert.match(help, /id="help-search"/);
   assert.match(help, /Prijava i odjava korisnika/);
@@ -67,6 +69,10 @@ test("administrator help page covers application controls", () => {
   assert.match(help, /Kontrola artikala, zaliha i vrijednosti materijala/);
   assert.match(help, /Analiza poslovnih podataka za odabrano razdoblje/);
   assert.match(help, /Standardna pravila koja povezuju sve stranice/);
+  assert.match(main, /page-summary/);
+  assert.match(main, /pageContainer\.prepend\(summary\)/);
+  assert.match(css, /\.page-summary/);
+  assert.match(css, /font-size: \.78rem/);
   assert.match(help, /Nadzorna ploča/);
   assert.match(help, /Ponude/);
   assert.match(help, /Računi/);

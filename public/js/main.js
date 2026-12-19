@@ -16,24 +16,33 @@
   document.querySelectorAll(".modal:not([tabindex])").forEach((modal) => modal.setAttribute("tabindex", "-1"));
 
   const descriptions = {
-    dashboard: "Pratite interne prihode i troškove, otvorene poslove, aktivnosti i rokove. Kliknite karticu za detaljniji pregled.",
-    clients: "Unosite i uređujete podatke o klijentima te pregledavate njihovu povijest ponuda, naloga, računa i projekata.",
-    offers: "Izrađujete ponude, dodajete stavke i pratite njihov status. Prihvaćenu ponudu možete pretvoriti u radni nalog.",
-    "work-orders": "Planirate poslove i pratite radnike, rokove, sate i utrošeni materijal. Nalog možete preuzeti kao PDF.",
-    services: "Uređujete cjenik usluga i cijene koje možete koristiti pri izradi ponuda.",
-    projects: "Pratite projekte, klijente, rokove i internu procjenu prihoda, troškova i rezultata.",
-    invoices: "Pripremate račune, pratite njihove statuse i evidentirate uplate.",
-    materials: "Unosite materijal i pratite stanje skladišta te ulaze i izlaze zaliha.",
-    suppliers: "Spremate podatke o dobavljačima i pregledavate povezanu nabavu.",
-    expenses: "Evidentirate poslovne troškove i pripadajuće priloge radi praćenja rashoda.",
-    equipment: "Pratite alat i opremu, njihovo stanje, lokaciju, jamstvo i servis.",
-    documents: "Prenosite i pregledavate poslovne dokumente i druge povezane datoteke.",
-    reports: "Pregledavate interne poslovne pokazatelje za odabrano razdoblje te ih izvozite u CSV ili PDF.",
-    calculator: "Procjenjujete troškove, prihod, zaradu i maržu planiranog posla.",
-    settings: "Uređujete podatke obrta i korisničke račune.",
-    help: "Administratorski vodič kroz svaku stranicu, gumb i polje aplikacije.",
+    dashboard: "Brzi pregled cjelokupnog poslovanja. Nadzorna ploča kombinira podatke iz računa, uplata, troškova, ponuda, projekata i radnih naloga kako bi administrator ili voditelj na jednom mjestu vidio prihode, troškove, aktivnosti i nadolazeće rokove.",
+    clients: "Središte kontaktnih i identifikacijskih podataka klijenata. Klijenti se koriste u ponudama, projektima, radnim nalozima i računima, pa se ovdje vodi jedna osnovna evidencija koju se kombinira s poviješću svih povezanih poslovnih dokumenata.",
+    offers: "Izrada poslovne ponude i planiranje posla. Ponuda povezuje klijenta i izborno projekt sa stavkama iz cjenika usluga, prati status do prihvaćanja ili odbijanja, može se pretvoriti u radni nalog i kasnije koristiti kao osnova za račun.",
+    "work-orders": "Operativno planiranje i evidencija izvršenih radova. Radni nalog povezuje klijenta, projekt, dodijeljene radnike, vrijeme izvođenja i utrošeni materijal, obično nastaje iz prihvaćene ponude i služi praćenju projekta i dodatnog posla.",
+    services: "Centralna baza ponavljajućih usluga i cijena. Svaka usluga ima kategoriju, jedinicu, cijenu rada i po potrebi cijenu materijala. Cjenik se koristi pri izradi ponuda i računa te ujednačuje opis, cijene i jedinice na poslovnim dokumentima.",
+    projects: "Jedinstveni okvir za praćenje većeg posla. Projekt povezuje klijenta, ponude, radne naloge, troškove i račune u jednu cjelinu te prikazuje planirani budžet, evidentirane prihode, troškove i internu razliku/profit.",
+    invoices: "Dokumentiranje naplate i evidentiranje uplata. Račun može nastati iz ponude ili samostalno; odabirom ponude preuzimaju se klijent, projekt i stavke, dok se ručno kreirani račun sastavlja iz cjenika ili ručnih stavki.",
+    materials: "Kontrola artikala, zaliha i vrijednosti materijala. Uređuje se nabavna i prodajna cijena, dobavljači i minimalne zalihe; ulazi, izlazi i ispravci mijenjaju količinu, a materijal se može izdati na radnom nalogu.",
+    suppliers: "Baza dobavljača i povezana nabavna povijest. Dobavljači se povezuju s materijalom i troškovima, pa se kroz njihovu povijest može vidjeti što je nabavljeno i koliko je evidentiran trošak.",
+    expenses: "Evidencija poslovnih rashoda i nabave. Trošak se može povezati s dobavljačem i projektom, dodati PDF račun i razvrstati po kategoriji. Privatna isplata vlasniku ne ulazi u poslovne troškove.",
+    equipment: "Registar alata i tehničke opreme obrta. Evidencija služi praćenju vlasništva, lokacije, modela, serijskih brojeva, jamstva i stanja opreme te nadležnom održavanju.",
+    documents: "Središnje spremište poslovnih datoteka. Ovdje se čuvaju ponude, radni nalozi, zapisnici, mjerenja i drugi dokumenti koji se klasificiraju po vrsti, preuzimaju i po potrebi arhiviraju ili trajno brišu.",
+    reports: "Analiza poslovnih podataka za odabrano razdoblje. Izvještaji kombiniraju prihode iz uplata, troškove, projekte, korištene usluge i utrošeni materijal te se mogu pregledati na zaslonu ili izvesti u CSV i PDF.",
+    calculator: "Procjena isplativosti pojedinačnog posla prije ponude. Kalkulator kombinira sate, kilometražu, gorivo, materijal, pomoćne troškove i planiranu cijenu te procjenjuje trošak, zaradu, zaradu po satu i maržu.",
+    settings: "Poslovna konfiguracija i administracija pristupa. Postavke definiraju podatke obrta, PDV, uvjete plaćanja i standardne tekstove, dok korisnički dio određuje tko se može prijaviti i koje uloge i ovlasti ima.",
+    help: "Pomoć kombinira kratki pregled svake stranice s objašnjenjem pojedinih polja, gumba i radnih tokova. Koristi se za razumijevanje veza između klijenata, ponuda, naloga, projekata, računa, skladišta i izvještaja.",
   };
   const description = descriptions[document.body.dataset.page];
+  if (description) {
+    const pageContainer = document.querySelector(".dashboard-content > .container-fluid");
+    if (pageContainer) {
+      const summary = document.createElement("p");
+      summary.className = "page-summary";
+      summary.textContent = description;
+      pageContainer.prepend(summary);
+    }
+  }
 
   async function loadFragment(selector, url) {
     const host = document.querySelector(selector);

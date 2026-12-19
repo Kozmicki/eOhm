@@ -93,6 +93,14 @@ body {
 }
 .topbar-heading { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .topbar h1 { font-size: 1.35rem; margin: 0; }
+.page-summary {
+  max-width: 980px;
+  margin: 0 0 1rem;
+  color: #64748b;
+  font-size: .78rem;
+  line-height: 1.5;
+  letter-spacing: .01em;
+}
 
 @media (max-width: 991.98px) {
   .dashboard-shell { grid-template-columns: 1fr; }

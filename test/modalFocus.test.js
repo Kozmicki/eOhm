@@ -65,5 +65,5 @@ test("page description is attached to an accessible info button beside the title
   assert.equal(button.type, "button");
   assert.equal(button.attributes["aria-describedby"], description.id);
   assert.equal(description.attributes.role, "tooltip");
-  assert.match(description.textContent, /^Pratite projekte/);
+  assert.match(description.textContent, /^Jedinstveni okvir za praćenje većeg posla/);
 });
