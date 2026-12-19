@@ -6,6 +6,13 @@ window.initCrud = function initCrud(config) {
   const modalElement = document.querySelector("#crud-modal");
   const modal = modalElement ? bootstrap.Modal.getOrCreateInstance(modalElement) : null;
   const fieldsContainer = document.querySelector("#crud-fields");
+  const selected = new Map();
+  let visibleItems = new Map();
+  const updateSelectionTotal = () => {
+    if (!config.selection) return;
+    const total = [...selected.values()].reduce((sum, value) => sum + value, 0);
+    document.querySelector(config.selection.totalSelector).textContent = config.selection.formatTotal(total);
+  };
   const views = {
     projects: { active: "Aktivni projekti" },
     offers: { open: "Otvorene ponude" },
@@ -103,8 +110,20 @@ window.initCrud = function initCrud(config) {
       }
       const data = await ErpApi.get(`/api/${config.resource}?${params}`);
       const items = data.items || [];
+      if (config.selection) {
+        visibleItems = new Map(items.map((item) => [String(item._id), item]));
+        for (const item of items) {
+          const id = String(item._id);
+          if (!selected.has(id)) continue;
+          const value = config.selection.value(item);
+          if (value === null) selected.delete(id);
+          else selected.set(id, value);
+        }
+        updateSelectionTotal();
+      }
       tableBody.innerHTML = items.map((item) => `
         <tr>
+          ${config.selection ? `<td><input class="form-check-input crud-select" type="checkbox" data-id="${escapeHtml(item._id)}" aria-label="Odaberi ${escapeHtml(item.name)}" ${selected.has(String(item._id)) ? "checked" : ""} ${config.selection.value(item) === null ? "disabled" : ""}></td>` : ""}
           ${config.columns.map((column) => `<td>${escapeHtml(column.format ? column.format(item[column.name], item) : (valueFor(item, { name: column.name }) || "-"))}</td>`).join("")}
           <td class="text-nowrap">
             ${config.actions?.filter((action) => (!action.when || action.when(item)) && (!action.managerOnly || canWrite())).map((action) => `<button class="btn btn-sm btn-outline-secondary custom-action me-1" data-action="${escapeHtml(action.name)}" data-id="${escapeHtml(item._id)}" title="${escapeHtml(action.label)}">${escapeHtml(action.label)}</button>`).join("") || ""}
@@ -113,11 +132,22 @@ window.initCrud = function initCrud(config) {
             ${canDelete() ? `<button class="btn btn-sm btn-outline-danger delete-record" data-id="${escapeHtml(item._id)}" title="Trajno obriši" aria-label="Trajno obriši"><i class="bi bi-trash"></i></button>` : ""}
           </td>
         </tr>
-      `).join("") || `<tr><td colspan="${config.columns.length + 1}" class="text-center text-muted py-4">Nema zapisa.</td></tr>`;
+      `).join("") || `<tr><td colspan="${config.columns.length + 1 + (config.selection ? 1 : 0)}" class="text-center text-muted py-4">Nema zapisa.</td></tr>`;
     } catch (error) {
       flash(error.message);
     }
   }
+
+  tableBody?.addEventListener("change", (event) => {
+    const checkbox = event.target.closest(".crud-select");
+    if (!config.selection || !checkbox) return;
+    const item = visibleItems.get(checkbox.dataset.id);
+    if (!item) return;
+    const value = config.selection.value(item);
+    if (checkbox.checked && value !== null) selected.set(checkbox.dataset.id, value);
+    else selected.delete(checkbox.dataset.id);
+    updateSelectionTotal();
+  });
 
   document.querySelector("#new-button")?.addEventListener("click", () => {
     if (!canWrite()) return flash("Nemate ovlasti za izmjenu podataka.");
@@ -164,11 +194,15 @@ window.initCrud = function initCrud(config) {
     if (archive && confirm("Arhivirati ovaj zapis?")) {
       if (!canWrite()) return flash("Nemate ovlasti za arhiviranje podataka.");
       await ErpApi.patch(`/api/${config.resource}/${archive.dataset.id}/archive`);
+      selected.delete(archive.dataset.id);
+      updateSelectionTotal();
       load();
     }
     if (deleteRecord && confirm("Trajno obrisati ovaj zapis? Ova se radnja ne može poništiti. Broj će biti dostupan za novi dokument.")) {
       if (!canDelete()) return flash("Nemate ovlasti za brisanje podataka.");
       await ErpApi.post(`/api/${config.resource}/${deleteRecord.dataset.id}/permanent-delete`, {});
+      selected.delete(deleteRecord.dataset.id);
+      updateSelectionTotal();
       flash("Zapis je trajno obrisan.", "success");
       load();
     }
