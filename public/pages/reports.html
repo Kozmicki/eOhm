@@ -28,54 +28,6 @@
     </div>
   </section></main>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script><script src="/js/api.js"></script><script src="/js/main.js"></script>
-  <script>
-    const escapeHtml = window.escapeErpHtml;
-    const format = (value) => new Intl.NumberFormat("hr-HR", { style: "currency", currency: "EUR" }).format(value || 0);
-    async function loadReport() {
-      try {
-        const params = new URLSearchParams();
-        const from = document.querySelector("#from").value;
-        const to = document.querySelector("#to").value;
-        if (from) params.set("from", from);
-        if (to) params.set("to", to);
-        const report = await ErpApi.get(`/api/reports/summary?${params}`);
-        const cards = [
-          ["Prihodi", format(report.revenue), "text-success"],
-          ["Troškovi", format(report.costs), "text-danger"],
-          ["Razlika", format(report.profit), "text-primary"],
-          ["Interno evidentirani neplaćeni nacrti", format(report.collections.outstanding), "text-warning"],
-          ["Interno neplaćeni nacrti", report.collections.count, "text-secondary"],
-          ["Radni sati", report.laborHours.toLocaleString("hr-HR"), "text-secondary"],
-          ["Utrošeni materijal", format(report.spentMaterial), "text-secondary"],
-        ];
-        document.querySelector("#report-cards").innerHTML = cards.map(([label, value, color]) =>
-          `<div class="col-md-4 col-xl"><div class="card shadow-sm"><div class="card-body"><span class="text-muted">${escapeHtml(label)}</span><h3 class="${color} h5">${escapeHtml(value)}</h3></div></div></div>`
-        ).join("");
-        const table = (heads, rows) => rows.length
-          ? `<table class="table table-sm"><thead><tr>${heads.map((head) => `<th>${escapeHtml(head)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`
-          : '<p class="text-muted mb-0">Nema podataka.</p>';
-        document.querySelector("#client-revenue").innerHTML = table(["Klijent", "Naplaćeno"], report.clientRevenue.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(format(row.amount))}</td></tr>`));
-        document.querySelector("#project-profitability").innerHTML = table(["Projekt", "Prihodi", "Troškovi", "Razlika"], report.projectPerformance.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(format(row.revenue))}</td><td>${escapeHtml(format(row.costs))}</td><td>${escapeHtml(format(row.profit))}</td></tr>`));
-        document.querySelector("#service-usage").innerHTML = table(["Usluga", "Stavki", "Količina", "Iznos"], report.serviceUsage.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${row.count}</td><td>${row.quantity.toLocaleString("hr-HR")}</td><td>${escapeHtml(format(row.revenue))}</td></tr>`));
-        document.querySelector("#material-usage").innerHTML = table(["Materijal", "Količina", "Jedinica", "Vrijednost"], report.materialMovements.map((row) => `<tr><td>${escapeHtml(row.material)}</td><td>${row.quantity.toLocaleString("hr-HR")}</td><td>${escapeHtml(row.unit)}</td><td>${escapeHtml(format(row.value))}</td></tr>`));
-      } catch (error) {
-        window.showErpMessage?.(error.message);
-      }
-    }
-    function exportReport(path) {
-      const params = new URLSearchParams();
-      const from = document.querySelector("#from").value;
-      const to = document.querySelector("#to").value;
-      if (from) params.set("from", from);
-      if (to) params.set("to", to);
-      const query = params.toString();
-      window.location.href = query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path;
-    }
-    document.querySelector("#load-report").addEventListener("click", loadReport);
-    document.querySelector("#invoice-export").addEventListener("click", () => exportReport("/api/reports/csv"));
-    document.querySelector("#expense-export").addEventListener("click", () => exportReport("/api/reports/csv?type=expenses"));
-    document.querySelector("#pdf-export").addEventListener("click", () => exportReport("/api/reports/pdf"));
-    loadReport();
-  </script>
+  <script src="/js/reports.js"></script>
 </body>
 </html>
