@@ -307,7 +307,12 @@
       body.otherContributions = Number(body.otherContributions || 0);
       body.paidAmount = Number(body.paidAmount || 0);
       try {
-        await ErpApi.put("/api/accounting/period", body);
+        const saved = await ErpApi.put("/api/accounting/period", body);
+        if (saved.item) {
+          fillPeriod(saved.item, autoSummary);
+        }
+        calculate();
+        await loadPeriod();
         window.showErpMessage?.("Mjesečni obračun je spremljen.", "success");
       } catch (error) {
         window.showErpMessage?.(error.message);
