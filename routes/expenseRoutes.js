@@ -81,4 +81,12 @@ router.patch("/:id/archive", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
+  try {
+    const deleted = await Expense.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ success: false, message: "Trošak nije pronađen." });
+    res.json({ success: true, message: "Trošak je trajno obrisan." });
+  } catch (error) { next(error); }
+});
+
 module.exports = router;

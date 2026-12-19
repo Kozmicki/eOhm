@@ -113,6 +113,15 @@ function registerResourceRoutes(app) {
         next(error);
       }
     });
+    router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
+      try {
+        const deleted = await definition.model.findByIdAndDelete(req.params.id);
+        if (!deleted) return res.status(404).json({ success: false, message: `${definition.name} nije pronađen.` });
+        res.json({ success: true, message: `${definition.name} je trajno obrisan.` });
+      } catch (error) {
+        next(error);
+      }
+    });
 
     app.use(`/api/${pathName}`, router);
   }

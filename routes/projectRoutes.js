@@ -94,4 +94,17 @@ router.patch("/:id/archive", requireRole("administrator", "manager"), async (req
   } catch (error) { next(error); }
 });
 
+router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
+  try {
+    const item = await Project.findById(req.params.id);
+    if (!item) return res.status(404).json({ success: false, message: "Projekt nije pronađen." });
+    await Promise.all([
+      Invoice.updateMany({ project: item.id }, { $set: { project: null } }),
+      WorkOrder.updateMany({ project: item.id }, { $set: { project: null } }),
+    ]);
+    await Project.findByIdAndDelete(item.id);
+    res.json({ success: true, message: "Projekt je trajno obrisan." });
+  } catch (error) { next(error); }
+});
+
 module.exports = router;

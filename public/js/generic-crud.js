@@ -41,8 +41,7 @@ window.initCrud = function initCrud(config) {
   };
   window.showErpMessage = flash;
   const canWrite = () => (config.writeRoles || ["administrator", "manager"]).includes(window.currentUser?.role);
-  const canDelete = () => ["invoices", "work-orders"].includes(config.resource)
-    && ["administrator", "manager"].includes(window.currentUser?.role);
+  const canDelete = () => window.currentUser?.role === "administrator";
 
   fieldsContainer.innerHTML = config.fields.map((field) => {
     const required = field.required ? "required" : "";

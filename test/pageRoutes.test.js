@@ -12,6 +12,14 @@ test("offers page exposes an explicit status change action", () => {
   assert.match(html, /\/status/, /status/);
 });
 
+test("admin-only permanent delete is available in generic CRUD", () => {
+  const crud = fs.readFileSync(require.resolve("../public/js/generic-crud.js"), "utf8");
+
+  assert.match(crud, /const canDelete = \(\) => window\.currentUser\?\.role === "administrator"/);
+  assert.match(crud, /\/permanent-delete/);
+  assert.match(crud, /Trajno obrisati ovaj zapis/);
+});
+
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();
   app.use(pageRoutes);

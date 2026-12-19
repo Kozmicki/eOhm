@@ -136,28 +136,21 @@ router.post("/:id/materials", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post("/:id/permanent-delete", requireRole("administrator", "manager"), async (req, res, next) => {
+router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
   try {
     const item = await WorkOrder.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Radni nalog nije pronađen." });
-    const [invoice, offer, document, project, movement] = await Promise.all([
-      Invoice.exists({ workOrder: item.id }),
-      Offer.exists({ convertedWorkOrder: item.id }),
-      Document.exists({ workOrder: item.id }),
-      Project.exists({ workOrders: item.id }),
-      Material.exists({ movements: { $elemMatch: { referenceType: "WorkOrder", referenceId: item._id } } }),
+    await Promise.all([
+      Invoice.updateMany({ workOrder: item.id }, { $set: { workOrder: null } }),
+      Offer.updateMany({ convertedWorkOrder: item.id }, { $set: { convertedWorkOrder: null } }),
+      Document.updateMany({ workOrder: item.id }, { $set: { workOrder: null } }),
+      Project.updateMany({ workOrders: item.id }, { $pull: { workOrders: item.id } }),
+      Material.updateMany(
+        { "movements.referenceType": "WorkOrder", "movements.referenceId": item.id },
+        { $pull: { movements: { referenceType: "WorkOrder", referenceId: item.id } } }
+      ),
     ]);
-    if (item.archived || item.status !== "novi" || item.project || item.offer || item.materials.length ||
-        Number(item.laborHours.toString()) !== 0 || item.actualStart || item.actualEnd ||
-        item.photosBefore.length || item.photosAfter.length || invoice || offer || document || project || movement) {
-      return res.status(409).json({ success: false, message: "Trajno se može obrisati samo novi, nepovezani nalog bez evidentiranih radova i materijala. Ostale naloge arhivirajte." });
-    }
-    const deleted = await WorkOrder.findOneAndDelete({
-      _id: item.id, archived: false, status: "novi", project: null, offer: null,
-      "materials.0": { $exists: false }, laborHours: mongoose.Types.Decimal128.fromString("0"),
-      actualStart: null, actualEnd: null, "photosBefore.0": { $exists: false }, "photosAfter.0": { $exists: false },
-    });
-    if (!deleted) return res.status(409).json({ success: false, message: "Nalog se promijenio i nije obrisan. Osvježite prikaz." });
+    await WorkOrder.findByIdAndDelete(item.id);
     res.json({ success: true, message: "Nalog je trajno obrisan." });
   } catch (error) { next(error); }
 });

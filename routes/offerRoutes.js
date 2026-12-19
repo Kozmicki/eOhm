@@ -4,6 +4,7 @@ const WorkOrder = require("../models/WorkOrder");
 const Project = require("../models/Project");
 const BusinessSettings = require("../models/BusinessSettings");
 const Client = require("../models/Client");
+const Invoice = require("../models/Invoice");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { nextNumber, createWithAvailableNumber } = require("../services/numberingService");
 const { calculateOffer } = require("../services/calculationService");
@@ -133,6 +134,20 @@ router.post("/:id/convert", async (req, res, next) => {
     await offer.save();
     if (offer.project) await Project.findByIdAndUpdate(offer.project, { $addToSet: { workOrders: workOrder.id } });
     res.status(201).json({ success: true, item: workOrder });
+  } catch (error) { next(error); }
+});
+
+router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
+  try {
+    const offer = await Offer.findById(req.params.id);
+    if (!offer) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
+    await Promise.all([
+      WorkOrder.updateMany({ offer: offer.id }, { $set: { offer: null } }),
+      Invoice.updateMany({ offer: offer.id }, { $set: { offer: null } }),
+      Project.updateMany({ offers: offer.id }, { $pull: { offers: offer.id } }),
+    ]);
+    await Offer.findByIdAndDelete(offer.id);
+    res.json({ success: true, message: "Ponuda je trajno obrisana." });
   } catch (error) { next(error); }
 });
 

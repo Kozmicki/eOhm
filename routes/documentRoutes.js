@@ -52,4 +52,17 @@ router.delete("/:id", requireRole("administrator", "manager"), async (req, res, 
   } catch (error) { next(error); }
 });
 
+router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
+  try {
+    const item = await Document.findById(req.params.id);
+    if (!item) return res.status(404).json({ success: false, message: "Dokument nije pronađen." });
+    if (item.filePath) {
+      const filePath = path.join(__dirname, "..", item.filePath);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    }
+    await Document.findByIdAndDelete(item.id);
+    res.json({ success: true, message: "Dokument je trajno obrisan." });
+  } catch (error) { next(error); }
+});
+
 module.exports = router;

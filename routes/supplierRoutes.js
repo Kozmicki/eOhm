@@ -70,4 +70,12 @@ router.delete("/:id", requireRole("administrator", "manager"), async (req, res, 
   } catch (error) { next(error); }
 });
 
+router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
+  try {
+    const deleted = await Supplier.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ success: false, message: "Dobavljač nije pronađen." });
+    res.json({ success: true, message: "Dobavljač je trajno obrisan." });
+  } catch (error) { next(error); }
+});
+
 module.exports = router;

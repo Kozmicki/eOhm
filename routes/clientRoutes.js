@@ -73,6 +73,21 @@ router.patch("/:id/archive", requireRole("administrator", "manager"), async (req
   } catch (error) { next(error); }
 });
 
+router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
+  try {
+    const item = await Client.findById(req.params.id);
+    if (!item) return res.status(404).json({ success: false, message: "Klijent nije pronađen." });
+    await Promise.all([
+      Offer.updateMany({ client: item.id }, { $set: { archived: true, status: "stornirana" } }),
+      WorkOrder.updateMany({ client: item.id }, { $set: { archived: true } }),
+      Invoice.updateMany({ client: item.id }, { $set: { archived: true } }),
+      Project.updateMany({ client: item.id }, { $set: { archived: true } }),
+    ]);
+    await Client.findByIdAndDelete(item.id);
+    res.json({ success: true, message: "Klijent je trajno obrisan." });
+  } catch (error) { next(error); }
+});
+
 router.delete("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
     const item = await Client.findById(req.params.id);

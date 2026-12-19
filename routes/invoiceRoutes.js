@@ -195,23 +195,15 @@ router.patch("/:id/status", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post("/:id/permanent-delete", async (req, res, next) => {
+router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
   try {
     const item = await Invoice.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
-    const [payment, project] = await Promise.all([
-      Payment.exists({ invoice: item.id }),
-      Project.exists({ invoices: item.id }),
+    await Promise.all([
+      Payment.deleteMany({ invoice: item.id }),
+      Project.updateMany({ invoices: item.id }, { $pull: { invoices: item.id } }),
     ]);
-    if (item.archived || item.status !== "nacrt" || toCents(item.paidAmount) !== 0n ||
-        item.externalResponses.length || item.project || item.offer || item.workOrder || payment || project) {
-      return res.status(409).json({ success: false, message: "Trajno se može obrisati samo nepovezani nacrt bez uplata i odgovora servisa. Ostale račune arhivirajte." });
-    }
-    const deleted = await Invoice.findOneAndDelete({
-      _id: item.id, archived: false, status: "nacrt", paidAmount: decimal("0"),
-      "externalResponses.0": { $exists: false }, project: null, offer: null, workOrder: null,
-    });
-    if (!deleted) return res.status(409).json({ success: false, message: "Račun se promijenio i nije obrisan. Osvježite prikaz." });
+    await Invoice.findByIdAndDelete(item.id);
     res.json({ success: true, message: "Nacrt je trajno obrisan." });
   } catch (error) { next(error); }
 });

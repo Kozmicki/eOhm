@@ -113,4 +113,12 @@ router.delete("/:id", requireRole("administrator", "manager"), async (req, res, 
   } catch (error) { next(error); }
 });
 
+router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
+  try {
+    const deleted = await Material.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+    res.json({ success: true, message: "Materijal je trajno obrisan." });
+  } catch (error) { next(error); }
+});
+
 module.exports = router;
