@@ -35,7 +35,7 @@ window.initLineItems = function initLineItems(containerId) {
     "knauf i suhozidne pregrade": "Elektro radovi u Knauf pregradama: utori, bužiri, kutije i priključci prije i poslije zatvaranja ploča.",
     "knauf spušteni stropovi": "Električne instalacije u spuštenim Knauf stropovima: rasvjeta, kabeli, kutije, otvori i nosači.",
     "knauf obloge i obodna zaštita": "Priprema i priključivanje utičnica, razvodnih ormara, rasvjete i uređaja u Knauf oblogama.",
-    "knauf fasade i vanjske obloge": "Vanjske elektroatvori u Knauf fasadama: rasvjeta, kamere, EV punjači, LED natpisi i solarni prolazi.",
+    "knauf fasade i vanjske obloge": "Vanjski elektroradovi u Knauf fasadama: rasvjeta, kamere, EV punjači, LED natpisi i solarni prolazi.",
   };
 
   function categoryDescription(category) {

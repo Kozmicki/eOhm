@@ -27,7 +27,7 @@ test("category options include category descriptions", () => {
   assert.match(lineItems, /category-description/);
   assert.match(lineItems, /\$\{category\} — \$\{categoryDescription\(category\)\}/);
   assert.match(lineItems, /Elektro radovi u Knauf pregradama/);
-  assert.match(lineItems, /Vanjske elektroatvori u Knauf fasadama/);
+  assert.match(lineItems, /Vanjski elektroradovi u Knauf fasadama/);
 });
 
 
