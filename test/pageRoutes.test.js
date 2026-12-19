@@ -119,6 +119,17 @@ test("expense editing normalizes linked fields", () => {
   assert.match(expenseRoute, /update\[field\] = null/);
 });
 
+test("work orders can add service items", () => {
+  const html = fs.readFileSync(require.resolve("../public/pages/work-orders.html"), "utf8");
+  const route = fs.readFileSync(require.resolve("../routes/workOrderRoutes.js"), "utf8");
+
+  assert.match(html, /id="work-order-items"/);
+  assert.match(html, /workOrderLines = initLineItems/);
+  assert.match(html, /body\.items = workOrderLines\.getItems/);
+  assert.match(html, /workOrderLines\.setItems\(item\.items\)/);
+  assert.match(route, /calculateOffer\(items, "0"\)/);
+});
+
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();
   app.use(pageRoutes);

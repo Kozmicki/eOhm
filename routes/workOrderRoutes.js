@@ -10,6 +10,7 @@ const { requireAuth, requireRole } = require("../middleware/auth");
 const { createWithAvailableNumber } = require("../services/numberingService");
 const mongoose = require("mongoose");
 const { withTransactionFallback } = require("../services/transactionService");
+const { calculateOffer } = require("../services/calculationService");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -39,8 +40,13 @@ router.get("/assignees", async (req, res, next) => {
 
 router.post("/", async (req, res, next) => {
   try {
-    const { number, materials, status, archived, ...input } = req.body;
-    const item = await createWithAvailableNumber("RN", WorkOrder, { ...input, status: "novi" });
+    const { number, materials, status, archived, items, ...input } = req.body;
+    const totals = Array.isArray(items) ? calculateOffer(items, "0") : null;
+    const item = await createWithAvailableNumber("RN", WorkOrder, {
+      ...input,
+      status: "novi",
+      ...(totals || { items: [], subtotal: "0", taxRate: "0", taxAmount: "0", total: "0" }),
+    });
     if (item.project) await Project.findByIdAndUpdate(item.project, { $addToSet: { workOrders: item.id } });
     res.status(201).json({ success: true, item });
   } catch (error) { next(error); }
@@ -57,10 +63,15 @@ router.get("/:id", async (req, res, next) => {
 router.put("/:id", async (req, res, next) => {
   try {
     const {
-      number, materials, status, archived, offer, client, project,
+      number, materials, status, archived, offer, client, project, items,
       ...editable
     } = req.body;
-    const item = await WorkOrder.findByIdAndUpdate(req.params.id, editable, { new: true, runValidators: true });
+    const totals = Array.isArray(items) ? calculateOffer(items, "0") : null;
+    const item = await WorkOrder.findByIdAndUpdate(
+      req.params.id,
+      { ...editable, ...(totals || {}) },
+      { new: true, runValidators: true }
+    );
     if (!item) return res.status(404).json({ success: false, message: "Radni nalog nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
