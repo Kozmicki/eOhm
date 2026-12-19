@@ -7,8 +7,18 @@ window.ErpApi = (() => {
     if (!tokenPromise) {
       tokenPromise = fetch("/api/csrf-token", { credentials: "same-origin" })
         .then(async (response) => {
-          if (!response.ok) throw new Error("Nije moguće dohvatiti CSRF token.");
+          if (response.status === 429) {
+            const seconds = Number(response.headers.get("retry-after"));
+            const wait = Number.isFinite(seconds) && seconds > 0
+              ? `Pokušajte ponovno za ${Math.ceil(seconds)} sekundi.`
+              : "Pokušajte ponovno kasnije.";
+            throw new Error(`Previše zahtjeva. ${wait}`);
+          }
+          if (!response.ok) throw new Error(`Nije moguće dohvatiti CSRF token (HTTP ${response.status}).`);
           const data = await response.json();
+          if (typeof data.token !== "string" || !data.token) {
+            throw new Error("Poslužitelj nije vratio valjan CSRF token.");
+          }
           csrfToken = data.token;
           return csrfToken;
         })
