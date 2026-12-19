@@ -29,12 +29,15 @@ window.initLineItems = function initLineItems(containerId) {
     if ([...subcategorySelect.options].some((option) => option.value === selected)) subcategorySelect.value = selected;
   }
 
-  function refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect) {
+  function refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect, searchInput) {
     const selected = serviceSelect.value;
+    const search = String(searchInput?.value || "").trim().toLocaleLowerCase("hr");
     serviceSelect.replaceChildren(new Option("Ručna stavka", ""));
     for (const service of services.filter((item) =>
       (!categorySelect.value || item.category === categorySelect.value)
       && (!subcategorySelect.value || item.subcategory === subcategorySelect.value)
+      && (!search || [item.name, item.category, item.subcategory, item.description]
+        .filter(Boolean).join(" ").toLocaleLowerCase("hr").includes(search))
     )) {
       serviceSelect.add(new Option(`${service.name} (${[service.category, service.subcategory].filter(Boolean).join(" / ")})`, service._id));
     }
@@ -64,6 +67,13 @@ window.initLineItems = function initLineItems(containerId) {
     allSubcategories.value = "";
     allSubcategories.textContent = "Sve podkategorije";
     subcategorySelect.append(allSubcategories);
+    const searchLabel = document.createElement("label");
+    searchLabel.className = "form-label small";
+    searchLabel.textContent = "Pretraži usluge";
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "form-control form-control-sm service-search";
+    searchInput.placeholder = "Naziv, kategorija ili opis";
     const serviceLabel = document.createElement("label");
     serviceLabel.className = "form-label small";
     serviceLabel.textContent = "Usluga iz cjenika";
@@ -71,11 +81,11 @@ window.initLineItems = function initLineItems(containerId) {
     serviceSelect.className = "form-select service-select";
     refreshCategoryOptions(categorySelect);
     refreshSubcategoryOptions(categorySelect, subcategorySelect);
-    refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect);
+    refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect, searchInput);
     if (item.category) categorySelect.value = item.category;
     if (item.subcategory) subcategorySelect.value = item.subcategory;
     refreshSubcategoryOptions(categorySelect, subcategorySelect);
-    refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect);
+    refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect, searchInput);
 
     const controls = [
       ["name", "Naziv stavke", "text", item.name || "", "col-md-3"],
@@ -107,7 +117,7 @@ window.initLineItems = function initLineItems(containerId) {
     }
     const serviceColumn = document.createElement("div");
     serviceColumn.className = "col-md-3";
-    serviceColumn.append(categoryLabel, categorySelect, subcategoryLabel, subcategorySelect, serviceLabel, serviceSelect);
+    serviceColumn.append(categoryLabel, categorySelect, subcategoryLabel, subcategorySelect, searchLabel, searchInput, serviceLabel, serviceSelect);
     row.prepend(serviceColumn);
     const serviceId = item.service && (item.service._id || item.service);
     if (serviceId) {
@@ -116,17 +126,20 @@ window.initLineItems = function initLineItems(containerId) {
         categorySelect.value = selected.category || item.category || "";
         subcategorySelect.value = selected.subcategory || item.subcategory || "";
         refreshSubcategoryOptions(categorySelect, subcategorySelect);
-        refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect);
+        refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect, searchInput);
       }
       serviceSelect.value = serviceId;
     }
     categorySelect.addEventListener("change", () => {
       subcategorySelect.value = "";
       refreshSubcategoryOptions(categorySelect, subcategorySelect);
-      refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect);
+      refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect, searchInput);
     });
     subcategorySelect.addEventListener("change", () => {
-      refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect);
+      refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect, searchInput);
+    });
+    searchInput.addEventListener("input", () => {
+      refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect, searchInput);
     });
     serviceSelect.addEventListener("change", () => {
       const selected = services.find((service) => service._id === serviceSelect.value);
@@ -184,9 +197,10 @@ window.initLineItems = function initLineItems(containerId) {
         const categorySelect = row.querySelector(".category-select");
         const subcategorySelect = row.querySelector(".subcategory-select");
         const serviceSelect = row.querySelector(".service-select");
+        const searchInput = row.querySelector(".service-search");
         refreshCategoryOptions(categorySelect);
         refreshSubcategoryOptions(categorySelect, subcategorySelect);
-        refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect);
+        refreshServiceOptions(categorySelect, subcategorySelect, serviceSelect, searchInput);
       }
     })
     .catch((error) => window.showErpMessage?.(error.message));
