@@ -31,6 +31,7 @@ const serviceRoutes = require("./routes/serviceRoutes");
 const supplierRoutes = require("./routes/supplierRoutes");
 const materialRoutes = require("./routes/materialRoutes");
 const projectRoutes = require("./routes/projectRoutes");
+const pageRoutes = require("./routes/pageRoutes");
 const { registerResourceRoutes } = require("./routes/resourceRoutes");
 
 const app = express();
@@ -159,6 +160,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.use(pageRoutes);
 app.use(express.static(publicDirectory));
 
 app.get("/", (req, res) => {

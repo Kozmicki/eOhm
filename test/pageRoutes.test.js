@@ -1,0 +1,42 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const express = require("express");
+const pageRoutes = require("../routes/pageRoutes");
+
+test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
+  const app = express();
+  app.use(pageRoutes);
+  const server = await new Promise((resolve) => {
+    const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
+  });
+  t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const pages = {
+    "/nadzorna-ploca": "dashboard",
+    "/klijenti": "clients",
+    "/ponude": "offers",
+    "/radni-nalozi": "work-orders",
+    "/cjenik-usluga": "services",
+    "/projekti": "projects",
+    "/racuni": "invoices",
+    "/materijal-i-skladiste": "materials",
+    "/dobavljaci": "suppliers",
+    "/troskovi": "expenses",
+    "/alat-i-oprema": "equipment",
+    "/dokumentacija": "documents",
+    "/izvjestaji": "reports",
+    "/postavke": "settings",
+  };
+  for (const [url, page] of Object.entries(pages)) {
+    const response = await fetch(`${base}${url}`);
+    assert.equal(response.status, 200, url);
+    assert.match(await response.text(), new RegExp(`data-page="${page}"`));
+    const redirect = await fetch(`${base}/pages/${page}.html?view=example`, { redirect: "manual" });
+    assert.equal(redirect.status, 302, page);
+    assert.equal(redirect.headers.get("location"), `${url}?view=example`);
+  }
+  const login = await fetch(`${base}/index.html?from=bookmark`, { redirect: "manual" });
+  assert.equal(login.status, 302);
+  assert.equal(login.headers.get("location"), "/?from=bookmark");
+  assert.equal((await fetch(`${base}/nepoznata-stranica`)).status, 404);
+});

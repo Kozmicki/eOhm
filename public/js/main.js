@@ -106,18 +106,18 @@
       window.dispatchEvent(new CustomEvent("erp:auth", { detail: status.user }));
       const managerPages = ["dashboard", "offers", "invoices", "expenses", "reports", "settings"];
       if (status.user.role === "radnik" && managerPages.includes(page)) {
-        window.location.href = "/pages/work-orders.html";
+        window.location.href = "/radni-nalozi";
         return;
       }
     } else if (!document.body.classList.contains("auth-page")) {
-      window.location.href = "/index.html";
+      window.location.href = "/";
     }
   } catch {
-    if (!document.body.classList.contains("auth-page")) window.location.href = "/index.html";
+    if (!document.body.classList.contains("auth-page")) window.location.href = "/";
   }
 
   document.querySelector("#logout-button")?.addEventListener("click", async () => {
     await ErpApi.post("/api/auth/logout", {});
-    window.location.href = "/index.html";
+    window.location.href = "/";
   });
 })();

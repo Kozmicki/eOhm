@@ -15,7 +15,7 @@ loginForm?.addEventListener("submit", async (event) => {
   try {
     await ErpApi.post("/api/auth/login", body);
     ErpApi.resetCsrf();
-    window.location.href = "/pages/dashboard.html";
+    window.location.href = "/nadzorna-ploca";
   } catch (error) {
     showMessage(error.message);
   }

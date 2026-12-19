@@ -17,6 +17,8 @@ Aplikacija je alat za organizaciju i internu evidenciju. Ne zamjenjuje knjigovod
 
 Izbornik i dostupne akcije mogu ovisiti o korisničkoj ulozi. Administratori i menadžeri imaju pristup financijskim modulima, izvještajima i postavkama.
 
+Stranice imaju jednostavne adrese poput `/nadzorna-ploca` i `/klijenti`. Stare spremljene poveznice sa završetkom `.html` automatski se preusmjeravaju na nove adrese.
+
 Kartice na nadzornoj ploči vode na odgovarajuće preglede; za projekte, ponude, račune i naloge početni se filtar može promijeniti u „Svi zapisi”. U tablicama su arhiviranje i trajno brisanje zasebne akcije. Trajno se mogu obrisati samo nepovezani interni nacrti računa bez uplata i odgovora servisa te novi, nepovezani radni nalozi bez evidentiranih radova ili materijala. Arhivirani dokumenti ostaju sačuvani. Novi računi i radni nalozi dobivaju najmanji slobodni broj za tekuću godinu, uključujući broj koji je oslobođen trajnim brisanjem; arhivirani brojevi nisu slobodni.
 
 ## Mogućnosti
