@@ -162,9 +162,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.use(pageRoutes);
-app.use(express.static(publicDirectory));
-
 app.get("/", (req, res) => {
   if (req.session?.user) {
     const target = req.session.user.role === "radnik" ? "/radni-nalozi" : "/nadzorna-ploca";
@@ -180,6 +177,9 @@ app.get("/index.html", (req, res) => {
   }
   res.redirect(302, "/");
 });
+
+app.use(pageRoutes);
+app.use(express.static(publicDirectory));
 
 app.use("/api", notFoundHandler);
 app.use(errorHandler);
