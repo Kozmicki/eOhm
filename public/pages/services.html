@@ -32,7 +32,6 @@
       fields: [
         { name: "name", label: "Naziv usluge", required: true },
         { name: "category", label: "Kategorija", required: true, type: "datalist", options: ["kućne elektroinstalacije", "industrijske instalacije", "štemanje", "polaganje kabela", "montaža utičnica", "montaža prekidača", "rasvjeta", "razvodni ormari", "LAN mreže", "video nadzor", "portafoni", "alarmni sustavi", "pametne instalacije", "solarni sustavi", "EV punjači", "ispitivanje instalacija", "servis i intervencije", "Elektroinstalacije", "Industrijske instalacije", "Mrežne instalacije", "Pametne instalacije", "Završna montaža", "Rasvjeta", "Razvodni ormari", "Ispitivanje i mjerenje", "Dolazak i organizacija", "TV i SAT instalacije", "Priključivanje uređaja", "Video nadzor", "Solarni sustavi", "Uzemljenje i zaštita", "Servis i održavanje", "Napojni vodovi", "Portafoni i videointerfoni", "Protuprovalni sustavi", "Kontrola pristupa", "Protupožarni sustavi", "Punjači za električna vozila", "Demontaža", "Kompletne instalacije", "Administracija"] },
-        { name: "subcategory", label: "Podkategorija", type: "datalist", options: ["utičnice i prekidači", "rasvjetna tijela", "niskonaponski vodovi", "mrežni elementi", "razvodni ormari", "ispitivanje", "nadogradnja i održavanje", "solarne elektrane", "EV punjači", "video nadzor", "protuprovala", "administracija i dolazak"] },
         { name: "description", label: "Opis", type: "textarea" },
         { name: "unit", label: "Jedinica obračuna", type: "select", options: ["komad", "metar", "kvadratni metar", "sat", "komplet", "paušal"] },
         { name: "laborPrice", label: "Cijena rada (€)", type: "number", min: "0", step: "0.01", required: true },
@@ -40,7 +39,7 @@
         { name: "note", label: "Napomena", type: "textarea", full: true },
       ],
       columns: [
-        { name: "name" }, { name: "category" }, { name: "subcategory" }, { name: "unit" },
+        { name: "name" }, { name: "category" }, { name: "unit" },
         { name: "laborPrice", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
         { name: "materialPrice", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
       ],

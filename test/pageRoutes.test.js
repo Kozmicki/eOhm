@@ -20,13 +20,6 @@ test("admin-only permanent delete is available in generic CRUD", () => {
   assert.match(crud, /Trajno obrisati ovaj zapis/);
 });
 
-test("line items include service search", () => {
-  const lineItems = fs.readFileSync(require.resolve("../public/js/line-items.js"), "utf8");
-
-  assert.match(lineItems, /Pretraži usluge/);
-  assert.match(lineItems, /service-search/);
-  assert.match(lineItems, /searchInput\.addEventListener\("input"/);
-});
 
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();

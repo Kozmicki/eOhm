@@ -6,7 +6,6 @@ const offerItemSchema = new mongoose.Schema({
   description: { type: String, default: "" },
   unit: { type: String, default: "komad" },
   category: { type: String, default: "" },
-  subcategory: { type: String, default: "" },
   quantity: { type: mongoose.Schema.Types.Decimal128, required: true },
   unitPrice: { type: mongoose.Schema.Types.Decimal128, required: true },
   discountPercent: { type: mongoose.Schema.Types.Decimal128, default: "0" },

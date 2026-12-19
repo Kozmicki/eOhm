@@ -12,7 +12,6 @@ const priceSchema = z.union([
 const importedServiceSchema = z.object({
   name: z.string().trim().min(1).max(200),
   category: z.string().trim().min(1).max(100),
-  subcategory: z.string().trim().max(100).optional().default(""),
   description: z.string().optional().default(""),
   unit: z.enum(["komad", "metar", "kvadratni metar", "sat", "komplet", "paušal"]),
   laborPrice: priceSchema,
@@ -33,7 +32,6 @@ function normalizeImportedServices(payload) {
     return {
       name: get("name", "naziv_usluge"),
       category: get("category", "kategorija"),
-      subcategory: get("subcategory", "podkategorija") || "",
       description: get("description", "opis"),
       unit: get("unit", "jedinica_obracuna"),
       laborPrice: normalizePrice(get("laborPrice", "cijena_rada")),
