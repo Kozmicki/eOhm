@@ -41,6 +41,15 @@ router.post("/", async (req, res, next) => {
     let workOrder = null;
     let project = null;
     let items = req.body.items;
+    if (req.body.workOrder) {
+      workOrder = await WorkOrder.findById(req.body.workOrder).populate("client").populate("project").populate("offer");
+      if (!workOrder || workOrder.archived) {
+        return res.status(400).json({ success: false, message: "Odaberite postojeći, aktivni radni nalog." });
+      }
+      offer = workOrder.offer || null;
+      project = workOrder.project || null;
+      items = workOrder.items?.length ? workOrder.items : (offer?.items || items);
+    }
     if (req.body.offer) {
       offer = await Offer.findById(req.body.offer);
       if (!offer || offer.archived) {
@@ -48,7 +57,7 @@ router.post("/", async (req, res, next) => {
       }
       items = offer.items;
     }
-    if (!offer && req.body.project) {
+    if (!offer && !workOrder && req.body.project) {
       project = await Project.findById(req.body.project);
       if (!project || project.archived) {
         return res.status(400).json({ success: false, message: "Odaberite postojeći, aktivni projekt." });
@@ -69,8 +78,8 @@ router.post("/", async (req, res, next) => {
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: "Račun mora sadržavati barem jednu stavku." });
     }
-    const clientId = project?.client || offer?.client || req.body.client;
-    const projectId = project?.id || offer?.project || req.body.project || null;
+    const clientId = workOrder?.client?._id || workOrder?.client || project?.client || offer?.client || req.body.client;
+    const projectId = workOrder?.project?._id || workOrder?.project || project?.id || offer?.project || req.body.project || null;
     const [settings, client] = await Promise.all([
       BusinessSettings.findOne(),
       Client.findById(clientId),
@@ -86,8 +95,8 @@ router.post("/", async (req, res, next) => {
       fiscalized, eracunReady, snapshot: ignoredSnapshot, taxRate: ignoredTaxRate,
       ...input
     } = req.body;
-    const issueDate = input.issueDate || project?.startDate || new Date();
-    let dueDate = input.dueDate || project?.endDate;
+    const issueDate = input.issueDate || offer?.issueDate || workOrder?.actualStart || workOrder?.plannedStart || project?.startDate || new Date();
+    let dueDate = input.dueDate || offer?.validUntil || workOrder?.actualEnd || workOrder?.plannedEnd || project?.endDate;
     if (!dueDate) {
       const fallbackIssueDate = new Date(issueDate);
       fallbackIssueDate.setDate(fallbackIssueDate.getDate() + 30);

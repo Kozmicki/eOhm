@@ -32,6 +32,7 @@
     calculator: "Procjena isplativosti pojedinačnog posla prije ponude. Kalkulator kombinira sate, kilometražu, gorivo, materijal, pomoćne troškove i planiranu cijenu te procjenjuje trošak, zaradu, zaradu po satu i maržu.",
     settings: "Poslovna konfiguracija i administracija pristupa. Postavke definiraju podatke obrta, PDV, uvjete plaćanja i standardne tekstove, dok korisnički dio određuje tko se može prijaviti i koje uloge i ovlasti ima.",
     help: "Pomoć kombinira kratki pregled svake stranice s objašnjenjem pojedinih polja, gumba i radnih tokova. Koristi se za razumijevanje veza između klijenata, ponuda, naloga, projekata, računa, skladišta i izvještaja.",
+    accounting: "Pregled obveza otvaranja obrta, poreza, doprinosa, PDV-a, evidencija, dokumentacije i mjesečnih i godišnjih postupaka.",
   };
   const description = descriptions[document.body.dataset.page];
   if (description) {

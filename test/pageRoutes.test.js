@@ -37,8 +37,12 @@ test("invoice creation loads items from selected offer", () => {
   assert.match(invoices, /loadOfferItems/);
   assert.match(invoices, /invoiceLines\.setItems\(offer\.items/);
   assert.match(invoices, /invoiceLines\.setOfferLocked\(true\)/);
+  assert.match(invoices, /offer\.issueDate/);
+  assert.match(invoices, /offer\.validUntil/);
   assert.match(invoiceRoute, /Offer\.findById\(req\.body\.offer\)/);
   assert.match(invoiceRoute, /items = offer\.items/);
+  assert.match(invoiceRoute, /offer\?\.issueDate/);
+  assert.match(invoiceRoute, /offer\?\.validUntil/);
 });
 
 test("offer conversion copies items and totals to work order", () => {
@@ -66,6 +70,19 @@ test("invoice project selection fills linked invoice data", () => {
   assert.match(invoices, /workOrdersResult\.items/);
   assert.match(invoiceRoute, /project\?\.client/);
   assert.match(invoiceRoute, /project\?\.startDate/);
+});
+
+test("invoice creation loads all data from selected work order", () => {
+  const invoices = fs.readFileSync(require.resolve("../public/js/invoices.js"), "utf8");
+  const invoiceRoute = fs.readFileSync(require.resolve("../routes/invoiceRoutes.js"), "utf8");
+
+  assert.match(invoices, /loadWorkOrderItems/);
+  assert.match(invoices, /form\.elements\.client\.value = workOrder\.client\._id/);
+  assert.match(invoices, /form\.elements\.project\.value = workOrder\.project\._id/);
+  assert.match(invoices, /invoiceLines\.setItems\(workOrder\.items/);
+  assert.match(invoices, /invoiceLines\.setOfferLocked\(true\)/);
+  assert.match(invoiceRoute, /WorkOrder\.findById\(req\.body\.workOrder\)/);
+  assert.match(invoiceRoute, /items = workOrder\.items/);
 });
 
 test("invoice PDFs and pages omit fiscalization warnings", () => {
@@ -130,6 +147,25 @@ test("work orders can add service items", () => {
   assert.match(route, /calculateOffer\(items, "0"\)/);
 });
 
+test("accounting page lists obligations and explains actions", () => {
+  const accounting = fs.readFileSync(require.resolve("../public/pages/accounting.html"), "utf8");
+  const sidebar = fs.readFileSync(require.resolve("../public/components/sidebar.html"), "utf8");
+  const route = fs.readFileSync(require.resolve("../routes/accountingRoutes.js"), "utf8");
+
+  assert.match(accounting, /Mjesečni obračun/);
+  assert.match(accounting, /Primitci za obračun/);
+  assert.match(accounting, /Troškovi za obračun/);
+  assert.match(accounting, /Paušalni režim/);
+  assert.match(accounting, /Izlazni PDV/);
+  assert.match(accounting, /Mirovinsko osiguranje/);
+  assert.match(accounting, /Prirez/);
+  assert.match(accounting, /Procjena obveze/);
+  assert.match(route, /Payment\.find/);
+  assert.match(route, /Expense\.find/);
+  assert.match(route, /AccountingPeriod\.findOneAndUpdate/);
+  assert.match(sidebar, /href="\/knjigovodstvo"/);
+});
+
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();
   app.use(pageRoutes);
@@ -155,6 +191,7 @@ test("clean page URLs serve their HTML and old links redirect with their query",
     "/kalkulator-isplativosti": "calculator",
     "/postavke": "settings",
     "/pomoc": "help",
+    "/knjigovodstvo": "accounting",
   };
   for (const [url, page] of Object.entries(pages)) {
     const response = await fetch(`${base}${url}`);

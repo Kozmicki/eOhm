@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Knjigovodstvo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="accounting" data-title="Knjigovodstvo">
+  <main class="dashboard-shell">
+    <div data-sidebar></div>
+    <section class="dashboard-content">
+      <div data-navbar></div>
+      <div class="container-fluid py-4">
+        <div class="alert alert-warning">
+          Proračun je pomoćni. Režim, stope, osnovice, prirez, doprinose i rokove moraju potvrditi važeći propisi i računovođa. Program ne podnosi porezne obrasce niti servisima šalje podatke.
+        </div>
+
+        <div class="row g-3">
+          <div class="col-xl-8">
+            <div class="card shadow-sm">
+              <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                  <div>
+                    <h2 class="h5 mb-1">Mjesečni obračun</h2>
+                    <div class="text-muted small">Automatski podaci iz uplata i evidentiranih troškova</div>
+                  </div>
+                  <div style="min-width:180px">
+                    <label class="form-label" for="accounting-period">Razdoblje</label>
+                    <input class="form-control" id="accounting-period" type="month">
+                  </div>
+                </div>
+
+                <form id="accounting-form">
+                  <div class="row g-3">
+                    <div class="col-md-4">
+                      <label class="form-label" for="regime">Režim oporezivanja</label>
+                      <select class="form-select" id="regime" name="regime">
+                        <option value="stvarni">Stvarni/Porezni režim</option>
+                        <option value="pausalni">Paušalni režim</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="manual-revenue">Primitci za obračun (€)</label>
+                      <input class="form-control" id="manual-revenue" name="manualRevenue" type="number" min="0" step="0.01">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="manual-expenses">Troškovi za obračun (€)</label>
+                      <input class="form-control" id="manual-expenses" name="manualExpenses" type="number" min="0" step="0.01">
+                    </div>
+
+                    <div class="col-md-4">
+                      <label class="form-label" for="personal-deduction">Osobne/ostale olakšice (€)</label>
+                      <input class="form-control" id="personal-deduction" name="personalDeduction" type="number" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="income-tax-rate">Porez na dohodak (%)</label>
+                      <input class="form-control" id="income-tax-rate" name="incomeTaxRate" type="number" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="surtax-rate">Prirez (%)</label>
+                      <input class="form-control" id="surtax-rate" name="surtaxRate" type="number" min="0" step="0.01" value="0">
+                    </div>
+
+                    <div class="col-md-4">
+                      <label class="form-label" for="vat-output">Izlazni PDV (€)</label>
+                      <input class="form-control" id="vat-output" name="vatOutput" type="number" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="vat-input">Pretporez/ulazni PDV (€)</label>
+                      <input class="form-control" id="vat-input" name="vatInput" type="number" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="fixed-tax">Paušalni porez ili fiksni iznos (€)</label>
+                      <input class="form-control" id="fixed-tax" name="fixedTaxAmount" type="number" min="0" step="0.01" value="0">
+                    </div>
+
+                    <div class="col-md-4">
+                      <label class="form-label" for="pension">Mirovinsko osiguranje (€)</label>
+                      <input class="form-control" id="pension" name="pensionContribution" type="number" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="health">Zdravstveno osiguranje (€)</label>
+                      <input class="form-control" id="health" name="healthContribution" type="number" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="other-contributions">Ostali doprinosi (€)</label>
+                      <input class="form-control" id="other-contributions" name="otherContributions" type="number" min="0" step="0.01" value="0">
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label" for="paid-amount">Već plaćeno u razdoblju (€)</label>
+                      <input class="form-control" id="paid-amount" name="paidAmount" type="number" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label" for="accounting-notes">Napomena i izvor izračuna</label>
+                      <input class="form-control" id="accounting-notes" name="notes" maxlength="5000" placeholder="npr. potvrđeno kod knjigovođe">
+                    </div>
+                  </div>
+                  <button class="btn btn-primary mt-3" type="submit">Spremi obračun</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-4">
+            <div class="card shadow-sm mb-3">
+              <div class="card-body">
+                <h2 class="h5">Automatski podaci</h2>
+                <div class="d-grid gap-2">
+                  <div class="d-flex justify-content-between"><span>Uplate</span><strong id="auto-revenue">0,00 €</strong></div>
+                  <div class="d-flex justify-content-between"><span>Poslovni troškovi</span><strong id="auto-expenses">0,00 €</strong></div>
+                  <div class="d-flex justify-content-between"><span>Razlika</span><strong id="auto-result">0,00 €</strong></div>
+                  <div class="d-flex justify-content-between"><span>Broj uplata</span><strong id="payment-count">0</strong></div>
+                  <div class="d-flex justify-content-between"><span>Broj troškova</span><strong id="expense-count">0</strong></div>
+                </div>
+              </div>
+            </div>
+            <div class="card shadow-sm">
+              <div class="card-body">
+                <h2 class="h5">Procjena obveze</h2>
+                <div class="d-grid gap-2">
+                  <div class="d-flex justify-content-between"><span>Porezna osnovica</span><strong id="tax-base">0,00 €</strong></div>
+                  <div class="d-flex justify-content-between"><span>Porez na dohodak</span><strong id="income-tax">0,00 €</strong></div>
+                  <div class="d-flex justify-content-between"><span>Prirez</span><strong id="surtax">0,00 €</strong></div>
+                  <div class="d-flex justify-content-between"><span>PDV za uplatu</span><strong id="vat-due">0,00 €</strong></div>
+                  <div class="d-flex justify-content-between"><strong>Ukupno procijenjeno</strong><strong id="total-liability">0,00 €</strong></div>
+                  <hr>
+                  <div class="d-flex justify-content-between"><span>Plaćeno</span><strong id="already-paid">0,00 €</strong></div>
+                  <div class="d-flex justify-content-between"><strong>Za platiti</strong><strong id="outstanding">0,00 €</strong></div>
+                  <div class="d-flex justify-content-between"><span>Neto nakon procjene</span><strong id="net-result">0,00 €</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card shadow-sm mt-3">
+          <div class="card-body">
+            <h2 class="h5">Troškovi po kategorijama</h2>
+            <div id="expense-categories" class="table-responsive"></div>
+          </div>
+        </div>
+
+        <div class="card shadow-sm mt-3">
+          <div class="card-body">
+            <h2 class="h5">Obveze koje treba provjeriti</h2>
+            <div class="row g-3">
+              <div class="col-md-6 col-xl-4"><strong>Otvoreni obrt</strong><p class="small text-muted mb-0">Upis, šifra djelatnosti, poslovni račun, osiguranja i posredovanje.</p></div>
+              <div class="col-md-6 col-xl-4"><strong>Paušalni ili stvarni režim</strong><p class="small text-muted mb-0">Uvjeti režima, limiti, prijelazi i evidencijske obveze.</p></div>
+              <div class="col-md-6 col-xl-4"><strong>Računi i plaćanja</strong><p class="small text-muted mb-0">Brojevi, kupci, iznosi, uplate, rokovi i korekcije.</p></div>
+              <div class="col-md-6 col-xl-4"><strong>PDV</strong><p class="small text-muted mb-0">Izlazni i ulazni PDV, pretporez, obračun i prijava.</p></div>
+              <div class="col-md-6 col-xl-4"><strong>Porez i prirez</strong><p class="small text-muted mb-0">Osnovice, olakšice, stope i godišnji obračun.</p></div>
+              <div class="col-md-6 col-xl-4"><strong>Doprinosi</strong><p class="small text-muted mb-0">Mirovinsko, zdravstveno i ostali obvezni doprinosi.</p></div>
+              <div class="col-md-6 col-xl-4"><strong>Zaposlenici</strong><p class="small text-muted mb-0">Ugovori, plaće, JOPPD i obustave.</p></div>
+              <div class="col-md-6 col-xl-4"><strong>Materijal i vozilo</strong><p class="small text-muted mb-0">Ulazi, izlazi, zalihe, kilometraža, gorivo i privatna uporaba.</p></div>
+              <div class="col-md-6 col-xl-4"><strong>Godišnje zatvaranje</strong><p class="small text-muted mb-0">Zalihe, oprema, obračuni, dokumentacija i rokovi.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    const periodInput = document.querySelector("#accounting-period");
+    const form = document.querySelector("#accounting-form");
+    const formatEuro = (value) => new Intl.NumberFormat("hr-HR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value || 0)) + " €";
+    let autoSummary = { revenue: 0, expenses: 0, result: 0, paymentCount: 0, expenseCount: 0, categories: {} };
+
+    function number(name) {
+      return Number(form.elements[name]?.value || 0);
+    }
+
+    function calculate() {
+      const revenue = number("manualRevenue");
+      const expenses = number("manualExpenses");
+      const taxBase = Math.max(0, revenue - expenses - number("personalDeduction"));
+      const incomeTax = form.elements.regime.value === "pausalni"
+        ? 0
+        : taxBase * number("incomeTaxRate") / 100;
+      const surtax = incomeTax * number("surtaxRate") / 100;
+      const vatDue = Math.max(0, number("vatOutput") - number("vatInput"));
+      const pension = number("pensionContribution");
+      const health = number("healthContribution");
+      const other = number("otherContributions");
+      const fixedTax = form.elements.regime.value === "pausalni" ? number("fixedTaxAmount") : 0;
+      const total = incomeTax + surtax + vatDue + pension + health + other + fixedTax;
+      const paid = number("paidAmount");
+      document.querySelector("#tax-base").textContent = formatEuro(taxBase);
+      document.querySelector("#income-tax").textContent = formatEuro(incomeTax);
+      document.querySelector("#surtax").textContent = formatEuro(surtax);
+      document.querySelector("#vat-due").textContent = formatEuro(vatDue);
+      document.querySelector("#total-liability").textContent = formatEuro(total);
+      document.querySelector("#already-paid").textContent = formatEuro(paid);
+      document.querySelector("#outstanding").textContent = formatEuro(Math.max(0, total - paid));
+      document.querySelector("#net-result").textContent = formatEuro(revenue - expenses - total);
+    }
+
+    function fillPeriod(item, summary) {
+      form.elements.regime.value = item?.regime || "stvarni";
+      form.elements.manualRevenue.value = item?.manualRevenue?.$numberDecimal ?? item?.manualRevenue ?? summary.revenue;
+      form.elements.manualExpenses.value = item?.manualExpenses?.$numberDecimal ?? item?.manualExpenses ?? summary.expenses;
+      form.elements.personalDeduction.value = item?.personalDeduction?.$numberDecimal ?? item?.personalDeduction ?? "0";
+      form.elements.incomeTaxRate.value = item?.incomeTaxRate?.$numberDecimal ?? item?.incomeTaxRate ?? "0";
+      form.elements.surtaxRate.value = item?.surtaxRate?.$numberDecimal ?? item?.surtaxRate ?? "0";
+      form.elements.vatOutput.value = item?.vatOutput?.$numberDecimal ?? item?.vatOutput ?? "0";
+      form.elements.vatInput.value = item?.vatInput?.$numberDecimal ?? item?.vatInput ?? "0";
+      form.elements.fixedTaxAmount.value = item?.fixedTaxAmount?.$numberDecimal ?? item?.fixedTaxAmount ?? "0";
+      form.elements.pensionContribution.value = item?.pensionContribution?.$numberDecimal ?? item?.pensionContribution ?? "0";
+      form.elements.healthContribution.value = item?.healthContribution?.$numberDecimal ?? item?.healthContribution ?? "0";
+      form.elements.otherContributions.value = item?.otherContributions?.$numberDecimal ?? item?.otherContributions ?? "0";
+      form.elements.paidAmount.value = item?.paidAmount?.$numberDecimal ?? item?.paidAmount ?? "0";
+      form.elements.notes.value = item?.notes || "";
+      calculate();
+    }
+
+    async function loadPeriod() {
+      const period = periodInput.value;
+      if (!period) return;
+      try {
+        const [summaryResult, periodResult] = await Promise.all([
+          ErpApi.get(`/api/accounting/summary?period=${encodeURIComponent(period)}`),
+          ErpApi.get(`/api/accounting/period?period=${encodeURIComponent(period)}`),
+        ]);
+        autoSummary = summaryResult.summary;
+        document.querySelector("#auto-revenue").textContent = formatEuro(autoSummary.revenue);
+        document.querySelector("#auto-expenses").textContent = formatEuro(autoSummary.expenses);
+        document.querySelector("#auto-result").textContent = formatEuro(autoSummary.result);
+        document.querySelector("#payment-count").textContent = String(autoSummary.paymentCount);
+        document.querySelector("#expense-count").textContent = String(autoSummary.expenseCount);
+        document.querySelector("#expense-categories").innerHTML = Object.keys(autoSummary.categories).length
+          ? `<table class="table table-sm mb-0"><tbody>${Object.entries(autoSummary.categories).sort(([a], [b]) => a.localeCompare(b, "hr")).map(([name, value]) => `<tr><td>${name}</td><td class="text-end">${formatEuro(value)}</td></tr>`).join("")}</tbody></table>`
+          : '<p class="text-muted mb-0">Za odabrano razdoblje nema evidentiranih troškova.</p>';
+        fillPeriod(periodResult.item, autoSummary);
+      } catch (error) {
+        window.showErpMessage?.(error.message);
+      }
+    }
+
+    form.addEventListener("input", calculate);
+    form.addEventListener("change", calculate);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const body = Object.fromEntries(new FormData(form));
+      body.period = periodInput.value;
+      body.manualRevenue = Number(body.manualRevenue || 0);
+      body.manualExpenses = Number(body.manualExpenses || 0);
+      body.personalDeduction = Number(body.personalDeduction || 0);
+      body.incomeTaxRate = Number(body.incomeTaxRate || 0);
+      body.surtaxRate = Number(body.surtaxRate || 0);
+      body.vatOutput = Number(body.vatOutput || 0);
+      body.vatInput = Number(body.vatInput || 0);
+      body.fixedTaxAmount = Number(body.fixedTaxAmount || 0);
+      body.pensionContribution = Number(body.pensionContribution || 0);
+      body.healthContribution = Number(body.healthContribution || 0);
+      body.otherContributions = Number(body.otherContributions || 0);
+      body.paidAmount = Number(body.paidAmount || 0);
+      try {
+        await ErpApi.put("/api/accounting/period", body);
+        window.showErpMessage?.("Mjesečni obračun je spremljen.", "success");
+      } catch (error) {
+        window.showErpMessage?.(error.message);
+      }
+    });
+    periodInput.addEventListener("change", loadPeriod);
+    periodInput.value = new Date().toISOString().slice(0, 7);
+    loadPeriod();
+  </script>
+</body>
+</html>

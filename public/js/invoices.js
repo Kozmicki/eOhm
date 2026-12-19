@@ -63,10 +63,52 @@ async function loadOfferItems(offerId) {
     const form = document.querySelector("#crud-form");
     if (offer.client?._id) form.elements.client.value = offer.client._id;
     if (offer.project?._id) form.elements.project.value = offer.project._id;
+    if (offer.issueDate) form.elements.issueDate.value = String(offer.issueDate).slice(0, 10);
+    if (offer.validUntil) form.elements.dueDate.value = String(offer.validUntil).slice(0, 10);
     invoiceLines.setItems(offer.items || []);
     invoiceLines.setOfferLocked(true);
   } catch (error) {
     offerField().value = "";
+    invoiceLines.reset();
+    window.showErpMessage?.(error.message);
+  }
+}
+
+async function loadWorkOrderItems(workOrderId) {
+  invoiceLines.setOfferLocked(false);
+  if (!workOrderId) {
+    return;
+  }
+  try {
+    const result = await ErpApi.get(`/api/work-orders/${workOrderId}`);
+    const workOrder = result.item;
+    const form = document.querySelector("#crud-form");
+    if (workOrder.client?._id) form.elements.client.value = workOrder.client._id;
+    if (workOrder.project?._id) form.elements.project.value = workOrder.project._id;
+    if (workOrder.offer?._id) form.elements.offer.value = workOrder.offer._id;
+
+    const issueDate = workOrder.actualStart
+      ? String(workOrder.actualStart).slice(0, 10)
+      : workOrder.plannedStart
+        ? String(workOrder.plannedStart).slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+    form.elements.issueDate.value = issueDate;
+    form.elements.dueDate.value = workOrder.actualEnd
+      ? String(workOrder.actualEnd).slice(0, 10)
+      : workOrder.plannedEnd
+        ? String(workOrder.plannedEnd).slice(0, 10)
+        : addDays(issueDate, 30);
+    if ((workOrder.description || workOrder.additionalWorks || workOrder.notes) && !form.elements.notes.value) {
+      form.elements.notes.value = [
+        workOrder.description,
+        workOrder.additionalWorks,
+        workOrder.notes,
+      ].filter(Boolean).join("\n");
+    }
+    invoiceLines.setItems(workOrder.items || []);
+    invoiceLines.setOfferLocked(true);
+  } catch (error) {
+    workOrderField().value = "";
     invoiceLines.reset();
     window.showErpMessage?.(error.message);
   }
@@ -156,6 +198,7 @@ initCrud({
 
 document.querySelector("#crud-form").addEventListener("change", (event) => {
   if (event.target === offerField()) loadOfferItems(event.target.value);
+  if (event.target === workOrderField()) loadWorkOrderItems(event.target.value);
   if (event.target === projectField()) loadProjectItems(event.target.value);
 });
 
