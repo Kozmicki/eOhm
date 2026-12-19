@@ -32,10 +32,10 @@ window.initLineItems = function initLineItems(containerId) {
     "demontaža": "Demontaža instalacija, opreme i elektro dijelova.",
     "kompletne instalacije": "Kompletno projektiranje i izvođenje elektroinstalacija.",
     "administracija": "Dokumentacija, prijave, nacrti i administrativni poslovi.",
-    "knauf i suhozidne pregrade": "Izgradnja i oblaganje suhozidnih pregrada Knauf sustavima.",
-    "knauf spušteni stropovi": "Izrada spuštenih stropova i stropnih podkonstrukcija.",
-    "knauf obloge i obodna zaštita": "Oblaganje zidova, šahtova i zaštita rubova i otvora.",
-    "knauf fasade i vanjske obloge": "Izvedba ventiliranih i obloženih vanjskih Knauf sustava.",
+    "knauf i suhozidne pregrade": "Elektro radovi u Knauf pregradama: utori, bužiri, kutije i priključci prije i poslije zatvaranja ploča.",
+    "knauf spušteni stropovi": "Električne instalacije u spuštenim Knauf stropovima: rasvjeta, kabeli, kutije, otvori i nosači.",
+    "knauf obloge i obodna zaštita": "Priprema i priključivanje utičnica, razvodnih ormara, rasvjete i uređaja u Knauf oblogama.",
+    "knauf fasade i vanjske obloge": "Vanjske elektroatvori u Knauf fasadama: rasvjeta, kamere, EV punjači, LED natpisi i solarni prolazi.",
   };
 
   function categoryDescription(category) {
