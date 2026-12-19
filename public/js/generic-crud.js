@@ -150,6 +150,9 @@ window.initCrud = function initCrud(config) {
     try {
     if (config.transform) body = config.transform(body);
     for (const field of config.fields) {
+      if (field.type === "select" && field.optionsFrom && body[field.name] === "") {
+        body[field.name] = null;
+      }
       if (field.type === "multiselect") {
         body[field.name] = Array.from(form.elements[field.name].selectedOptions, (option) => option.value);
       }
