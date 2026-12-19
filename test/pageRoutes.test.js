@@ -181,6 +181,8 @@ test("authenticated root redirect and login redirect use role destination", () =
   assert.match(serverSource, /req\.session\?\.user/);
   assert.match(serverSource, /req\.session\.user\.role === "radnik"/);
   assert.match(serverSource, /"\/nadzorna-ploca"/);
+  assert.match(serverSource, /app\.get\("\/index\.html"/);
+  assert.match(serverSource, /return res\.redirect\(302, target\)/);
   assert.match(authSource, /result\.user\?\.role === "radnik"/);
   assert.match(authSource, /"\/radni-nalozi"/);
 });

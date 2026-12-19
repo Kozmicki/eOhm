@@ -35,6 +35,5 @@ for (const [url, file] of Object.entries(pages)) {
   router.get(url, (req, res) => res.sendFile(path.join(pagesDirectory, file)));
   router.get(`/pages/${file}`, redirectTo(url));
 }
-router.get("/index.html", redirectTo("/"));
 
 module.exports = router;

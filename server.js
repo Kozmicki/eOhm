@@ -173,6 +173,14 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(publicDirectory, "index.html"));
 });
 
+app.get("/index.html", (req, res) => {
+  if (req.session?.user) {
+    const target = req.session.user.role === "radnik" ? "/radni-nalozi" : "/nadzorna-ploca";
+    return res.redirect(302, target);
+  }
+  res.redirect(302, "/");
+});
+
 app.use("/api", notFoundHandler);
 app.use(errorHandler);
 
