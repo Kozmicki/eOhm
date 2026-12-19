@@ -12,6 +12,9 @@
   }
   if (document.body.classList.contains("auth-page")) return;
 
+  // Bootstrap must be able to focus the modal for its Escape handler to receive keyboard events.
+  document.querySelectorAll(".modal:not([tabindex])").forEach((modal) => modal.setAttribute("tabindex", "-1"));
+
   const descriptions = {
     dashboard: "Ovdje pratite interne prihode i troškove, otvorene poslove, aktivnosti i rokove. Kliknite karticu za detaljniji pregled.",
     clients: "Ovdje unosite i uređujete podatke o klijentima te pregledavate njihovu povijest ponuda, naloga, računa i projekata.",
