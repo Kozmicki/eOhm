@@ -3,6 +3,17 @@ const Service = require("../models/Service");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { parseImportedServices } = require("../services/serviceImportService");
 
+function isTwoDecimalPrice(value) {
+  if (value === undefined || value === null || value === "") return true;
+  const text = String(value).replace(",", ".");
+  return /^\d+(?:\.\d{1,2})?$/.test(text) && Number(text) >= 0;
+}
+
+function validateServicePrices(body) {
+  return isTwoDecimalPrice(body.laborPrice)
+    && isTwoDecimalPrice(body.materialPrice);
+}
+
 const router = express.Router();
 router.use(requireAuth);
 
@@ -19,6 +30,9 @@ router.get("/", async (req, res, next) => {
 
 router.post("/", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
+    if (!validateServicePrices(req.body)) {
+      return res.status(400).json({ success: false, message: "Cijene moraju imati najviše dvije decimale." });
+    }
     const item = await Service.create(req.body);
     res.status(201).json({ success: true, item });
   } catch (error) { next(error); }
@@ -61,6 +75,9 @@ router.get("/:id", async (req, res, next) => {
 
 router.put("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
+    if (!validateServicePrices(req.body)) {
+      return res.status(400).json({ success: false, message: "Cijene moraju imati najviše dvije decimale." });
+    }
     const item = await Service.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Usluga nije pronađena." });
     res.json({ success: true, item });

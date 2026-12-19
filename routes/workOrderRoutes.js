@@ -83,7 +83,7 @@ router.post("/:id/materials", async (req, res, next) => {
     const material = await Material.findById(req.body.material);
     if (!material) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
     const quantity = String(req.body.quantity ?? "");
-    if (!/^\d+(?:\.\d{1,4})?$/.test(quantity) || Number(quantity) <= 0) return res.status(400).json({ success: false, message: "Količina mora biti veća od nule." });
+    if (!/^\d+$/.test(quantity) || Number(quantity) <= 0) return res.status(400).json({ success: false, message: "Količina mora biti cijeli broj veći od nule." });
     const amount = new mongoose.Types.Decimal128(quantity);
     const movementId = new mongoose.Types.ObjectId();
     const movement = {

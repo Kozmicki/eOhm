@@ -23,7 +23,7 @@
     <form id="work-order-material-form"><div class="modal-body">
       <input type="hidden" name="workOrder">
       <label class="form-label">Materijal</label><select class="form-select mb-3" name="material" required></select>
-      <label class="form-label">Količina</label><input class="form-control" name="quantity" type="number" min="0.0001" step="0.0001" required>
+      <label class="form-label">Količina</label><input class="form-control" name="quantity" type="number" min="1" step="1" required>
       <p class="form-text">Količina će se odmah oduzeti od skladišne zalihe.</p>
     </div><div class="modal-footer"><button class="btn btn-primary">Spremi</button></div></form>
   </div></div></div>
@@ -53,7 +53,7 @@
         { name: "plannedEnd", label: "Planirani završetak", type: "datetime-local" },
         { name: "actualStart", label: "Stvarni početak", type: "datetime-local" },
         { name: "actualEnd", label: "Stvarni završetak", type: "datetime-local" },
-        { name: "laborHours", label: "Utrošeni sati", type: "number" },
+        { name: "laborHours", label: "Utrošeni sati", type: "number", min: "0", step: "0.25" },
         { name: "additionalWorks", label: "Dodatni radovi", type: "textarea", full: true },
         { name: "notes", label: "Napomene", type: "textarea", full: true },
       ],

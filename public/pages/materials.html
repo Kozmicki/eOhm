@@ -23,8 +23,8 @@
     <form id="movement-form"><div class="modal-body">
       <input type="hidden" name="material">
       <label class="form-label">Vrsta kretanja</label><select class="form-select mb-3" name="type"><option value="ulaz">Ulaz</option><option value="izlaz">Izlaz</option><option value="ispravak">Ispravak zalihe</option></select>
-      <label class="form-label">Količina</label><input class="form-control mb-3" name="quantity" type="number" min="0.0001" step="0.0001" required>
-      <label class="form-label">Nova ukupna zaliha (samo ispravak)</label><input class="form-control mb-3" name="absoluteQuantity" type="number" min="0" step="0.0001">
+      <label class="form-label">Količina</label><input class="form-control mb-3" name="quantity" type="number" min="1" step="1" required>
+      <label class="form-label">Nova ukupna zaliha (samo ispravak)</label><input class="form-control mb-3" name="absoluteQuantity" type="number" min="0" step="1">
       <label class="form-label">Jedinična nabavna cijena (€)</label><input class="form-control mb-3" name="unitPrice" type="number" min="0" step="0.01">
       <label class="form-label">Razlog / dokument</label><input class="form-control" name="reason" maxlength="250">
     </div><div class="modal-footer"><button class="btn btn-primary" type="submit">Spremi kretanje</button></div></form>
@@ -39,10 +39,10 @@
         { name: "name", label: "Naziv", required: true }, { name: "code", label: "Šifra" },
         { name: "manufacturer", label: "Proizvođač" },
         { name: "supplier", label: "Dobavljač", type: "select", optionsFrom: "suppliers", optionLabel: (item) => item.name },
-        { name: "purchasePrice", label: "Nabavna cijena (€)", type: "number", required: true },
-        { name: "salePrice", label: "Prodajna cijena (€)", type: "number", required: true },
+        { name: "purchasePrice", label: "Nabavna cijena (€)", type: "number", min: "0", step: "0.01", required: true },
+        { name: "salePrice", label: "Prodajna cijena (€)", type: "number", min: "0", step: "0.01", required: true },
         { name: "unit", label: "Jedinica mjere", type: "select", options: ["komad", "metar", "kg", "pakiranje", "rola"] },
-        { name: "minimumStock", label: "Minimalna zaliha", type: "number" },
+        { name: "minimumStock", label: "Minimalna zaliha", type: "number", min: "0", step: "1" },
       ],
       columns: [
         { name: "name" }, { name: "code" }, { name: "manufacturer" },

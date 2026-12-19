@@ -22,6 +22,12 @@ test("offer calculation rejects negative amounts and out-of-range discounts", ()
   ]), /između 0 i 100/);
 });
 
+test("offer calculation rejects decimal quantities", () => {
+  assert.throws(() => calculateOffer([
+    { name: "Kabel", quantity: "1.5", unitPrice: "2.50", discountPercent: "0" },
+  ]), /cijeli broj/);
+});
+
 test("profitability calculation reports cost variance and hourly profit", () => {
   const result = calculateProfitability("2", "12.5", "20", "30", "10", "5", "100", "70");
 

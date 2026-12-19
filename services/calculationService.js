@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 
-const QUANTITY_SCALE = 10_000n;
 const PERCENT_SCALE = 1_000_000n;
 
 function decimal(value) {
@@ -63,20 +62,24 @@ function calculateOffer(items = [], taxRate = 25) {
 
   let subtotalCents = 0n;
   const normalizedItems = items.map((item, index) => {
-    const quantityScaled = scaledInteger(item.quantity, 4, `Količina stavke ${index + 1}`);
+    const quantityText = item.quantity?.toString ? item.quantity.toString() : String(item.quantity ?? "");
+    if (!/^\d+$/.test(quantityText)) {
+      throw Object.assign(new Error(`Količina stavke ${index + 1} mora biti cijeli broj.`), { status: 400 });
+    }
+    const quantity = BigInt(quantityText);
     const unitPriceCents = moneyCents(item.unitPrice, `Cijena stavke ${index + 1}`);
     const discountScaled = scaledInteger(item.discountPercent ?? 0, 4, `Popust stavke ${index + 1}`);
-    if (quantityScaled <= 0n) throw Object.assign(new Error(`Količina stavke ${index + 1} mora biti veća od nule.`), { status: 400 });
+    if (quantity <= 0n) throw Object.assign(new Error(`Količina stavke ${index + 1} mora biti veća od nule.`), { status: 400 });
     if (discountScaled < 0n || discountScaled > 1_000_000n) {
       throw Object.assign(new Error(`Popust stavke ${index + 1} mora biti između 0 i 100%.`), { status: 400 });
     }
 
-    const lineSubtotalCents = roundDivide(unitPriceCents * quantityScaled, QUANTITY_SCALE);
+    const lineSubtotalCents = unitPriceCents * quantity;
     const lineTotalCents = roundDivide(lineSubtotalCents * (PERCENT_SCALE - discountScaled), PERCENT_SCALE);
     subtotalCents += lineTotalCents;
     return {
       ...item,
-      quantity: decimal(fixedDecimal(quantityScaled, 4)),
+      quantity: decimal(String(quantity)),
       unitPrice: decimal(fixedDecimal(unitPriceCents, 2)),
       discountPercent: decimal(fixedDecimal(discountScaled, 4)),
       lineTotal: decimal(fixedDecimal(lineTotalCents, 2)),

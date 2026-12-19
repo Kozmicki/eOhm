@@ -34,8 +34,8 @@
         { name: "category", label: "Kategorija", required: true, type: "select", options: ["kućne elektroinstalacije", "industrijske instalacije", "štemanje", "polaganje kabela", "montaža utičnica", "montaža prekidača", "rasvjeta", "razvodni ormari", "LAN mreže", "video nadzor", "portafoni", "alarmni sustavi", "pametne instalacije", "solarni sustavi", "EV punjači", "ispitivanje instalacija", "servis i intervencije"] },
         { name: "description", label: "Opis", type: "textarea" },
         { name: "unit", label: "Jedinica obračuna", type: "select", options: ["komad", "metar", "kvadratni metar", "sat", "komplet", "paušal"] },
-        { name: "laborPrice", label: "Cijena rada (€)", type: "number", required: true },
-        { name: "materialPrice", label: "Cijena materijala (€)", type: "number" },
+        { name: "laborPrice", label: "Cijena rada (€)", type: "number", min: "0", step: "0.01", required: true },
+        { name: "materialPrice", label: "Cijena materijala (€)", type: "number", min: "0", step: "0.01" },
         { name: "note", label: "Napomena", type: "textarea", full: true },
       ],
       columns: [

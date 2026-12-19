@@ -1,8 +1,12 @@
 const { z } = require("zod");
 
 const priceSchema = z.union([
-  z.number().finite().nonnegative(),
-  z.string().trim().regex(/^(?:0|[1-9]\d*)(?:[.,]\d{1,2})?$/),
+  z.number().finite().nonnegative().superRefine((value, ctx) => {
+    if (Math.abs(value * 100 - Math.round(value * 100)) > 0.000001) {
+      ctx.addIssue({ code: "custom", message: "Cijena mora imati najviše dvije decimale." });
+    }
+  }),
+  z.string().trim().regex(/^(?:0|[1-9]\d*)(?:[.,]\d{1,2})?$/, "Cijena mora imati najviše dvije decimale."),
 ]);
 
 const importedServiceSchema = z.object({

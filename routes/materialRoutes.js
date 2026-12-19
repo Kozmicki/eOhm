@@ -20,7 +20,11 @@ router.get("/", async (req, res, next) => {
 
 router.post("/", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Material.create({ ...req.body, quantity: "0" });
+    const minimumStock = req.body.minimumStock === undefined || req.body.minimumStock === ""
+      ? "0"
+      : String(req.body.minimumStock);
+    if (!/^\d+$/.test(minimumStock)) return res.status(400).json({ success: false, message: "Minimalna zaliha mora biti cijeli broj." });
+    const item = await Material.create({ ...req.body, minimumStock, quantity: "0" });
     res.status(201).json({ success: true, item });
   } catch (error) { next(error); }
 });
@@ -29,7 +33,7 @@ router.post("/:id/movements", requireRole("administrator", "manager"), async (re
   try {
     const { type, reason = "", referenceType, referenceId } = req.body;
     const quantity = String(req.body.quantity ?? "");
-    if (!["ulaz", "izlaz", "ispravak"].includes(type) || !/^\d+(?:\.\d{1,4})?$/.test(quantity) || Number(quantity) <= 0) {
+    if (!["ulaz", "izlaz", "ispravak"].includes(type) || !/^\d+$/.test(quantity) || Number(quantity) <= 0) {
       return res.status(400).json({ success: false, message: "Vrsta kretanja ili količina nije valjana." });
     }
     if (type === "ispravak" && !req.body.absoluteQuantity) {
@@ -47,7 +51,7 @@ router.post("/:id/movements", requireRole("administrator", "manager"), async (re
     let filter = { _id: req.params.id, archived: false };
     if (type === "ispravak") {
       const absolute = String(req.body.absoluteQuantity);
-      if (!/^\d+(?:\.\d{1,4})?$/.test(absolute)) return res.status(400).json({ success: false, message: "Nova količina zalihe nije valjana." });
+      if (!/^\d+$/.test(absolute)) return res.status(400).json({ success: false, message: "Nova količina zalihe mora biti cijeli broj." });
       const material = await Material.findById(req.params.id);
       if (!material) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
       const difference = Number(absolute) - Number(material.quantity.toString());
@@ -80,6 +84,13 @@ router.get("/:id", async (req, res, next) => {
 router.put("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
     const { quantity, movements, ...editable } = req.body;
+    if (editable.minimumStock !== undefined && editable.minimumStock !== "") {
+      if (!/^\d+$/.test(String(editable.minimumStock))) {
+        return res.status(400).json({ success: false, message: "Minimalna zaliha mora biti cijeli broj." });
+      }
+    } else if (editable.minimumStock !== undefined) {
+      editable.minimumStock = "0";
+    }
     const item = await Material.findByIdAndUpdate(req.params.id, editable, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
     res.json({ success: true, item });

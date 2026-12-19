@@ -10,6 +10,8 @@ window.initLineItems = function initLineItems(containerId) {
   function addRow(item = {}) {
     const row = document.createElement("div");
     row.className = "line-item-row row g-2 align-items-end border-bottom py-2";
+    const quantityValue = readDecimal(item.quantity);
+    const integerQuantity = /^\d+$/.test(String(quantityValue)) ? String(quantityValue) : "1";
     const serviceLabel = document.createElement("label");
     serviceLabel.className = "form-label small";
     serviceLabel.textContent = "Usluga iz cjenika";
@@ -30,7 +32,7 @@ window.initLineItems = function initLineItems(containerId) {
       ["name", "Naziv stavke", "text", item.name || "", "col-md-3"],
       ["description", "Opis", "text", item.description || "", "col-md-2"],
       ["unit", "Jedinica", "text", item.unit || "komad", "col-md-1"],
-      ["quantity", "Količina", "number", readDecimal(item.quantity) || "1", "col-md-1"],
+      ["quantity", "Količina", "number", integerQuantity, "col-md-1"],
       ["unitPrice", "Cijena (€)", "number", readDecimal(item.unitPrice) || "0", "col-md-1"],
       ["discountPercent", "Popust %", "number", readDecimal(item.discountPercent) || "0", "col-md-1"],
     ];
@@ -47,8 +49,8 @@ window.initLineItems = function initLineItems(containerId) {
       input.type = type;
       input.value = value;
       if (type === "number") {
-        input.min = name === "discountPercent" ? "0" : name === "quantity" ? "0.0001" : "0";
-        input.step = name === "quantity" ? "0.0001" : "0.01";
+        input.min = name === "discountPercent" ? "0" : name === "quantity" ? "1" : "0";
+        input.step = name === "quantity" ? "1" : "0.01";
       }
       column.append(fieldLabel, input);
       row.append(column);

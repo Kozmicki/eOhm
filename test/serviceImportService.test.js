@@ -37,3 +37,14 @@ test("accepts valid Croatian service imports", () => {
   assert.equal(parsed.data[0].name, "Ugradnja utičnice");
   assert.equal(parsed.data[0].active, true);
 });
+
+test("rejects service prices with more than two decimal places", () => {
+  const parsed = parseImportedServices([{
+    naziv_usluge: "Usluga",
+    kategorija: "Elektroinstalacije",
+    jedinica_obracuna: "komad",
+    cijena_rada: "12.345",
+  }]);
+
+  assert.equal(parsed.success, false);
+});
