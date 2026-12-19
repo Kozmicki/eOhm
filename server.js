@@ -164,7 +164,7 @@ app.get("/api/health", (req, res) => {
 
 app.get("/", (req, res) => {
   if (req.session?.user) {
-    const target = req.session.user.role === "radnik" ? "/radni-nalozi" : "/nadzorna-ploca";
+    const target = req.session.user.role === "radnik" ? "/klijenti" : "/nadzorna-ploca";
     return res.redirect(302, target);
   }
   res.sendFile(path.join(publicDirectory, "index.html"));
@@ -172,7 +172,7 @@ app.get("/", (req, res) => {
 
 app.get("/index.html", (req, res) => {
   if (req.session?.user) {
-    const target = req.session.user.role === "radnik" ? "/radni-nalozi" : "/nadzorna-ploca";
+    const target = req.session.user.role === "radnik" ? "/klijenti" : "/nadzorna-ploca";
     return res.redirect(302, target);
   }
   res.redirect(302, "/");

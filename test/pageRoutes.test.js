@@ -184,7 +184,7 @@ test("authenticated root redirect and login redirect use role destination", () =
   assert.match(serverSource, /app\.get\("\/index\.html"/);
   assert.match(serverSource, /return res\.redirect\(302, target\)/);
   assert.match(authSource, /result\.user\?\.role === "radnik"/);
-  assert.match(authSource, /"\/radni-nalozi"/);
+  assert.match(authSource, /"\/klijenti"/);
 });
 
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {

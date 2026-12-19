@@ -131,7 +131,7 @@
       window.dispatchEvent(new CustomEvent("erp:auth", { detail: status.user }));
       const managerPages = ["dashboard", "offers", "invoices", "expenses", "reports", "calculator", "settings"];
       if (status.user.role === "radnik" && managerPages.includes(page)) {
-        window.location.href = "/radni-nalozi";
+        window.location.href = "/klijenti";
         return;
       }
     } else if (!document.body.classList.contains("auth-page")) {
