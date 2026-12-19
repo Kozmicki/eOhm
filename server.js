@@ -188,7 +188,7 @@ async function start() {
   }
 
   app.listen(port, () => {
-    console.log(`Elektro ERP pokrenut na http://localhost:${port}`);
+    console.log(`eOhm instalacije pokrenute na http://localhost:${port}`);
   });
 }
 
