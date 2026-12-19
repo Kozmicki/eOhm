@@ -1,0 +1,31 @@
+async function loadDashboard() {
+  try {
+    const data = await ErpApi.get("/api/dashboard");
+    const summary = data.summary;
+    const cards = [
+      ["Ukupni prihodi", "€", summary.revenue, "text-success"],
+      ["Ukupni troškovi", "€", summary.expenses, "text-danger"],
+      ["Ostvarena razlika", "€", summary.profit, summary.profit >= 0 ? "text-success" : "text-danger"],
+      ["Aktivni projekti", "", summary.activeProjects, "text-primary"],
+      ["Otvorene ponude", "", summary.openOffers, "text-primary"],
+      ["Neplaćeni računi", "", summary.unpaidInvoices, "text-warning"],
+      ["Završeni poslovi", "", summary.completedOrders, "text-success"],
+    ];
+    document.querySelector("#summary-cards").innerHTML = cards.map(([label, prefix, value, color]) =>
+      `<div class="col-xl-3 col-md-4 col-sm-6"><div class="card metric-card shadow-sm"><div class="card-body"><span class="text-muted">${label}</span><h2 class="${color}">${prefix}${new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 2 }).format(value)}</h2></div></div></div>`
+    ).join("");
+
+    document.querySelector("#activities").innerHTML = data.recentActivities.map((activity) =>
+      `<li class="list-group-item d-flex justify-content-between"><span>${activity.description}</span><small class="text-muted">${new Date(activity.createdAt).toLocaleDateString("hr-HR")}</small></li>`
+    ).join("") || '<li class="list-group-item text-muted">Nema aktivnosti.</li>';
+
+    const monthlyCanvas = document.querySelector("#monthly-chart");
+    if (monthlyCanvas && window.Chart) {
+      new Chart(monthlyCanvas, { type: "line", data: { labels: data.monthlyRevenue.map((entry) => entry.month), datasets: [{ label: "Prihodi", data: data.monthlyRevenue.map((entry) => entry.amount), borderColor: "#2563eb", tension: 0.3 }] }, options: { responsive: true } });
+    }
+  } catch (error) {
+    document.querySelector("#summary-cards").innerHTML = `<div class="col-12"><div class="alert alert-danger">${error.message}</div></div>`;
+  }
+}
+
+loadDashboard();

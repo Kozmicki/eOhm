@@ -1,0 +1,37 @@
+(async () => {
+  async function loadFragment(selector, url) {
+    const host = document.querySelector(selector);
+    if (!host) return;
+    const response = await fetch(url);
+    host.innerHTML = await response.text();
+  }
+
+  await loadFragment("[data-sidebar]", "/components/sidebar.html");
+  await loadFragment("[data-navbar]", "/components/navbar.html");
+
+  const title = document.body.dataset.title;
+  if (title) document.querySelector("#page-title")?.replaceChildren(document.createTextNode(title));
+
+  const page = document.body.dataset.page;
+  if (page) document.querySelector(`[data-page="${page}"]`)?.classList.add("active");
+
+  document.querySelector("#mobile-menu")?.addEventListener("click", () => {
+    document.querySelector(".sidebar")?.classList.toggle("open");
+  });
+
+  try {
+    const status = await ErpApi.get("/api/auth/status");
+    if (status.authenticated) {
+      document.querySelector("#current-user").textContent = status.user.name;
+    } else if (!document.body.classList.contains("auth-page")) {
+      window.location.href = "/index.html";
+    }
+  } catch {
+    if (!document.body.classList.contains("auth-page")) window.location.href = "/index.html";
+  }
+
+  document.querySelector("#logout-button")?.addEventListener("click", async () => {
+    await ErpApi.post("/api/auth/logout", {});
+    window.location.href = "/index.html";
+  });
+})();

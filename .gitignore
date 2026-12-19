@@ -1,0 +1,6 @@
+node_modules/
+.env
+storage/*
+public/uploads/*
+npm-debug.log*
+.DS_Store
