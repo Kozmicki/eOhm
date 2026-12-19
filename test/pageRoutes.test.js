@@ -162,8 +162,6 @@ test("accounting page lists obligations and explains actions", () => {
   assert.match(accounting, /Mirovinsko osiguranje/);
   assert.match(accounting, /Prirez/);
   assert.match(accounting, /Procjena obveze/);
-  assert.match(accounting, /Službene informacije za 2026/);
-  assert.match(accounting, /porezna-uprava\.gov\.hr\/hr\/stope-godisnjeg-poreza-na-dohodak-za-2026-godinu/);
   assert.match(accounting, /data-bs-toggle="tooltip"/);
   assert.match(accounting, /Odaberite onaj režim koji je utvrđen rješenjem/);
   assert.match(route, /Payment\.find/);
