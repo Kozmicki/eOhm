@@ -2,6 +2,7 @@ const PDFDocument = require("pdfkit");
 const BusinessSettings = require("../models/BusinessSettings");
 const fs = require("fs");
 const path = require("path");
+const { registerPdfFonts } = require("./pdfFonts");
 
 function formatEuro(value) {
   const number = value?.toString ? Number(value.toString()) : Number(value || 0);
@@ -20,18 +21,18 @@ async function addDocumentHeader(doc, title, number, businessSnapshot, documentW
     doc.image(logo, 50, 42, { fit: [54, 54] });
   }
   const left = logo && fs.existsSync(logo) ? 115 : 50;
-  doc.font("Helvetica-Bold").fontSize(20).text(settings?.name || "Elektro obrt", left, 45);
-  doc.font("Helvetica").fontSize(9).fillColor("#4b5563")
+  doc.font("ErpSans-Bold").fontSize(20).text(settings?.name || "Elektro obrt", left, 45);
+  doc.font("ErpSans").fontSize(9).fillColor("#4b5563")
     .text(settings?.ownerName || "", left, 70)
     .text([settings?.address, settings?.postalCode, settings?.city].filter(Boolean).join(", "), left, 84)
     .text([settings?.phone, settings?.email].filter(Boolean).join(" | "), left, 98);
-  doc.fillColor("#111827").font("Helvetica-Bold").fontSize(16).text(title, 380, 45, { width: 160, align: "right" });
-  doc.font("Helvetica").fontSize(10).text(number, 380, 68, { width: 160, align: "right" });
+  doc.fillColor("#111827").font("ErpSans-Bold").fontSize(16).text(title, 380, 45, { width: 160, align: "right" });
+  doc.font("ErpSans").fontSize(10).text(number, 380, 68, { width: 160, align: "right" });
   doc.moveTo(50, 125).lineTo(545, 125).strokeColor("#d1d5db").stroke();
   doc.fillColor("#111827");
   if (documentWarning) {
     doc.roundedRect(50, 134, 495, 22, 4).fill("#fee2e2");
-    doc.font("Helvetica-Bold").fontSize(10).fillColor("#991b1b")
+    doc.font("ErpSans-Bold").fontSize(10).fillColor("#991b1b")
       .text(documentWarning, 58, 140, { width: 479, align: "center" });
     doc.fillColor("#111827");
   }
@@ -44,12 +45,12 @@ function addTable(doc, items, y) {
     { label: "Jed. cijena", x: 325, width: 90 },
     { label: "Iznos", x: 415, width: 130 },
   ];
-  doc.font("Helvetica-Bold").fontSize(9);
+  doc.font("ErpSans-Bold").fontSize(9);
   columns.forEach((column) => doc.text(column.label, column.x, y, { width: column.width }));
   doc.moveTo(50, y + 14).lineTo(545, y + 14).strokeColor("#d1d5db").stroke();
 
   let rowY = y + 22;
-  doc.font("Helvetica").fontSize(9);
+  doc.font("ErpSans").fontSize(9);
   for (const item of items) {
     const quantity = item.quantity?.toString ? item.quantity.toString() : item.quantity;
     const price = item.unitPrice?.toString ? item.unitPrice.toString() : item.unitPrice;
@@ -65,28 +66,29 @@ function addTable(doc, items, y) {
 
 async function createBusinessDocument(title, number, client, items, totals, extra = {}) {
   const doc = new PDFDocument({ margin: 50, size: "A4" });
+  registerPdfFonts(doc);
   await addDocumentHeader(doc, title, number, extra.businessSnapshot, extra.documentWarning);
   const clientTop = extra.documentWarning ? 166 : 145;
-  doc.font("Helvetica-Bold").fontSize(11).text("Klijent", 50, clientTop);
-  doc.font("Helvetica").fontSize(10)
+  doc.font("ErpSans-Bold").fontSize(11).text("Klijent", 50, clientTop);
+  doc.font("ErpSans").fontSize(10)
     .text(client?.name || extra.clientName || "-", 50, clientTop + 15)
     .text([client?.address, client?.postalCode, client?.city].filter(Boolean).join(", "), 50, clientTop + 29)
     .text([client?.oib, client?.email, client?.phone].filter(Boolean).join(" | "), 50, clientTop + 43);
   const tableY = addTable(doc, items || [], extra.documentWarning ? 240 : 220);
   doc.moveTo(350, tableY + 10).lineTo(545, tableY + 10).strokeColor("#d1d5db").stroke();
-  doc.font("Helvetica").fontSize(9)
+  doc.font("ErpSans").fontSize(9)
     .text("Osnovica", 350, tableY + 22, { width: 80 })
     .text(formatEuro(totals?.subtotal), 430, tableY + 22, { width: 115, align: "right" })
     .text(`PDV (${totals?.taxRate?.toString ? totals.taxRate.toString() : totals?.taxRate || 0}%)`, 350, tableY + 36, { width: 80 })
     .text(formatEuro(totals?.taxAmount), 430, tableY + 36, { width: 115, align: "right" });
-  doc.font("Helvetica").fontSize(10).text("Ukupno", 350, tableY + 50, { width: 80 });
-  doc.font("Helvetica-Bold").text(formatEuro(totals?.total), 430, tableY + 50, { width: 115, align: "right" });
+  doc.font("ErpSans").fontSize(10).text("Ukupno", 350, tableY + 50, { width: 80 });
+  doc.font("ErpSans-Bold").text(formatEuro(totals?.total), 430, tableY + 50, { width: 115, align: "right" });
   const settings = extra.businessSnapshot || await BusinessSettings.findOne();
   if (settings?.iban) {
-    doc.font("Helvetica").fontSize(9).fillColor("#4b5563")
+    doc.font("ErpSans").fontSize(9).fillColor("#4b5563")
       .text(`IBAN: ${settings.iban}${settings.bank ? ` | ${settings.bank}` : ""}`, 50, tableY + 76);
   }
-  doc.font("Helvetica").fontSize(9).fillColor("#4b5563")
+  doc.font("ErpSans").fontSize(9).fillColor("#4b5563")
     .text(extra.footer || "Dokument je izračunat putem aplikacije i podliježe provjeri izdavatelja.", 50, 740, { width: 495, align: "center" });
   doc.end();
   return doc;

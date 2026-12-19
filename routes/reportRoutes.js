@@ -8,6 +8,7 @@ const WorkOrder = require("../models/WorkOrder");
 const Material = require("../models/Material");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { toNumber } = require("../services/calculationService");
+const { registerPdfFonts } = require("../services/pdfFonts");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -158,24 +159,25 @@ router.get("/pdf", async (req, res, next) => {
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", 'inline; filename="izvjestaj-poslovanja.pdf"');
     const pdf = new PDFDocument({ margin: 48, size: "A4" });
+    registerPdfFonts(pdf);
     pdf.pipe(res);
-    pdf.font("Helvetica-Bold").fontSize(20).text("Interni izvještaj poslovanja", { align: "center" });
-    pdf.font("Helvetica").fontSize(9).fillColor("#991b1b").text("Evidencijski podaci; nisu porezno potvrđeni.", { align: "center" }).fillColor("#111827");
+    pdf.font("ErpSans-Bold").fontSize(20).text("Interni izvještaj poslovanja", { align: "center" });
+    pdf.font("ErpSans").fontSize(9).fillColor("#991b1b").text("Evidencijski podaci; nisu porezno potvrđeni.", { align: "center" }).fillColor("#111827");
     pdf.moveDown();
-    pdf.font("Helvetica").fontSize(11)
+    pdf.font("ErpSans").fontSize(11)
       .text(`Prihodi: ${report.revenue.toFixed(2)} EUR`)
       .text(`Troškovi: ${report.costs.toFixed(2)} EUR`)
       .text(`Razlika: ${report.profit.toFixed(2)} EUR`)
       .text(`Interno evidentirani neplaćeni nacrti: ${report.collections.outstanding.toFixed(2)} EUR`)
       .text(`Radni sati: ${report.laborHours.toFixed(2)}`)
       .text(`Utrošeni materijal: ${report.spentMaterial.toFixed(2)} EUR`);
-    pdf.moveDown().font("Helvetica-Bold").text("Profitabilnost projekata");
-    pdf.font("Helvetica").fontSize(9);
+    pdf.moveDown().font("ErpSans-Bold").text("Profitabilnost projekata");
+    pdf.font("ErpSans").fontSize(9);
     for (const project of report.projectPerformance) {
       pdf.text(`${project.name} · ${project.client} · Prihodi ${project.revenue.toFixed(2)} EUR · Troškovi ${project.costs.toFixed(2)} EUR · Rezultat ${project.profit.toFixed(2)} EUR`);
     }
-    pdf.moveDown().font("Helvetica-Bold").text("Najčešće usluge u internim nacrtima");
-    pdf.font("Helvetica").fontSize(9);
+    pdf.moveDown().font("ErpSans-Bold").text("Najčešće usluge u internim nacrtima");
+    pdf.font("ErpSans").fontSize(9);
     for (const service of report.serviceUsage.slice(0, 30)) {
       pdf.text(`${service.name} · ${service.count} stavki · ${service.quantity.toFixed(2)} jedinica · ${service.revenue.toFixed(2)} EUR`);
     }
