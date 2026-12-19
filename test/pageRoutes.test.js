@@ -44,9 +44,13 @@ test("invoice creation loads items from selected offer", () => {
 test("invoice PDFs and pages omit fiscalization warnings", () => {
   const pdfRoute = fs.readFileSync(require.resolve("../routes/pdfRoutes.js"), "utf8");
   const invoices = fs.readFileSync(require.resolve("../public/pages/invoices.html"), "utf8");
+  const projects = fs.readFileSync(require.resolve("../public/pages/projects.html"), "utf8");
+  const main = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
 
   assert.doesNotMatch(pdfRoute, /NEFISKALIZIRANI|nije fiskaliziran/i);
   assert.doesNotMatch(invoices, /NEFISKALIZIRANI|nije fiskaliziran/i);
+  assert.doesNotMatch(projects, /fiskaliziran|porezno potvrđene prihode/i);
+  assert.doesNotMatch(main, /Dokumenti nisu fiskalizirani/i);
 });
 
 

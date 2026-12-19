@@ -22,7 +22,7 @@
     "work-orders": "Planirate poslove i pratite radnike, rokove, sate i utrošeni materijal. Nalog možete preuzeti kao PDF.",
     services: "Uređujete cjenik usluga i cijene koje možete koristiti pri izradi ponuda.",
     projects: "Pratite projekte, klijente, rokove i internu procjenu prihoda, troškova i rezultata.",
-    invoices: "Pripremate interne nacrte računa, pratite njihove statuse i evidentirate uplate. Dokumenti nisu fiskalizirani.",
+    invoices: "Pripremate račune, pratite njihove statuse i evidentirate uplate.",
     materials: "Unosite materijal i pratite stanje skladišta te ulaze i izlaze zaliha.",
     suppliers: "Spremate podatke o dobavljačima i pregledavate povezanu nabavu.",
     expenses: "Evidentirate poslovne troškove i pripadajuće priloge radi praćenja rashoda.",
