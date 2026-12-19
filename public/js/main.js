@@ -31,6 +31,7 @@
     reports: "Pregledavate interne poslovne pokazatelje za odabrano razdoblje te ih izvozite u CSV ili PDF.",
     calculator: "Procjenjujete troškove, prihod, zaradu i maržu planiranog posla.",
     settings: "Uređujete podatke obrta i korisničke račune.",
+    help: "Administratorski vodič kroz svaku stranicu, gumb i polje aplikacije.",
   };
   const description = descriptions[document.body.dataset.page];
 

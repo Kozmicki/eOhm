@@ -53,6 +53,17 @@ test("invoice PDFs and pages omit fiscalization warnings", () => {
   assert.doesNotMatch(main, /Dokumenti nisu fiskalizirani/i);
 });
 
+test("administrator help page covers application controls", () => {
+  const help = fs.readFileSync(require.resolve("../public/pages/help.html"), "utf8");
+
+  assert.match(help, /id="help-search"/);
+  assert.match(help, /Nadzorna ploča/);
+  assert.match(help, /Ponude/);
+  assert.match(help, /Računi/);
+  assert.match(help, /Postavke i korisnici/);
+  assert.match(help, /Zajednički gumbi i pravila cijelog sustava/);
+});
+
 
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();
@@ -78,6 +89,7 @@ test("clean page URLs serve their HTML and old links redirect with their query",
     "/izvjestaji": "reports",
     "/kalkulator-isplativosti": "calculator",
     "/postavke": "settings",
+    "/pomoc": "help",
   };
   for (const [url, page] of Object.entries(pages)) {
     const response = await fetch(`${base}${url}`);

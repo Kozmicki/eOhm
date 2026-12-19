@@ -19,6 +19,7 @@ const pages = {
   "/izvjestaji": "reports.html",
   "/kalkulator-isplativosti": "calculator.html",
   "/postavke": "settings.html",
+  "/pomoc": "help.html",
 };
 
 function redirectTo(url) {

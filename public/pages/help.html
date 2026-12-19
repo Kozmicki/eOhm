@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pomoć</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="help" data-title="Pomoć">
+  <main class="dashboard-shell">
+    <div data-sidebar></div>
+    <section class="dashboard-content">
+      <div data-navbar></div>
+      <div class="container-fluid py-4">
+        <div class="alert alert-info">Ova stranica je administratorski vodič. Svako objašnjenje opisuje stvarna polja, gumbe i radne tokove dostupne u aplikaciji.</div>
+        <div class="card shadow-sm mb-3">
+          <div class="card-body">
+            <label class="form-label" for="help-search">Pretraži pomoć</label>
+            <input class="form-control" id="help-search" type="search" placeholder="Upišite naziv stranice, gumba ili polja">
+          </div>
+        </div>
+        <div id="help-content" class="accordion">
+
+          <section class="accordion-item help-section" data-help="prijava odjava administrator voditelj radnik korisnik lozinka">
+            <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#help-auth">Prijava, odjava i korisničke uloge</button></h2>
+            <div id="help-auth" class="accordion-collapse collapse show"><div class="accordion-body">
+              <ul>
+                <li><strong>Prijava:</strong> na početnoj stranici unesite e-mail i lozinku, zatim odaberite Prijava.</li>
+                <li><strong>Odjava:</strong> gumb u zaglavlju završava trenutnu sesiju i vraća vas na početnu stranicu.</li>
+                <li><strong>Administrator:</strong> ima sve ovlasti, uključuje pristup Postavkama i trajno brisanje.</li>
+                <li><strong>Voditelj:</strong> može upravljati poslovnim podacima, ali nema administraciju korisnika i nekim administratorskim radnjama.</li>
+                <li><strong>Radnik:</strong> može raditi s dopuštenim operativnim stranicama, osobito Radnim nalozima.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="nadzorna ploča dashboard prihodi troškovi aktivnosti rokovi kartica">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-dashboard">Nadzorna ploča</button></h2>
+            <div id="help-dashboard" class="accordion-collapse collapse"><div class="accordion-body">
+              <p>Nadzorna ploča prikazuje sažetak poslovanja: prihode, troškove, rezultate i rokove.</p>
+              <ul>
+                <li><strong>Pregled poslovanja:</strong> naslovni pregled bez unosnih polja.</li>
+                <li><strong>Interno evidentirani prihodi po mjesecima:</strong> graf prikazuje evidentirane uplate po mjesecima.</li>
+                <li><strong>Posljednje aktivnosti:</strong> popis nedavnih zapisnika i aktivnosti u sustavu.</li>
+                <li><strong>Interno evidentirani troškovi po kategorijama:</strong> tortni graf troškova po kategorijama.</li>
+                <li><strong>Nadolazeći rokovi:</strong> popis rokova ponuda, računa i projekata koji se približavaju.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="klijenti novi klijent povijest ime tvrtka oib adresa grad poštanski telefon email napomene">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-clients">Klijenti</button></h2>
+            <div id="help-clients" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Pretražite klijente:</strong> filtrira tablicu po unosu.</li>
+                <li><strong>Novi klijent:</strong> otvara obrazac za stvaranje klijenta.</li>
+                <li><strong>Ime i prezime ili naziv tvrtke:</strong> obvezan naziv klijenta.</li>
+                <li><strong>Vrsta klijenta:</strong> fizička osoba ili tvrtka.</li>
+                <li><strong>OIB:</strong> porezni identifikacijski broj.</li>
+                <li><strong>Adresa, Grad i Poštanski broj:</strong> lokacija i kontakt podaci klijenta.</li>
+                <li><strong>Telefon i E-mail:</strong> kontakt kanali.</li>
+                <li><strong>Napomene:</strong> slobodni interni podaci.</li>
+                <li><strong>Povijest:</strong> prikazuje ponude, radne naloge, račune i projekte tog klijenta.</li>
+              </ul>
+              <p><strong>Uređivanje:</strong> ikona olovke. <strong>Arhiviraj:</strong> ikona arhive. <strong>Trajno obriši:</strong> ikona koša dostupna samo administratoru.</p>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="ponude nova ponuda stavke kategorija usluga cijena količina popust pdf kopiraj pošalji prihvati odbij status radni nalog">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-offers">Ponude</button></h2>
+            <div id="help-offers" class="accordion-collapse collapse"><div class="accordion-body">
+              <h3 class="h6">Gumbi i polja</h3>
+              <ul>
+                <li><strong>Pretražite ponude:</strong> filtrira ponude po broju i opisu.</li>
+                <li><strong>Nova ponuda:</strong> otvara obrazac nove ponude.</li>
+                <li><strong>Klijent:</strong> obvezan postojeći klijent.</li>
+                <li><strong>Projekt:</strong> neobvezan povezani projekt.</li>
+                <li><strong>Datum izdavanja i Vrijedi do:</strong> datum sklapanja ponude i rok valjanosti.</li>
+                <li><strong>Opis radova, Rok izvođenja, Uvjeti plaćanja i Napomene:</strong> tekstualni dodatni uvjeti i podaci.</li>
+              </ul>
+              <h3 class="h6">Stavke ponude</h3>
+              <ul>
+                <li><strong>Dodaj stavku:</strong> dodaje novu rednu stavku.</li>
+                <li><strong>Kategorija:</strong> filtrira usluge iz cjenika prema kategoriji.</li>
+                <li><strong>Usluga iz cjenika:</strong> odabir usluge automatski popunjava naziv, opis, jedinicu i cijenu rada.</li>
+                <li><strong>Ručna stavka:</strong> omogućuje ručni unos stavke bez cjenika.</li>
+                <li><strong>Naziv stavke:</strong> tekst prikazan u stavci ponude.</li>
+                <li><strong>Opis:</strong> detaljno objašnjenje stavke.</li>
+                <li><strong>Jedinica:</strong> komad, metar, kvadratni metar, sat, komplet ili paušal.</li>
+                <li><strong>Količina:</strong> mora biti cijeli pozitivan broj.</li>
+                <li><strong>Cijena:</strong> novčani iznos s najviše dvije decimale.</li>
+                <li><strong>Popust %:</strong> postotak popusta na stavku.</li>
+                <li><strong>Ikona X:</strong> uklanja stavku iz obrasca.</li>
+                <li><strong>Spremi:</strong> izračunava iznose i sprema ponudu.</li>
+              </ul>
+              <h3 class="h6">Akcije ponude</h3>
+              <ul>
+                <li><strong>PDF:</strong> otvara ili preuzima PDF ponude.</li>
+                <li><strong>Kopiraj:</strong> stvara novu ponudu u statusu nacrt.</li>
+                <li><strong>Status:</strong> otvara odabir dopuštenog novog statusa.</li>
+                <li><strong>Pošalji:</strong> mijenja status iz nacrt u poslana.</li>
+                <li><strong>Prihvati:</strong> mijenja status iz poslana u prihvaćena.</li>
+                <li><strong>Odbij:</strong> mijenja status iz poslana u odbijena.</li>
+                <li><strong>Radni nalog:</strong> iz prihvaćene ponude stvara povezan radni nalog.</li>
+                <li><strong>Uredi:</strong> dopušteno samo u dopuštenom statusu.</li>
+                <li><strong>Arhiviraj:</strong> skriva ponudu iz aktivnog popisa.</li>
+                <li><strong>Trajno obriši:</strong> uklanja ponudu trajno i administrator ga može koristiti bez obzira na status.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="cjenik usluge nova usluga izvoz uvoz json kategorija opis jedinica cijena rada materijal napomena aktivna">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-services">Cjenik usluga</button></h2>
+            <div id="help-services" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Pretražite usluge:</strong> filtrira popis usluga.</li>
+                <li><strong>Nova usluga:</strong> otvara obrazac.</li>
+                <li><strong>Izvezi CSV:</strong> preuzima cjenik u CSV obliku.</li>
+                <li><strong>Uvezi JSON:</strong> učitava niz usluga iz JSON datoteke. Svaka stavka mora imati naziv, kategoriju, jedinicu i cijenu rada.</li>
+                <li><strong>Naziv usluge:</strong> obvezan naziv prikazan u cjeniku i stavkama.</li>
+                <li><strong>Kategorija:</strong> obvezna kategorija s opisom u izborniku.</li>
+                <li><strong>Opis:</strong> detaljan opis vrste usluge.</li>
+                <li><strong>Jedinica obračuna:</strong> komad, metar, kvadratni metar, sat, komplet ili paušal.</li>
+                <li><strong>Cijena rada:</strong> cijena rada s najviše dvije decimale.</li>
+                <li><strong>Cijena materijala:</strong> neobvezna cijena materijala s najviše dvije decimale.</li>
+                <li><strong>Napomena:</strong> dodatne informacije ili uvjeti usluge.</li>
+                <li><strong>Uredi, Arhiviraj i Trajno obriši:</strong> standardne akcije ovoga popisa.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="radni nalozi status materijal radni sati projekt lokacija klijent zaposlenici pdf">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-workorders">Radni nalozi</button></h2>
+            <div id="help-workorders" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Pretražite radne naloge:</strong> filtrira popis po tekstu.</li>
+                <li><strong>Novi nalog:</strong> otvara obrazac radnog naloga.</li>
+                <li><strong>Klijent:</strong> obvezan klijent.</li>
+                <li><strong>Projekt:</strong> neobvezni povezani projekt.</li>
+                <li><strong>Dodijeljeni radnici:</strong> odabir više korisnika koji rade na nalogu.</li>
+                <li><strong>Lokacija:</strong> mjesto izvođenja.</li>
+                <li><strong>Opis radova:</strong> opširan opis poslova.</li>
+                <li><strong>Planirani početak i završetak:</strong> planirani datum i vrijeme.</li>
+                <li><strong>Stvarni početak i završetak:</strong> datum i vrijeme stvarnog izvršenja.</li>
+                <li><strong>Utrošeni sati:</strong> broj sati rada.</li>
+                <li><strong>Dodatni radovi i Napomene:</strong> dodatni poslovi i interne napomene.</li>
+                <li><strong>Status:</strong> novi, planiran, u tijeku, na čekanju, završen ili predan klijentu.</li>
+                <li><strong>Materijal:</strong> odabire materijal i cjelobrojnu količinu koja se oduzima sa skladišta.</li>
+                <li><strong>PDF:</strong> stvara dokument radnog naloga.</li>
+                <li><strong>Arhiviraj i Trajno obriši:</strong> administrator može trajno obrisati bez statusnih ograničenja.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="projekti naziv klijent lokacija opis datum budžet status planiran aktivan čekanju završen storniran">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-projects">Projekti</button></h2>
+            <div id="help-projects" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Pretražite projekte:</strong> filtrira popis.</li>
+                <li><strong>Novi projekt:</strong> otvara projektni obrazac.</li>
+                <li><strong>Naziv projekta:</strong> obvezan naziv.</li>
+                <li><strong>Klijent:</strong> obvezan aktivni klijent.</li>
+                <li><strong>Lokacija i Opis:</strong> mjesto i sadržaj projekta.</li>
+                <li><strong>Početak i Završetak:</strong> vremenski raspon projekta.</li>
+                <li><strong>Planirani budžet:</strong> procijenjeni iznos projekta.</li>
+                <li><strong>Status:</strong> planiran, aktivan, na čekanju, završen ili storniran.</li>
+                <li><strong>Tablica:</strong> prikazuje budžet, evidentirane prihode, troškove i internu razliku/profit.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="računi nova ponuda stavke uplata status pdf spremi za izdavanje storniraj odgovori">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-invoices">Računi</button></h2>
+            <div id="help-invoices" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Pretražite račune:</strong> filtrira popis po broju i statusu.</li>
+                <li><strong>Novi račun:</strong> otvara obrazac.</li>
+                <li><strong>Ponuda:</strong> odabirom ponude automatski se preuzmu njezine stavke, klijent i projekt.</li>
+                <li><strong>Radni nalog i Projekt:</strong> neobvezne poveznice ako račun nije iz ponude.</li>
+                <li><strong>Datum izdavanja i Rok dospijeća:</strong> određuju datum računa i dospijeće.</li>
+                <li><strong>Način plaćanja:</strong> transakcijski račun, gotovina, kartica, virmanski ili ostalo.</li>
+                <li><strong>Napomene:</strong> dodatni tekst računa.</li>
+                <li><strong>Stavke:</strong> ručno se unose bez odabrane ponude; uz ponudu zaključane su i iste kao u ponudi.</li>
+                <li><strong>PDF:</strong> stvara dokument računa.</li>
+                <li><strong>Spremi za izdavanje:</strong> mijenja status računa.</li>
+                <li><strong>Vrati u nacrt:</strong> vraća spremljeni status u nacrt.</li>
+                <li><strong>Interna uplata:</strong> evidentira iznos, datum i način plaćanja.</li>
+                <li><strong>Odgovori:</strong> prikazuje pohranjene odgovore vanjskih servisa, ako postoje.</li>
+                <li><strong>Storniraj:</strong> mijenja status u storniran dok nema uplate i odgovora.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="materijal skladište količina zaliha ulaz izlaz ispravak minimalna nabavna prodajna">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-materials">Materijal i skladište</button></h2>
+            <div id="help-materials" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Pretražite materijal:</strong> filtrira popis po nazivu, šifri i proizvođaču.</li>
+                <li><strong>Novi materijal:</strong> otvara obrazac.</li>
+                <li><strong>Naziv, Šifra i Proizvođač:</strong> identifikacija artikla.</li>
+                <li><strong>Dobavljač:</strong> neobvezni povezani dobavljač.</li>
+                <li><strong>Nabavna i Prodajna cijena:</strong> novčani iznosi s dvije decimale.</li>
+                <li><strong>Jedinica mjere:</strong> komad, metar, kg, pakiranje ili rola.</li>
+                <li><strong>Minimalna zaliha:</strong> cjelobrojna vrijednost za upozorenje i praćenje.</li>
+                <li><strong>Zaliha:</strong> otvara obrazac kretanja zalihe.</li>
+                <li><strong>Vrsta kretanja:</strong> Ulaz, Izlaz ili Ispravak zalihe.</li>
+                <li><strong>Količina:</strong> mora biti cijeli pozitivni broj.</li>
+                <li><strong>Nova ukupna zaliha:</strong> koristi se samo kod ispravka zalihe.</li>
+                <li><strong>Jedinična nabavna cijena, Razlog i dokument:</strong> dodatni podaci kretanja.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="dobavljači nabave povijest naziv oib adresa kontakt telefon email napomene">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-suppliers">Dobavljači</button></h2>
+            <div id="help-suppliers" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Pretraži dobavljače:</strong> filtrira popis.</li>
+                <li><strong>Novi dobavljač:</strong> otvara obrazac dobavljača.</li>
+                <li><strong>Naziv tvrtke:</strong> obvezan naziv.</li>
+                <li><strong>OIB, Adresa, Kontakt osoba, Telefon i E-mail:</strong> identifikacijski i kontaktni podaci.</li>
+                <li><strong>Napomene:</strong> dodatne informacije o dobavljaču.</li>
+                <li><strong>Nabave:</strong> prikazuje materijale i troškove povezane s dobavljačem.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="troškovi kategori išnos datum dobavljač projekt privatna isplata pdf prilog napomene">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-expenses">Troškovi</button></h2>
+            <div id="help-expenses" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Pretražite troškove:</strong> filtrira popis.</li>
+                <li><strong>Novi trošak:</strong> otvara obrazac.</li>
+                <li><strong>Kategorija:</strong> nabava, gorivo, vozilo, alat, servis, knjigovodstvo, osiguranje, doprinosi, porezi ili ostalo.</li>
+                <li><strong>Opis:</strong> obvezan opis troška.</li>
+                <li><strong>Iznos:</strong> novčani iznos s dvije decimale.</li>
+                <li><strong>Datum:</strong> datum nastanka troška.</li>
+                <li><strong>Dobavljač i Projekt:</strong> neobvezne veze.</li>
+                <li><strong>Privatna isplata vlasniku:</strong> znači da se ne uključuje kao poslovni trošak u izvještaje.</li>
+                <li><strong>Napomene:</strong> dodatne informacije.</li>
+                <li><strong>PDF prilog računa:</strong> prijenos PDF dokumenta.</li>
+                <li><strong>PDF akcija:</strong> otvara priloženi račun ako postoji.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="alat oprema naziv proizvođač model serijski datum kupnje cijena jamstvo stanje lokacija servis">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-equipment">Alat i oprema</button></h2>
+            <div id="help-equipment" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Pretraži opremu:</strong> filtrira popis.</li>
+                <li><strong>Nova oprema:</strong> otvara obrazac.</li>
+                <li><strong>Naziv, Proizvođač, Model i Serijski broj:</strong> identifikacija opreme.</li>
+                <li><strong>Datum kupnje i Nabavna cijena:</strong> podaci o nabavi.</li>
+                <li><strong>Jamstvo do:</strong> datum isteka jamstva.</li>
+                <li><strong>Stanje:</strong> novo, ispravno, za servis ili izvan uporabe.</li>
+                <li><strong>Lokacija:</strong> gdje se oprema nalazi.</li>
+                <li><strong>Napomene servisa:</strong> povijest i detalji održavanja.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="dokumenti dokumentacija dodaj prenesi vrsta pdf jpg jpeg png preuzmi arhiviraj">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-documents">Dokumentacija</button></h2>
+            <div id="help-documents" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Dodaj dokument:</strong> otvara prozor za prijenos.</li>
+                <li><strong>Naziv:</strong> opisni naziv dokumenta.</li>
+                <li><strong>Vrsta:</strong> ponuda, radni nalog, zapisnik pregleda, zapisnik izvedenih radova, primopredaja, mjerenja, materijali ili ostalo.</li>
+                <li><strong>Datoteka:</strong> prihvaća PDF, JPG i PNG.</li>
+                <li><strong>Prenesi:</strong> sprema datoteku u aplikaciju.</li>
+                <li><strong>Preuzmi:</strong> ikona strelice dolje.</li>
+                <li><strong>Arhiviraj:</strong> ikona arhive skriva dokument iz aktivnog popisa.</li>
+                <li><strong>Trajno obriši:</strong> administrator može trajno obrisati dokument i datoteku s diska.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="izvještaji od do prikaži izvoz csv pdf prihodi klijent profit usluge materijal">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-reports">Izvještaji</button></h2>
+            <div id="help-reports" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Od i Do:</strong> određuju vremensko razdoblje izvještaja.</li>
+                <li><strong>Prikaži:</strong> učitava kartice i tablice za odabrano razdoblje.</li>
+                <li><strong>Izvoz računa CSV:</strong> preuzima podatke računa u CSV.</li>
+                <li><strong>Izvoz troškova CSV:</strong> preuzima podatke troškova u CSV.</li>
+                <li><strong>Izvoz PDF:</strong> stvara PDF izvještaj.</li>
+                <li><strong>Prihodi po klijentima:</strong> prikazuje evidentirane iznose po klijentima.</li>
+                <li><strong>Profitabilnost projekata:</strong> uspoređuje poslovne podatke projekata.</li>
+                <li><strong>Najčešće usluge:</strong> prikazuje korištenje usluga u nacrtima.</li>
+                <li><strong>Utrošeni materijal:</strong> prikazuje količine, jedinice i vrijednosti izlaza materijala.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="kalkulator isplativosti radni sati udaljenost gorivo materijal pomoćnici ostalo cijena stvarni troškovi izračunaj zarada marža">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-calculator">Kalkulator isplativosti</button></h2>
+            <div id="help-calculator" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Radni sati:</strong> procijenjeni broj radnih sati.</li>
+                <li><strong>Udaljenost:</strong> kilometraža u km.</li>
+                <li><strong>Gorivo:</strong> procijenjeni trošak goriva.</li>
+                <li><strong>Materijal:</strong> procijenjeni trošak materijala.</li>
+                <li><strong>Pomoćnici:</strong> trošak radnika ili pomoćnih usluga.</li>
+                <li><strong>Ostali troškovi:</strong> ostali troškovi koji nisu obuhvaćeni.</li>
+                <li><strong>Planirana cijena klijentu:</strong> planirani iznos naplate.</li>
+                <li><strong>Stvarni troškovi do sada:</strong> trenutno evidentirani troškovi.</li>
+                <li><strong>Izračunaj:</strong> prikazuje udaljenost, planirani trošak, očekivani prihod, procijenjenu zaradu, zaradu po satu, maržu i razliku troška.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="postavke podaci obrta korisnici naziv vlasnik oib e-mail adresa mjesto poštanski telefon iban banka pdv uvjeti logo uredi deaktiviraj aktiviraj lozinka">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-settings">Postavke i korisnici</button></h2>
+            <div id="help-settings" class="accordion-collapse collapse"><div class="accordion-body">
+              <h3 class="h6">Podaci obrta</h3>
+              <ul>
+                <li><strong>Naziv obrta i Vlasnik:</strong> ime tvrtke i vlasnika.</li>
+                <li><strong>OIB, E-mail, Adresa, Mjesto i Poštanski broj:</strong> identifikacijski i poslovni podaci.</li>
+                <li><strong>Telefon, IBAN i Banka:</strong> kontakt i podatci za plaćanje.</li>
+                <li><strong>Porezni status:</strong> nije u sustavu PDV-a ili u sustavu PDV-a.</li>
+                <li><strong>PDV:</strong> postotak PDV-a od 0 do 100.</li>
+                <li><strong>Uvjeti plaćanja:</strong> tekst uvjeta koji se koristi u poslovnim dokumentima.</li>
+                <li><strong>Standardni tekst ponude i računa:</strong> unaprijed pripremljeni tekst.</li>
+                <li><strong>Spremi postavke:</strong> sprema podatke obrta.</li>
+                <li><strong>Logo obrta:</strong> odabire PNG ili JPEG i gumb Prenesi šalje logo.</li>
+              </ul>
+              <h3 class="h6">Korisnički računi</h3>
+              <ul>
+                <li><strong>Ime i prezime, E-mail, Lozinka i Uloga:</strong> polja za dodavanje novog korisnika.</li>
+                <li><strong>Dodaj korisnika:</strong> plus gumb stvara korisnika. Lozinka mora imati najmanje 8 znakova.</li>
+                <li><strong>Uredi:</strong> otvara modal za ime, e-mail, ulogu, stanje i novu lozinku.</li>
+                <li><strong>Nova lozinka:</strong> ostavite prazno ako lozinku ne mijenjate.</li>
+                <li><strong>Stanje:</strong> Aktivan ili Deaktiviran.</li>
+                <li><strong>Aktiviraj i Deaktiviraj:</strong> mijenja stanje računa.</li>
+                <li><strong>Vlastiti administratorski račun:</strong> ne možete mu ukloniti administratorsku ulogu niti ga deaktivirati.</li>
+              </ul>
+            </div></div>
+          </section>
+
+          <section class="accordion-item help-section" data-help="globalno novi novi zapis uredi olovka arhiviraj trajno obriši odustani spremi zatvori pretraga prazne obvezna polja ovlasti">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#help-global">Zajednički gumbi i pravila cijelog sustava</button></h2>
+            <div id="help-global" class="accordion-collapse collapse"><div class="accordion-body">
+              <ul>
+                <li><strong>Nova stavka/Novi zapis:</strong> otvara obrazac za novu stavku i prazne ili zadane vrijednosti.</li>
+                <li><strong>Spremi:</strong> provjerava obvezna polja i sprema zapis.</li>
+                <li><strong>Odustani:</strong> zatvara obrazac bez spremanja izmjena.</li>
+                <li><strong>Zatvori / X:</strong> zatvara modalni prozor.</li>
+                <li><strong>Uredi / Olovka:</strong> otvara postojeći zapis i puni polja njegovim vrijednostima.</li>
+                <li><strong>Arhiviraj:</strong> označava zapis kao skriven/neaktivan, ali ga ne uklanja trajno.</li>
+                <li><strong>Trajno obriši / Koš:</strong> trajno uklanja zapis, samo za administratora i zahtijeva potvrdu.</li>
+                <li><strong>Pretraži:</strong> filtrira tablični popis prema unosu.</li>
+                <li><strong>Obvezna polja:</strong> ne mogu ostati prazna; aplikacija ih označava ili vraća poruku.</li>
+                <li><strong>Cijene:</strong> maksimalno dvije decimale.</li>
+                <li><strong>Količine:</strong> cjelobrojne i veće od nule u stavkama, skladištu i radnim nalogima.</li>
+                <li><strong>Status:</strong> određuje dopuštena uređivanja i naredne akcije.</li>
+              </ul>
+            </div></div>
+          </section>
+
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.querySelector("#help-search").addEventListener("input", (event) => {
+      const query = event.target.value.trim().toLocaleLowerCase("hr");
+      document.querySelectorAll(".help-section").forEach((section) => {
+        const searchable = `${section.dataset.help || ""} ${section.textContent}`.toLocaleLowerCase("hr");
+        section.hidden = Boolean(query) && !searchable.includes(query);
+      });
+    });
+    ErpApi.get("/api/auth/status").then((status) => {
+      if (status.user?.role !== "administrator") {
+        window.location.href = status.user?.role === "radnik" ? "/radni-nalozi" : "/nadzorna-ploca";
+      }
+    });
+  </script>
+</body>
+</html>
