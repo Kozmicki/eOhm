@@ -40,7 +40,7 @@ router.get("/", async (req, res, next) => {
     const ids = projects.map((project) => project._id);
     const [expenses, invoices, workOrders] = ids.length ? await Promise.all([
       Expense.find({ project: { $in: ids }, archived: false, isOwnerDraw: { $ne: true } }).select("project amount"),
-      Invoice.find({ project: { $in: ids }, archived: false, status: { $ne: "storniran" } }).select("project paidAmount"),
+      Invoice.find({ project: { $in: ids }, archived: false, status: { $nin: ["odbijen", "storniran"] } }).select("project paidAmount"),
       WorkOrder.find({ project: { $in: ids }, archived: false }).select("project laborHours materials"),
     ]) : [[], [], []];
     const items = projects.map((project) => ({ ...project.toObject(), ...projectSummary(project, expenses, invoices, workOrders) }));
@@ -64,7 +64,7 @@ router.get("/:id", async (req, res, next) => {
     if (!item) return res.status(404).json({ success: false, message: "Projekt nije pronađen." });
     const [expenses, invoices, workOrders] = await Promise.all([
       Expense.find({ project: item._id, archived: false, isOwnerDraw: { $ne: true } }).select("project amount"),
-      Invoice.find({ project: item._id, archived: false, status: { $ne: "storniran" } }).select("project paidAmount"),
+      Invoice.find({ project: item._id, archived: false, status: { $nin: ["odbijen", "storniran"] } }).select("project paidAmount"),
       WorkOrder.find({ project: item._id, archived: false }).select("project laborHours materials"),
     ]);
     res.json({ success: true, item: { ...item.toObject(), ...projectSummary(item, expenses, invoices, workOrders) } });

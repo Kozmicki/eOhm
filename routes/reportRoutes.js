@@ -34,7 +34,7 @@ function dateFilter(req) {
 async function buildReport(req) {
   const range = dateFilter(req);
   const [invoices, payments, expenses, projects, orders, materials] = await Promise.all([
-    Invoice.find({ archived: false, status: { $ne: "storniran" }, ...(range ? { issueDate: range } : {}) }).populate("client", "name"),
+    Invoice.find({ archived: false, status: { $nin: ["odbijen", "storniran"] }, ...(range ? { issueDate: range } : {}) }).populate("client", "name"),
     Payment.find(range ? { date: range } : {}),
     Expense.find({ archived: false, ...(range ? { date: range } : {}) }),
     Project.find({ archived: false }).populate("client", "name"),
@@ -142,8 +142,8 @@ router.get("/csv", async (req, res, next) => {
       filename = "troskovi.csv";
     } else {
       const items = await Invoice.find({ archived: false, ...(range ? { issueDate: range } : {}) }).populate("client", "name").sort({ issueDate: 1 });
-      rows = [["Broj", "Datum", "Klijent", "Status", "Ukupan iznos", "Uplaćeno"]];
-      rows.push(...items.map((invoice) => [invoice.number, invoice.issueDate?.toISOString().slice(0, 10), invoice.client?.name || "", invoice.status, toNumber(invoice.total).toFixed(2), toNumber(invoice.paidAmount).toFixed(2)]));
+      rows = [["Broj", "Datum", "Klijent", "Status dokumenta", "Status plaćanja", "Ukupan iznos", "Uplaćeno"]];
+      rows.push(...items.map((invoice) => [invoice.number, invoice.issueDate?.toISOString().slice(0, 10), invoice.client?.name || "", invoice.status, invoice.paymentStatus, toNumber(invoice.total).toFixed(2), toNumber(invoice.paidAmount).toFixed(2)]));
       filename = "racuni.csv";
     }
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
@@ -159,13 +159,14 @@ router.get("/pdf", async (req, res, next) => {
     res.setHeader("Content-Disposition", 'inline; filename="izvjestaj-poslovanja.pdf"');
     const pdf = new PDFDocument({ margin: 48, size: "A4" });
     pdf.pipe(res);
-    pdf.font("Helvetica-Bold").fontSize(20).text("Izvještaj poslovanja", { align: "center" });
+    pdf.font("Helvetica-Bold").fontSize(20).text("Interni izvještaj poslovanja", { align: "center" });
+    pdf.font("Helvetica").fontSize(9).fillColor("#991b1b").text("Evidencijski podaci; nisu porezno potvrđeni.", { align: "center" }).fillColor("#111827");
     pdf.moveDown();
     pdf.font("Helvetica").fontSize(11)
       .text(`Prihodi: ${report.revenue.toFixed(2)} EUR`)
       .text(`Troškovi: ${report.costs.toFixed(2)} EUR`)
       .text(`Razlika: ${report.profit.toFixed(2)} EUR`)
-      .text(`Nenaplaćena potraživanja: ${report.collections.outstanding.toFixed(2)} EUR`)
+      .text(`Interno evidentirani neplaćeni nacrti: ${report.collections.outstanding.toFixed(2)} EUR`)
       .text(`Radni sati: ${report.laborHours.toFixed(2)}`)
       .text(`Utrošeni materijal: ${report.spentMaterial.toFixed(2)} EUR`);
     pdf.moveDown().font("Helvetica-Bold").text("Profitabilnost projekata");
@@ -173,7 +174,7 @@ router.get("/pdf", async (req, res, next) => {
     for (const project of report.projectPerformance) {
       pdf.text(`${project.name} · ${project.client} · Prihodi ${project.revenue.toFixed(2)} EUR · Troškovi ${project.costs.toFixed(2)} EUR · Rezultat ${project.profit.toFixed(2)} EUR`);
     }
-    pdf.moveDown().font("Helvetica-Bold").text("Najčešće fakturirane usluge");
+    pdf.moveDown().font("Helvetica-Bold").text("Najčešće usluge u internim nacrtima");
     pdf.font("Helvetica").fontSize(9);
     for (const service of report.serviceUsage.slice(0, 30)) {
       pdf.text(`${service.name} · ${service.count} stavki · ${service.quantity.toFixed(2)} jedinica · ${service.revenue.toFixed(2)} EUR`);

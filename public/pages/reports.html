@@ -7,6 +7,7 @@
 <body data-page="reports" data-title="Izvještaji">
   <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
     <div class="container-fluid py-4">
+      <div class="alert alert-warning">Izvještaji su interne evidencije, nisu porezno potvrđeni. Evidentirane uplate ne predstavljaju eIzvještavanje.</div>
       <div class="card shadow-sm mb-3"><div class="card-body"><div class="row g-2 align-items-end">
         <div class="col-md-3"><label class="form-label">Od</label><input class="form-control" id="from" type="date"></div>
         <div class="col-md-3"><label class="form-label">Do</label><input class="form-control" id="to" type="date"></div>
@@ -21,7 +22,7 @@
       <div class="row g-3 mt-1">
         <div class="col-xl-6"><div class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">Prihodi po klijentima</h2><div id="client-revenue" class="table-responsive"></div></div></div></div>
         <div class="col-xl-6"><div class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">Profitabilnost projekata</h2><div id="project-profitability" class="table-responsive"></div></div></div></div>
-        <div class="col-xl-6"><div class="card shadow-sm"><div class="card-body"><h2 class="h5">Najčešće usluge</h2><div id="service-usage" class="table-responsive"></div></div></div></div>
+        <div class="col-xl-6"><div class="card shadow-sm"><div class="card-body"><h2 class="h5">Najčešće usluge u internim nacrtima</h2><div id="service-usage" class="table-responsive"></div></div></div></div>
         <div class="col-xl-6"><div class="card shadow-sm"><div class="card-body"><h2 class="h5">Utrošeni materijal</h2><div id="material-usage" class="table-responsive"></div></div></div></div>
       </div>
     </div>
@@ -42,8 +43,8 @@
           ["Prihodi", format(report.revenue), "text-success"],
           ["Troškovi", format(report.costs), "text-danger"],
           ["Razlika", format(report.profit), "text-primary"],
-          ["Nenaplaćena potraživanja", format(report.collections.outstanding), "text-warning"],
-          ["Neplaćeni računi", report.collections.count, "text-secondary"],
+          ["Interno evidentirani neplaćeni nacrti", format(report.collections.outstanding), "text-warning"],
+          ["Interno neplaćeni nacrti", report.collections.count, "text-secondary"],
           ["Radni sati", report.laborHours.toLocaleString("hr-HR"), "text-secondary"],
           ["Utrošeni materijal", format(report.spentMaterial), "text-secondary"],
         ];

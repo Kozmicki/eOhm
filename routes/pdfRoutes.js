@@ -30,7 +30,8 @@ router.get("/invoices/:id", async (req, res, next) => {
     res.setHeader("Content-Disposition", `inline; filename="${item.number}.pdf"`);
     const doc = await createBusinessDocument("Račun", item.number, item.snapshot?.client || item.client, item.items, item, {
       businessSnapshot: item.snapshot?.business,
-      footer: item.notes || "Račun je evidencijski dokument i podliježe kasnijoj fiskalnoj provjeri.",
+      documentWarning: "NEFISKALIZIRANI NACRT — interni dokument, nije fiskaliziran",
+      footer: "NEFISKALIZIRANI NACRT. Interni evidencijski dokument; nije fiskaliziran, poslan kao eRačun ni zakonski ovjeren.",
     });
     doc.pipe(res);
   } catch (error) { next(error); }

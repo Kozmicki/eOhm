@@ -11,9 +11,10 @@
   <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
     <div class="container-fluid py-4">
       <div class="d-flex gap-2 mb-3"><input id="search" class="form-control" placeholder="Pretražite račune"><button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi račun</button></div>
-      <div class="alert alert-secondary">Evidencijski nacrt nije fiskaliziran ni zakonski ovjeren. Fiskalizacija i eRačun zahtijevaju odgovarajuću integraciju i provjeru.</div>
+      <div class="alert alert-danger" role="alert"><strong>NEFISKALIZIRANI NACRT.</strong> Svi računi u ovoj aplikaciji služe samo za internu evidenciju. Nema fiskalizacijske ni eRačun integracije; aplikacija ne izdaje zakonski važeće račune i ne generira JIR, ZKI ni fiskalizacijski QR kod.</div>
+      <div class="alert alert-warning">Status „Spreman za izdavanje” nije izdavanje računa. Evidentirane uplate i odgovori posrednika ne šalju se automatski Poreznoj upravi.</div>
       <div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0">
-        <thead><tr><th>Broj</th><th>Klijent</th><th>Datum</th><th>Dospijeće</th><th>Ukupno</th><th>Uplaćeno</th><th>Status</th><th>Akcije</th></tr></thead>
+        <thead><tr><th>Broj</th><th>Klijent</th><th>Datum</th><th>Dospijeće</th><th>Ukupno</th><th>Uplaćeno</th><th>Status dokumenta</th><th>Status plaćanja</th><th>Akcije</th></tr></thead>
         <tbody id="table-body"></tbody>
       </table></div></div>
     </div>
@@ -28,9 +29,14 @@
       </div>
     </div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Odustani</button><button class="btn btn-primary" type="submit">Spremi</button></div></form>
   </div></div></div>
+  <div class="modal fade" id="external-responses-modal"><div class="modal-dialog modal-xl"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5">Odgovori vanjskih servisa</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body" id="external-responses-content"></div>
+  </div></div></div>
   <div class="modal fade" id="payment-modal"><div class="modal-dialog"><div class="modal-content">
     <div class="modal-header"><h2 class="modal-title h5">Evidentiraj uplatu</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
     <form id="payment-form"><div class="modal-body">
+      <div class="alert alert-warning">Ova uplata služi samo internoj evidenciji. Ne šalje se Poreznoj upravi niti predstavlja eIzvještavanje.</div>
       <input type="hidden" name="invoice">
       <label class="form-label">Iznos (€)</label><input class="form-control mb-3" name="amount" type="number" min="0.01" step="0.01" required>
       <label class="form-label">Datum uplate</label><input class="form-control mb-3" name="date" type="date" required>
@@ -42,6 +48,7 @@
   <script>
     const invoiceLines = initLineItems("invoice-items");
     const paymentModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#payment-modal"));
+    const externalResponsesModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#external-responses-modal"));
     initCrud({
       resource: "invoices",
       title: "Račun",
@@ -59,24 +66,36 @@
         { name: "number" }, { name: "client", format: (value) => value?.name || "-" },
         { name: "issueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
         { name: "dueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
-        { name: "total", format: (value) => value?.$numberDecimal || value || "0" },
-        { name: "paidAmount", format: (value) => value?.$numberDecimal || value || "0" },
-        { name: "status" },
+        { name: "total", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
+        { name: "paidAmount", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
+        { name: "status", format: (value) => ({
+          nacrt: "Nacrt",
+          spreman_za_izdavanje: "Spreman za izdavanje",
+          poslan_na_fiskalizaciju: "Poslan na fiskalizaciju",
+          fiskaliziran: "Fiskaliziran",
+          odbijen: "Odbijen",
+          storniran: "Storniran",
+        }[value] || value) },
+        { name: "paymentStatus" },
       ],
       transform(body) { body.items = invoiceLines.getItems(); return body; },
       onNew() { invoiceLines.reset(); },
       onEdit(item) { invoiceLines.setItems(item.items); },
       actions: [
         { name: "pdf", label: "PDF" },
-        { name: "issue", label: "Izdaj", when: (item) => item.status === "nacrt" },
-        { name: "payment", label: "Uplata", when: (item) => ["izdan", "djelomično plaćen", "dospio"].includes(item.status) },
+        { name: "ready", label: "Spremi za izdavanje", when: (item) => item.status === "nacrt", managerOnly: true },
+        { name: "draft", label: "Vrati u nacrt", when: (item) => item.status === "spreman_za_izdavanje", managerOnly: true },
+        { name: "cancel", label: "Storniraj", when: (item) => ["nacrt", "spreman_za_izdavanje"].includes(item.status) && Number(item.paidAmount?.$numberDecimal || item.paidAmount || 0) === 0, managerOnly: true },
+        { name: "payment", label: "Interna uplata", when: (item) => !["odbijen", "storniran"].includes(item.status) && item.paymentStatus !== "plaćen" },
+        { name: "responses", label: "Odgovori", when: (item) => item.externalResponses?.length > 0 },
       ],
       async onAction(action, item, { reload, flash }) {
         if (action === "pdf") {
           window.open(`/api/pdf/invoices/${item._id}`, "_blank", "noopener");
-        } else if (action === "issue") {
-          await ErpApi.patch(`/api/invoices/${item._id}/status`, { status: "izdan" });
-          flash("Račun je izdan kao evidencijski dokument.", "success");
+        } else if (action === "ready" || action === "draft" || action === "cancel") {
+          const status = action === "ready" ? "spreman_za_izdavanje" : action === "draft" ? "nacrt" : "storniran";
+          await ErpApi.patch(`/api/invoices/${item._id}/status`, { status });
+          flash(action === "ready" ? "Interni status je spremljen. Račun nije izdan ni fiskaliziran." : "Status nacrta je ažuriran.", "success");
           reload();
         } else if (action === "payment") {
           const form = document.querySelector("#payment-form");
@@ -84,6 +103,22 @@
           form.elements.amount.value = "";
           form.elements.date.value = new Date().toISOString().slice(0, 10);
           paymentModal.show();
+        } else if (action === "responses") {
+          const details = await ErpApi.get(`/api/invoices/${item._id}`);
+          const rows = details.item.externalResponses.map((response) => `
+            <tr>
+              <td>${escapeErpHtml(response.provider)}</td>
+              <td>${escapeErpHtml(response.operation)}</td>
+              <td>${escapeErpHtml(new Date(response.receivedAt).toLocaleString("hr-HR"))}</td>
+              <td>${escapeErpHtml(({ pending: "U obradi", accepted: "Prihvaćen", rejected: "Odbijen" })[response.outcome] || "Zabilježen")}</td>
+              <td><code>${escapeErpHtml(JSON.stringify(response.identifiers || {}))}</code></td>
+              <td>${escapeErpHtml(response.errorMessage || "")}</td>
+              <td><pre class="mb-0">${escapeErpHtml(JSON.stringify(response.response, null, 2))}</pre></td>
+            </tr>`).join("");
+          document.querySelector("#external-responses-content").innerHTML = `
+            <div class="alert alert-secondary">Pohranjeni su samo odgovori koje je stvarno vratio vanjski servis. Ovaj prikaz ih ne šalje niti potvrđuje status.</div>
+            <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Servis</th><th>Operacija</th><th>Zaprimljeno</th><th>Ishod</th><th>Identifikatori</th><th>Pogreška</th><th>Odgovor</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+          externalResponsesModal.show();
         }
         window.reloadInvoices = reload;
         window.flashInvoice = flash;

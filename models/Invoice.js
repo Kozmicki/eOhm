@@ -10,6 +10,20 @@ const invoiceItemSchema = new mongoose.Schema({
   lineTotal: { type: mongoose.Schema.Types.Decimal128, required: true },
 }, { _id: true });
 
+const externalResponseSchema = new mongoose.Schema({
+  provider: { type: String, required: true },
+  operation: {
+    type: String,
+    enum: ["fiskalizacija_izdavanja", "fiskalizacija_zaprimanja", "eracun_izdavanje", "eracun_zaprimanje", "eizvjestavanje"],
+    required: true,
+  },
+  receivedAt: { type: Date, required: true },
+  identifiers: { type: mongoose.Schema.Types.Mixed, default: {} },
+  errorMessage: { type: String, default: "" },
+  response: { type: mongoose.Schema.Types.Mixed, required: true },
+  outcome: { type: String, enum: ["pending", "accepted", "rejected"] },
+}, { _id: true, strict: "throw" });
+
 const invoiceSchema = new mongoose.Schema({
   number: { type: String, required: true, unique: true, index: true },
   client: { type: mongoose.Schema.Types.ObjectId, ref: "Client", required: true, index: true },
@@ -25,9 +39,19 @@ const invoiceSchema = new mongoose.Schema({
   total: { type: mongoose.Schema.Types.Decimal128, required: true, default: "0" },
   paidAmount: { type: mongoose.Schema.Types.Decimal128, default: "0" },
   paymentMethod: { type: String, enum: ["transakcijski račun", "gotovina", "kartica", "virmansko", "ostalo"], default: "transakcijski račun" },
-  status: { type: String, enum: ["nacrt", "izdan", "djelomično plaćen", "plaćen", "dospio", "storniran"], default: "nacrt", index: true },
-  fiscalized: { type: Boolean, default: false },
-  eracunReady: { type: Boolean, default: false },
+  status: {
+    type: String,
+    enum: ["nacrt", "spreman_za_izdavanje", "poslan_na_fiskalizaciju", "fiskaliziran", "odbijen", "storniran"],
+    default: "nacrt",
+    index: true,
+  },
+  paymentStatus: {
+    type: String,
+    enum: ["neplaćen", "djelomično plaćen", "plaćen", "dospio"],
+    default: "neplaćen",
+    index: true,
+  },
+  externalResponses: { type: [externalResponseSchema], default: [] },
   notes: { type: String, default: "" },
   archived: { type: Boolean, default: false },
   snapshot: { type: mongoose.Schema.Types.Mixed, default: {} },

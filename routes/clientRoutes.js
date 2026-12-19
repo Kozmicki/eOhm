@@ -42,7 +42,7 @@ router.get("/:id/history", async (req, res, next) => {
     const [offers, workOrders, invoices, projects] = await Promise.all([
       Offer.find({ client: client.id }).select("number status total issueDate").sort({ createdAt: -1 }),
       WorkOrder.find({ client: client.id }).select("number status plannedStart plannedEnd").sort({ createdAt: -1 }),
-      Invoice.find({ client: client.id }).select("number status total paidAmount issueDate dueDate").sort({ createdAt: -1 }),
+      Invoice.find({ client: client.id }).select("number status paymentStatus total paidAmount issueDate dueDate").sort({ createdAt: -1 }),
       Project.find({ client: client.id }).select("name status budget startDate endDate").sort({ createdAt: -1 }),
     ]);
     res.json({ success: true, client, history: { offers, workOrders, invoices, projects } });

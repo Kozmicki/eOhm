@@ -16,23 +16,37 @@ router.use(requireRole("administrator", "manager"));
 router.get("/", async (req, res, next) => {
   try {
     await Invoice.updateMany(
-      { archived: false, status: { $in: ["izdan", "djelomično plaćen"] }, dueDate: { $lt: new Date() } },
-      { $set: { status: "dospio" } }
+      {
+        archived: false,
+        status: { $nin: ["odbijen", "storniran"] },
+        paymentStatus: { $in: ["neplaćen", "djelomično plaćen"] },
+        dueDate: { $lt: new Date() },
+      },
+      { $set: { paymentStatus: "dospio" } }
     );
     const now = new Date();
     const twelveMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 11, 1);
     const [invoices, expenses, activeProjects, openOffers, unpaidInvoices, completedOrders, activities, payments, deadlines] = await Promise.all([
-      Invoice.find({ archived: false, status: { $ne: "storniran" } }),
+      Invoice.find({ archived: false, status: { $nin: ["odbijen", "storniran"] } }),
       Expense.find({ archived: false, isOwnerDraw: { $ne: true } }),
       Project.countDocuments({ archived: false, status: "aktivan" }),
       Offer.countDocuments({ archived: false, status: { $in: ["nacrt", "poslana"] } }),
-      Invoice.countDocuments({ archived: false, status: { $in: ["izdan", "djelomično plaćen", "dospio"] } }),
+      Invoice.countDocuments({
+        archived: false,
+        status: { $nin: ["odbijen", "storniran"] },
+        paymentStatus: { $in: ["neplaćen", "djelomično plaćen", "dospio"] },
+      }),
       WorkOrder.countDocuments({ archived: false, status: { $in: ["završen", "predan klijentu"] } }),
       ActivityLog.find().populate("user", "name").sort({ createdAt: -1 }).limit(12),
       Payment.find({ date: { $gte: twelveMonthsAgo } }).sort({ date: 1 }),
       Promise.all([
         WorkOrder.find({ archived: false, status: { $in: ["novi", "planiran", "u tijeku"] }, plannedEnd: { $gte: now } }).populate("client", "name").select("number plannedEnd client").limit(15),
-        Invoice.find({ archived: false, status: { $in: ["izdan", "djelomično plaćen", "dospio"] }, dueDate: { $gte: now } }).populate("client", "name").select("number dueDate client").limit(15),
+        Invoice.find({
+          archived: false,
+          status: { $nin: ["odbijen", "storniran"] },
+          paymentStatus: { $in: ["neplaćen", "djelomično plaćen", "dospio"] },
+          dueDate: { $gte: now },
+        }).populate("client", "name").select("number dueDate client").limit(15),
         Offer.find({ archived: false, status: { $in: ["nacrt", "poslana"] }, validUntil: { $gte: now } }).populate("client", "name").select("number validUntil client").limit(15),
       ]),
     ]);

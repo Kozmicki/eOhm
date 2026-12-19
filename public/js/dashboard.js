@@ -3,12 +3,12 @@ async function loadDashboard() {
     const data = await ErpApi.get("/api/dashboard");
     const summary = data.summary;
     const cards = [
-      ["Ukupni prihodi", "€", summary.revenue, "text-success"],
-      ["Ukupni troškovi", "€", summary.expenses, "text-danger"],
-      ["Ostvarena razlika", "€", summary.profit, summary.profit >= 0 ? "text-success" : "text-danger"],
+      ["Interno evidentirani prihodi", "€", summary.revenue, "text-success"],
+      ["Interno evidentirani troškovi", "€", summary.expenses, "text-danger"],
+      ["Interno evidentirana razlika", "€", summary.profit, summary.profit >= 0 ? "text-success" : "text-danger"],
       ["Aktivni projekti", "", summary.activeProjects, "text-primary"],
       ["Otvorene ponude", "", summary.openOffers, "text-primary"],
-      ["Neplaćeni računi", "", summary.unpaidInvoices, "text-warning"],
+      ["Interno evidentirani neplaćeni nacrti", "", summary.unpaidInvoices, "text-warning"],
       ["Završeni poslovi", "", summary.completedOrders, "text-success"],
     ];
     document.querySelector("#summary-cards").innerHTML = cards.map(([label, prefix, value, color]) =>
@@ -24,7 +24,7 @@ async function loadDashboard() {
 
     const monthlyCanvas = document.querySelector("#monthly-chart");
     if (monthlyCanvas && window.Chart) {
-      new Chart(monthlyCanvas, { type: "line", data: { labels: data.monthlyRevenue.map((entry) => entry.month), datasets: [{ label: "Prihodi", data: data.monthlyRevenue.map((entry) => entry.amount), borderColor: "#2563eb", tension: 0.3 }] }, options: { responsive: true } });
+      new Chart(monthlyCanvas, { type: "line", data: { labels: data.monthlyRevenue.map((entry) => entry.month), datasets: [{ label: "Interno evidentirani prihodi", data: data.monthlyRevenue.map((entry) => entry.amount), borderColor: "#2563eb", tension: 0.3 }] }, options: { responsive: true } });
     }
     const expenseCanvas = document.querySelector("#expense-chart");
     if (expenseCanvas && window.Chart) {

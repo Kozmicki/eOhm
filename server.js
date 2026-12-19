@@ -11,6 +11,7 @@ const { rateLimit } = require("express-rate-limit");
 const { doubleCsrf } = require("csrf-csrf");
 
 const { connectDatabase } = require("./config/database");
+const { migrateLegacyInvoiceStatuses } = require("./services/invoiceStatusService");
 const { createSessionMiddleware } = require("./config/session");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const { requireAuth } = require("./middleware/auth");
@@ -163,8 +164,19 @@ async function start() {
   try {
     await connectDatabase(mongoUri);
     console.log("MongoDB povezan.");
+    const migratedInvoices = await migrateLegacyInvoiceStatuses();
+    if (migratedInvoices) {
+      console.log(`U nacrte je vraćeno ${migratedInvoices} računa bez potvrde fiskalizacije.`);
+    }
   } catch (error) {
-    console.error(`MongoDB nije dostupan: ${error.message}`);
+    console.error(`Aplikacija se ne može sigurno pokrenuti: ${error.message}`);
+    try {
+      await mongoose.disconnect();
+    } catch (disconnectError) {
+      console.error(`MongoDB veza se nije mogla zatvoriti: ${disconnectError.message}`);
+    }
+    process.exitCode = 1;
+    return;
   }
 
   app.listen(port, () => {

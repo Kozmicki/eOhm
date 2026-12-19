@@ -13,7 +13,7 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("hr-HR").format(new Date(value));
 }
 
-async function addDocumentHeader(doc, title, number, businessSnapshot) {
+async function addDocumentHeader(doc, title, number, businessSnapshot, documentWarning) {
   const settings = businessSnapshot || await BusinessSettings.findOne();
   const logo = settings?.logoPath ? path.join(__dirname, "..", settings.logoPath) : null;
   if (logo && fs.existsSync(logo)) {
@@ -29,6 +29,12 @@ async function addDocumentHeader(doc, title, number, businessSnapshot) {
   doc.font("Helvetica").fontSize(10).text(number, 380, 68, { width: 160, align: "right" });
   doc.moveTo(50, 125).lineTo(545, 125).strokeColor("#d1d5db").stroke();
   doc.fillColor("#111827");
+  if (documentWarning) {
+    doc.roundedRect(50, 134, 495, 22, 4).fill("#fee2e2");
+    doc.font("Helvetica-Bold").fontSize(10).fillColor("#991b1b")
+      .text(documentWarning, 58, 140, { width: 479, align: "center" });
+    doc.fillColor("#111827");
+  }
 }
 
 function addTable(doc, items, y) {
@@ -59,13 +65,14 @@ function addTable(doc, items, y) {
 
 async function createBusinessDocument(title, number, client, items, totals, extra = {}) {
   const doc = new PDFDocument({ margin: 50, size: "A4" });
-  await addDocumentHeader(doc, title, number, extra.businessSnapshot);
-  doc.font("Helvetica-Bold").fontSize(11).text("Klijent", 50, 145);
+  await addDocumentHeader(doc, title, number, extra.businessSnapshot, extra.documentWarning);
+  const clientTop = extra.documentWarning ? 166 : 145;
+  doc.font("Helvetica-Bold").fontSize(11).text("Klijent", 50, clientTop);
   doc.font("Helvetica").fontSize(10)
-    .text(client?.name || extra.clientName || "-", 50, 160)
-    .text([client?.address, client?.postalCode, client?.city].filter(Boolean).join(", "), 50, 174)
-    .text([client?.oib, client?.email, client?.phone].filter(Boolean).join(" | "), 50, 188);
-  const tableY = addTable(doc, items || [], 220);
+    .text(client?.name || extra.clientName || "-", 50, clientTop + 15)
+    .text([client?.address, client?.postalCode, client?.city].filter(Boolean).join(", "), 50, clientTop + 29)
+    .text([client?.oib, client?.email, client?.phone].filter(Boolean).join(" | "), 50, clientTop + 43);
+  const tableY = addTable(doc, items || [], extra.documentWarning ? 240 : 220);
   doc.moveTo(350, tableY + 10).lineTo(545, tableY + 10).strokeColor("#d1d5db").stroke();
   doc.font("Helvetica").fontSize(9)
     .text("Osnovica", 350, tableY + 22, { width: 80 })
