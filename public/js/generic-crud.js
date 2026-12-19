@@ -58,6 +58,11 @@ window.initCrud = function initCrud(config) {
     if (field.type === "multiselect") {
       return `<div class="${field.full ? "col-12" : "col-md-6"}"><label class="form-label">${field.label}</label><select class="form-select" name="${field.name}" multiple ${required}>${options}</select></div>`;
     }
+    if (field.type === "datalist") {
+      const datalistId = `${field.name}-options`;
+      const datalist = `<datalist id="${datalistId}">${options}</datalist>`;
+      return `<div class="${field.full ? "col-12" : "col-md-6"}"><label class="form-label">${field.label}</label><input class="form-control" name="${field.name}" type="text" list="${datalistId}" ${required}>${datalist}</div>`;
+    }
     const min = field.min !== undefined ? ` min="${escapeHtml(field.min)}"` : "";
     const step = field.step !== undefined ? ` step="${escapeHtml(field.step)}"` : "";
     return `<div class="${field.full ? "col-12" : "col-md-6"}"><label class="form-label">${field.label}</label><input class="form-control" name="${field.name}" type="${field.type || "text"}"${min}${step} ${required}></div>`;

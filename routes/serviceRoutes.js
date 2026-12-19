@@ -22,8 +22,9 @@ router.get("/", async (req, res, next) => {
     const query = { archived: req.query.archived === "true" };
     if (req.query.active !== undefined) query.active = req.query.active === "true";
     if (req.query.category) query.category = req.query.category;
+    if (req.query.subcategory) query.subcategory = req.query.subcategory;
     if (req.query.search) query.$text = { $search: String(req.query.search) };
-    const items = await Service.find(query).sort({ category: 1, name: 1 }).limit(1000);
+    const items = await Service.find(query).sort({ category: 1, subcategory: 1, name: 1 }).limit(1000);
     res.json({ success: true, items });
   } catch (error) { next(error); }
 });
@@ -55,9 +56,9 @@ router.get("/export.csv", async (req, res, next) => {
       const safe = String(value ?? "").replace(/^[\s]*[=+\-@]/, (prefix) => `'${prefix}`).replaceAll('"', '""');
       return `"${safe}"`;
     };
-    const rows = [["Naziv", "Kategorija", "Opis", "Jedinica", "Cijena rada", "Cijena materijala", "Napomena", "Aktivna"]];
+    const rows = [["Naziv", "Kategorija", "Podkategorija", "Opis", "Jedinica", "Cijena rada", "Cijena materijala", "Napomena", "Aktivna"]];
     for (const item of items) {
-      rows.push([item.name, item.category, item.description, item.unit, item.laborPrice.toString(), item.materialPrice.toString(), item.note, item.active ? "Da" : "Ne"]);
+      rows.push([item.name, item.category, item.subcategory, item.description, item.unit, item.laborPrice.toString(), item.materialPrice.toString(), item.note, item.active ? "Da" : "Ne"]);
     }
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", 'attachment; filename="cjenik-usluga.csv"');

@@ -16,6 +16,7 @@ test("normalizes Croatian service JSON fields", () => {
   assert.deepEqual(normalized[0], {
     name: "Ugradnja utičnice",
     category: "Elektroinstalacije",
+    subcategory: "",
     description: "Opis usluge",
     unit: "komad",
     laborPrice: 35,
@@ -47,4 +48,17 @@ test("rejects service prices with more than two decimal places", () => {
   }]);
 
   assert.equal(parsed.success, false);
+});
+
+test("normalizes and accepts service subcategories", () => {
+  const parsed = parseImportedServices([{
+    naziv_usluge: "Ugradnja utičnice",
+    kategorija: "Elektroinstalacije",
+    podkategorija: "Utičnice i prekidači",
+    jedinica_obracuna: "komad",
+    cijena_rada: 35,
+  }]);
+
+  assert.equal(parsed.success, true);
+  assert.equal(parsed.data[0].subcategory, "Utičnice i prekidači");
 });

@@ -48,7 +48,7 @@ router.post("/", async (req, res, next) => {
       taxStatus: settings?.taxStatus,
       client: client.toObject(),
       business: settings?.toObject(),
-      items: totals.items.map((item) => ({ name: item.name, description: item.description, unit: item.unit, unitPrice: item.unitPrice })),
+      items: totals.items.map((item) => ({ name: item.name, description: item.description, unit: item.unit, category: item.category, subcategory: item.subcategory, unitPrice: item.unitPrice })),
     };
     const offer = await Offer.create({
       ...input,

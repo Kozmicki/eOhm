@@ -69,7 +69,7 @@ router.post("/", async (req, res, next) => {
         taxStatus: settings?.taxStatus || "nije u sustavu PDV-a",
         client: client.toObject(),
         business: settings?.toObject(),
-        items: totals.items.map((entry) => ({ name: entry.name, description: entry.description, unit: entry.unit, unitPrice: entry.unitPrice })),
+        items: totals.items.map((entry) => ({ name: entry.name, description: entry.description, unit: entry.unit, category: entry.category, subcategory: entry.subcategory, unitPrice: entry.unitPrice })),
       },
     });
     if (item.project) await Project.findByIdAndUpdate(item.project, { $addToSet: { invoices: item.id } });
