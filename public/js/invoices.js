@@ -76,7 +76,7 @@ initCrud({
     } else if (action === "ready" || action === "draft" || action === "cancel") {
       const status = action === "ready" ? "spreman_za_izdavanje" : action === "draft" ? "nacrt" : "storniran";
       await ErpApi.patch(`/api/invoices/${item._id}/status`, { status });
-      flash(action === "ready" ? "Interni status je spremljen. Račun nije izdan ni fiskaliziran." : "Status nacrta je ažuriran.", "success");
+      flash(action === "ready" ? "Status računa je spremljen." : "Status nacrta je ažuriran.", "success");
       reload();
     } else if (action === "payment") {
       const form = document.querySelector("#payment-form");

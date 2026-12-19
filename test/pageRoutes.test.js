@@ -41,6 +41,14 @@ test("invoice creation loads items from selected offer", () => {
   assert.match(invoiceRoute, /items = offer\.items/);
 });
 
+test("invoice PDFs and pages omit fiscalization warnings", () => {
+  const pdfRoute = fs.readFileSync(require.resolve("../routes/pdfRoutes.js"), "utf8");
+  const invoices = fs.readFileSync(require.resolve("../public/pages/invoices.html"), "utf8");
+
+  assert.doesNotMatch(pdfRoute, /NEFISKALIZIRANI|nije fiskaliziran/i);
+  assert.doesNotMatch(invoices, /NEFISKALIZIRANI|nije fiskaliziran/i);
+});
+
 
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();

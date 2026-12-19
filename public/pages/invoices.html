@@ -15,10 +15,6 @@
         <thead><tr><th>Broj</th><th>Klijent</th><th>Datum</th><th>Dospijeće</th><th>Ukupno</th><th>Uplaćeno</th><th>Status dokumenta</th><th>Status plaćanja</th><th>Akcije</th></tr></thead>
         <tbody id="table-body"></tbody>
       </table></div></div>
-      <aside class="compliance-note" aria-label="Važna napomena o računima">
-        <p><strong>NEFISKALIZIRANI NACRT.</strong> Svi računi u ovoj aplikaciji služe samo za internu evidenciju. Nema fiskalizacijske ni eRačun integracije; aplikacija ne izdaje zakonski važeće račune i ne generira JIR, ZKI ni fiskalizacijski QR kod.</p>
-        <p>Status „Spreman za izdavanje” nije izdavanje računa. Evidentirane uplate i odgovori posrednika ne šalju se automatski Poreznoj upravi.</p>
-      </aside>
     </div>
   </section></main>
   <div class="modal fade" id="crud-modal"><div class="modal-dialog modal-xl"><div class="modal-content">
@@ -38,7 +34,6 @@
   <div class="modal fade" id="payment-modal"><div class="modal-dialog"><div class="modal-content">
     <div class="modal-header"><h2 class="modal-title h5">Evidentiraj uplatu</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
     <form id="payment-form"><div class="modal-body">
-      <div class="alert alert-warning">Ova uplata služi samo internoj evidenciji. Ne šalje se Poreznoj upravi niti predstavlja eIzvještavanje.</div>
       <input type="hidden" name="invoice">
       <label class="form-label">Iznos (€)</label><input class="form-control mb-3" name="amount" type="number" min="0.01" step="0.01" required>
       <label class="form-label">Datum uplate</label><input class="form-control mb-3" name="date" type="date" required>
