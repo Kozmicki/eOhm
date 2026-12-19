@@ -108,6 +108,17 @@ test("administrator help page covers application controls", () => {
 });
 
 
+test("expense editing normalizes linked fields", () => {
+  const crud = fs.readFileSync(require.resolve("../public/js/generic-crud.js"), "utf8");
+  const expenseRoute = fs.readFileSync(require.resolve("../routes/expenseRoutes.js"), "utf8");
+
+  assert.match(crud, /await ErpApi\.put\(.*state\.editingId.*body/s);
+  assert.doesNotMatch(crud, /const update = Object\.fromEntries\(new FormData\(form\)\)/);
+  assert.match(expenseRoute, /normalizeExpenseRelations/);
+  assert.match(expenseRoute, /mongoose\.isValidObjectId/);
+  assert.match(expenseRoute, /update\[field\] = null/);
+});
+
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();
   app.use(pageRoutes);

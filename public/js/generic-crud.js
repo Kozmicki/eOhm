@@ -202,9 +202,7 @@ window.initCrud = function initCrud(config) {
       const file = form.elements[config.upload].files[0];
       if (file) data.append(config.upload, file);
       if (state.editingId) {
-        const update = Object.fromEntries(new FormData(form));
-        delete update[config.upload];
-        await ErpApi.put(`/api/${config.resource}/${state.editingId}`, update);
+        await ErpApi.put(`/api/${config.resource}/${state.editingId}`, body);
       }
       else await ErpApi.post(`/api/${config.resource}`, data);
     } else if (state.editingId) await ErpApi.put(`/api/${config.resource}/${state.editingId}`, body);

@@ -1,6 +1,7 @@
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
+const mongoose = require("mongoose");
 const Expense = require("../models/Expense");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { upload, verifyFileSignature } = require("../middleware/upload");
@@ -8,6 +9,31 @@ const { upload, verifyFileSignature } = require("../middleware/upload");
 const router = express.Router();
 router.use(requireAuth);
 router.use(requireRole("administrator", "manager"));
+
+function normalizeExpenseRelations(body) {
+  const update = { ...body };
+  for (const field of ["supplier", "project"]) {
+    if (update[field] === undefined || update[field] === null || update[field] === "") {
+      update[field] = null;
+      continue;
+    }
+    const value = typeof update[field] === "object" && update[field]._id
+      ? update[field]._id
+      : update[field];
+    if (!mongoose.isValidObjectId(String(value))) {
+      const error = new Error(field === "supplier"
+        ? "Odabrani dobavljač nije valjan."
+        : "Odabrani projekt nije valjan.");
+      error.status = 400;
+      throw error;
+    }
+    update[field] = String(value);
+  }
+  if (update.isOwnerDraw !== undefined) {
+    update.isOwnerDraw = update.isOwnerDraw === true || update.isOwnerDraw === "true";
+  }
+  return update;
+}
 
 router.get("/", async (req, res, next) => {
   try {
@@ -35,8 +61,7 @@ router.post("/", upload.single("attachment"), async (req, res, next) => {
     }
     if (req.file) verifyFileSignature(req.file);
     const item = await Expense.create({
-      ...req.body,
-      isOwnerDraw: req.body.isOwnerDraw === true || req.body.isOwnerDraw === "true",
+      ...normalizeExpenseRelations(req.body),
       invoiceDocument: req.file ? path.relative(path.join(__dirname, ".."), req.file.path).replace(/\\/g, "/") : "",
     });
     res.status(201).json({ success: true, item });
@@ -67,7 +92,9 @@ router.get("/:id", async (req, res, next) => {
 
 router.put("/:id", async (req, res, next) => {
   try {
-    const item = await Expense.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const update = normalizeExpenseRelations(req.body);
+    delete update.attachment;
+    const item = await Expense.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Trošak nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
