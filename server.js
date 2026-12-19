@@ -166,6 +166,10 @@ app.use(pageRoutes);
 app.use(express.static(publicDirectory));
 
 app.get("/", (req, res) => {
+  if (req.session?.user) {
+    const target = req.session.user.role === "radnik" ? "/radni-nalozi" : "/nadzorna-ploca";
+    return res.redirect(302, target);
+  }
   res.sendFile(path.join(publicDirectory, "index.html"));
 });
 

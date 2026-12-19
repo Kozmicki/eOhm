@@ -174,6 +174,17 @@ test("accounting page lists obligations and explains actions", () => {
   assert.match(sidebar, /href="\/knjigovodstvo"/);
 });
 
+test("authenticated root redirect and login redirect use role destination", () => {
+  const serverSource = fs.readFileSync(require.resolve("../server.js"), "utf8");
+  const authSource = fs.readFileSync(require.resolve("../public/js/auth.js"), "utf8");
+
+  assert.match(serverSource, /req\.session\?\.user/);
+  assert.match(serverSource, /req\.session\.user\.role === "radnik"/);
+  assert.match(serverSource, /"\/nadzorna-ploca"/);
+  assert.match(authSource, /result\.user\?\.role === "radnik"/);
+  assert.match(authSource, /"\/radni-nalozi"/);
+});
+
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();
   app.use(pageRoutes);
