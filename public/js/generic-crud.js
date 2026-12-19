@@ -6,6 +6,23 @@ window.initCrud = function initCrud(config) {
   const modalElement = document.querySelector("#crud-modal");
   const modal = modalElement ? bootstrap.Modal.getOrCreateInstance(modalElement) : null;
   const fieldsContainer = document.querySelector("#crud-fields");
+  const views = {
+    projects: { active: "Aktivni projekti" },
+    offers: { open: "Otvorene ponude" },
+    invoices: { unpaid: "Neplaćeni nacrti" },
+    "work-orders": { completed: "Završeni poslovi" },
+  }[config.resource];
+  let viewFilter;
+  if (views && search) {
+    viewFilter = document.createElement("select");
+    viewFilter.className = "form-select crud-view-filter";
+    viewFilter.setAttribute("aria-label", "Filtriraj prikaz");
+    viewFilter.add(new Option("Svi zapisi", ""));
+    for (const [value, label] of Object.entries(views)) viewFilter.add(new Option(label, value));
+    const requestedView = new URLSearchParams(window.location.search).get("view");
+    if (Object.hasOwn(views, requestedView)) viewFilter.value = requestedView;
+    search.insertAdjacentElement("afterend", viewFilter);
+  }
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[char]);
@@ -24,6 +41,8 @@ window.initCrud = function initCrud(config) {
   };
   window.showErpMessage = flash;
   const canWrite = () => (config.writeRoles || ["administrator", "manager"]).includes(window.currentUser?.role);
+  const canDelete = () => ["invoices", "work-orders"].includes(config.resource)
+    && ["administrator", "manager"].includes(window.currentUser?.role);
 
   fieldsContainer.innerHTML = config.fields.map((field) => {
     const required = field.required ? "required" : "";
@@ -72,6 +91,7 @@ window.initCrud = function initCrud(config) {
     try {
       const params = new URLSearchParams({ archived: "false" });
       if (search?.value) params.set("search", search.value);
+      if (viewFilter?.value) params.set("view", viewFilter.value);
       if (config.filters) {
         for (const [key, value] of Object.entries(config.filters())) if (value) params.set(key, value);
       }
@@ -84,6 +104,7 @@ window.initCrud = function initCrud(config) {
             ${config.actions?.filter((action) => (!action.when || action.when(item)) && (!action.managerOnly || canWrite())).map((action) => `<button class="btn btn-sm btn-outline-secondary custom-action me-1" data-action="${escapeHtml(action.name)}" data-id="${escapeHtml(item._id)}" title="${escapeHtml(action.label)}">${escapeHtml(action.label)}</button>`).join("") || ""}
             ${canWrite() ? `<button class="btn btn-sm btn-outline-primary edit" data-id="${escapeHtml(item._id)}" title="Uredi"><i class="bi bi-pencil"></i></button>
             <button class="btn btn-sm btn-outline-danger archive" data-id="${escapeHtml(item._id)}" title="Arhiviraj"><i class="bi bi-archive"></i></button>` : ""}
+            ${canDelete() ? `<button class="btn btn-sm btn-outline-danger delete-record" data-id="${escapeHtml(item._id)}" title="Trajno obriši" aria-label="Trajno obriši"><i class="bi bi-trash"></i></button>` : ""}
           </td>
         </tr>
       `).join("") || `<tr><td colspan="${config.columns.length + 1}" class="text-center text-muted py-4">Nema zapisa.</td></tr>`;
@@ -104,6 +125,7 @@ window.initCrud = function initCrud(config) {
   tableBody?.addEventListener("click", async (event) => {
     const edit = event.target.closest(".edit");
     const archive = event.target.closest(".archive");
+    const deleteRecord = event.target.closest(".delete-record");
     const action = event.target.closest(".custom-action");
     try {
     if (action) {
@@ -136,6 +158,12 @@ window.initCrud = function initCrud(config) {
     if (archive && confirm("Arhivirati ovaj zapis?")) {
       if (!canWrite()) return flash("Nemate ovlasti za arhiviranje podataka.");
       await ErpApi.patch(`/api/${config.resource}/${archive.dataset.id}/archive`);
+      load();
+    }
+    if (deleteRecord && confirm("Trajno obrisati ovaj zapis? Ova se radnja ne može poništiti. Broj će biti dostupan za novi dokument.")) {
+      if (!canDelete()) return flash("Nemate ovlasti za brisanje podataka.");
+      await ErpApi.post(`/api/${config.resource}/${deleteRecord.dataset.id}/permanent-delete`, {});
+      flash("Zapis je trajno obrisan.", "success");
       load();
     }
     } catch (error) {
@@ -183,6 +211,7 @@ window.initCrud = function initCrud(config) {
   });
 
   search?.addEventListener("input", () => window.clearTimeout(state.searchTimer) || (state.searchTimer = window.setTimeout(load, 250)));
+  viewFilter?.addEventListener("change", load);
   window.addEventListener("erp:auth", () => {
     if (!canWrite()) document.querySelector("#new-button")?.setAttribute("hidden", "");
     load();

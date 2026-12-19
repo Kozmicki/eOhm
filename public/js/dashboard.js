@@ -3,16 +3,16 @@ async function loadDashboard() {
     const data = await ErpApi.get("/api/dashboard");
     const summary = data.summary;
     const cards = [
-      ["Interno evidentirani prihodi", "€", summary.revenue, "text-success"],
-      ["Interno evidentirani troškovi", "€", summary.expenses, "text-danger"],
-      ["Interno evidentirana razlika", "€", summary.profit, summary.profit >= 0 ? "text-success" : "text-danger"],
-      ["Aktivni projekti", "", summary.activeProjects, "text-primary"],
-      ["Otvorene ponude", "", summary.openOffers, "text-primary"],
-      ["Interno evidentirani neplaćeni nacrti", "", summary.unpaidInvoices, "text-warning"],
-      ["Završeni poslovi", "", summary.completedOrders, "text-success"],
+      ["Interno evidentirani prihodi", "€", summary.revenue, "text-success", "/pages/reports.html"],
+      ["Interno evidentirani troškovi", "€", summary.expenses, "text-danger", "/pages/expenses.html"],
+      ["Interno evidentirana razlika", "€", summary.profit, summary.profit >= 0 ? "text-success" : "text-danger", "/pages/reports.html"],
+      ["Aktivni projekti", "", summary.activeProjects, "text-primary", "/pages/projects.html?view=active"],
+      ["Otvorene ponude", "", summary.openOffers, "text-primary", "/pages/offers.html?view=open"],
+      ["Interno evidentirani neplaćeni nacrti", "", summary.unpaidInvoices, "text-warning", "/pages/invoices.html?view=unpaid"],
+      ["Završeni poslovi", "", summary.completedOrders, "text-success", "/pages/work-orders.html?view=completed"],
     ];
-    document.querySelector("#summary-cards").innerHTML = cards.map(([label, prefix, value, color]) =>
-      `<div class="col-xl-3 col-md-4 col-sm-6"><div class="card metric-card shadow-sm"><div class="card-body"><span class="text-muted">${label}</span><h2 class="${color}">${prefix}${new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 2 }).format(value)}</h2></div></div></div>`
+    document.querySelector("#summary-cards").innerHTML = cards.map(([label, prefix, value, color, href]) =>
+      `<div class="col-xl-3 col-md-4 col-sm-6"><a class="card metric-card metric-link shadow-sm" href="${href}"><div class="card-body"><span class="text-muted">${label}</span><h2 class="${color}">${prefix}${new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 2 }).format(value)}</h2><span class="metric-more">Otvori pregled <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></div></a></div>`
     ).join("");
 
     document.querySelector("#activities").innerHTML = data.recentActivities.map((activity) =>

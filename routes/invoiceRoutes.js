@@ -5,7 +5,7 @@ const Project = require("../models/Project");
 const BusinessSettings = require("../models/BusinessSettings");
 const Client = require("../models/Client");
 const { requireAuth, requireRole } = require("../middleware/auth");
-const { nextNumber } = require("../services/numberingService");
+const { createWithAvailableNumber } = require("../services/numberingService");
 const { calculateOffer, toCents, fromCents, decimal } = require("../services/calculationService");
 const { withTransactionFallback } = require("../services/transactionService");
 const { calculatePaymentStatus } = require("../services/invoiceStatusService");
@@ -18,6 +18,10 @@ router.get("/", async (req, res, next) => {
   try {
     const query = {};
     if (req.query.status) query.status = req.query.status;
+    if (req.query.view === "unpaid") {
+      query.status = { $nin: ["odbijen", "storniran"] };
+      query.paymentStatus = { $in: ["neplaćen", "djelomično plaćen", "dospio"] };
+    }
     if (req.query.client) query.client = req.query.client;
     if (req.query.archived !== undefined) query.archived = req.query.archived === "true";
     if (req.query.search) {
@@ -49,9 +53,8 @@ router.post("/", async (req, res, next) => {
       fiscalized, eracunReady, snapshot: ignoredSnapshot, taxRate: ignoredTaxRate,
       ...input
     } = req.body;
-    const item = await Invoice.create({
+    const item = await createWithAvailableNumber("RAC", Invoice, {
       ...input,
-      number: await nextNumber("RAC", "Invoice"),
       status: "nacrt",
       paymentStatus: calculatePaymentStatus("0", totals.total, input.dueDate),
       archived: false,
@@ -189,6 +192,27 @@ router.patch("/:id/status", async (req, res, next) => {
     }
     await item.save();
     res.json({ success: true, item });
+  } catch (error) { next(error); }
+});
+
+router.post("/:id/permanent-delete", async (req, res, next) => {
+  try {
+    const item = await Invoice.findById(req.params.id);
+    if (!item) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
+    const [payment, project] = await Promise.all([
+      Payment.exists({ invoice: item.id }),
+      Project.exists({ invoices: item.id }),
+    ]);
+    if (item.archived || item.status !== "nacrt" || toCents(item.paidAmount) !== 0n ||
+        item.externalResponses.length || item.project || item.offer || item.workOrder || payment || project) {
+      return res.status(409).json({ success: false, message: "Trajno se može obrisati samo nepovezani nacrt bez uplata i odgovora servisa. Ostale račune arhivirajte." });
+    }
+    const deleted = await Invoice.findOneAndDelete({
+      _id: item.id, archived: false, status: "nacrt", paidAmount: decimal("0"),
+      "externalResponses.0": { $exists: false }, project: null, offer: null, workOrder: null,
+    });
+    if (!deleted) return res.status(409).json({ success: false, message: "Račun se promijenio i nije obrisan. Osvježite prikaz." });
+    res.json({ success: true, message: "Nacrt je trajno obrisan." });
   } catch (error) { next(error); }
 });
 

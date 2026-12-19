@@ -32,6 +32,7 @@ router.get("/", async (req, res, next) => {
   try {
     const query = { archived: req.query.archived === "true" };
     if (req.query.status) query.status = req.query.status;
+    if (req.query.view === "active") query.status = "aktivan";
     if (req.query.search) {
       const regex = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       query.$or = [{ name: regex }, { location: regex }, { description: regex }];

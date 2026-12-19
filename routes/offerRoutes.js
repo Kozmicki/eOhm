@@ -5,7 +5,7 @@ const Project = require("../models/Project");
 const BusinessSettings = require("../models/BusinessSettings");
 const Client = require("../models/Client");
 const { requireAuth, requireRole } = require("../middleware/auth");
-const { nextNumber } = require("../services/numberingService");
+const { nextNumber, createWithAvailableNumber } = require("../services/numberingService");
 const { calculateOffer } = require("../services/calculationService");
 
 const router = express.Router();
@@ -16,6 +16,7 @@ router.get("/", async (req, res, next) => {
   try {
     const query = {};
     if (req.query.status) query.status = req.query.status;
+    if (req.query.view === "open") query.status = { $in: ["nacrt", "poslana"] };
     if (req.query.client) query.client = req.query.client;
     if (req.query.archived !== undefined) query.archived = req.query.archived === "true";
     if (req.query.search) {
@@ -120,8 +121,7 @@ router.post("/:id/convert", async (req, res, next) => {
     if (!offer) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
     if (offer.status !== "prihvaćena") return res.status(409).json({ success: false, message: "Ponuda mora imati status prihvaćena." });
     if (offer.convertedWorkOrder) return res.status(409).json({ success: false, message: "Ponuda je već pretvorena u radni nalog." });
-    const workOrder = await WorkOrder.create({
-      number: await nextNumber("RN", "WorkOrder"),
+    const workOrder = await createWithAvailableNumber("RN", WorkOrder, {
       client: offer.client,
       offer: offer.id,
       project: offer.project,
