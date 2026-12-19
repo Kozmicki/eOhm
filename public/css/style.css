@@ -136,6 +136,19 @@ body {
 .metric-more { display: block; margin-top: .75rem; color: #2563eb; font-size: .8rem; font-weight: 600; }
 .crud-table th { white-space: nowrap; background: #f8fafc; }
 .crud-table td { vertical-align: middle; }
+.compliance-note {
+  margin-top: 1rem;
+  padding: .8rem 1rem;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: .75rem;
+  font-size: .825rem;
+  line-height: 1.55;
+}
+.compliance-note p { margin: 0; }
+.compliance-note p + p { margin-top: .5rem; }
+.compliance-note strong { color: #334155; }
 .topbar .ms-auto { margin-left: auto; }
 @media (max-width: 575.98px) {
   .dashboard-content > .container-fluid { padding-left: 1rem; padding-right: 1rem; }

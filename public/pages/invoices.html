@@ -11,12 +11,14 @@
   <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
     <div class="container-fluid py-4">
       <div class="d-flex gap-2 mb-3"><input id="search" class="form-control" placeholder="Pretražite račune"><button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi račun</button></div>
-      <div class="alert alert-danger" role="alert"><strong>NEFISKALIZIRANI NACRT.</strong> Svi računi u ovoj aplikaciji služe samo za internu evidenciju. Nema fiskalizacijske ni eRačun integracije; aplikacija ne izdaje zakonski važeće račune i ne generira JIR, ZKI ni fiskalizacijski QR kod.</div>
-      <div class="alert alert-warning">Status „Spreman za izdavanje” nije izdavanje računa. Evidentirane uplate i odgovori posrednika ne šalju se automatski Poreznoj upravi.</div>
       <div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0">
         <thead><tr><th>Broj</th><th>Klijent</th><th>Datum</th><th>Dospijeće</th><th>Ukupno</th><th>Uplaćeno</th><th>Status dokumenta</th><th>Status plaćanja</th><th>Akcije</th></tr></thead>
         <tbody id="table-body"></tbody>
       </table></div></div>
+      <aside class="compliance-note" aria-label="Važna napomena o računima">
+        <p><strong>NEFISKALIZIRANI NACRT.</strong> Svi računi u ovoj aplikaciji služe samo za internu evidenciju. Nema fiskalizacijske ni eRačun integracije; aplikacija ne izdaje zakonski važeće račune i ne generira JIR, ZKI ni fiskalizacijski QR kod.</p>
+        <p>Status „Spreman za izdavanje” nije izdavanje računa. Evidentirane uplate i odgovori posrednika ne šalju se automatski Poreznoj upravi.</p>
+      </aside>
     </div>
   </section></main>
   <div class="modal fade" id="crud-modal"><div class="modal-dialog modal-xl"><div class="modal-content">
