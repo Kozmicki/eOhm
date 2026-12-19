@@ -18,6 +18,22 @@
           Proračun je pomoćni. Režim, stope, osnovice, prirez, doprinose i rokove moraju potvrditi važeći propisi i računovođa. Program ne podnosi porezne obrasce niti servisima šalje podatke.
         </div>
 
+        <div class="card shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Službene informacije za 2026.</h2>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-sm btn-outline-primary" href="https://porezna-uprava.gov.hr/hr/stope-godisnjeg-poreza-na-dohodak-za-2026-godinu/8166" target="_blank" rel="noopener">Porezne stope 2026.</a>
+              <a class="btn btn-sm btn-outline-primary" href="https://porezna-uprava.gov.hr/hr/pausalno-oporezivanje-samostalnih-djelatnosti/4564" target="_blank" rel="noopener">Paušalni obrt</a>
+              <a class="btn btn-sm btn-outline-primary" href="https://porezna-uprava.gov.hr/hr/godisnji-pausalni-dohodak/4190" target="_blank" rel="noopener">Paušalni dohodak i porez</a>
+              <a class="btn btn-sm btn-outline-primary" href="https://porezna-uprava.gov.hr/hr/3-porez-na-dodanu-vrijednost/7638" target="_blank" rel="noopener">PDV i pragovi</a>
+              <a class="btn btn-sm btn-outline-primary" href="https://porezna-uprava.gov.hr/hr/godisnji-obracun-poreza-na-dohodak/3957" target="_blank" rel="noopener">Godišnji obračun</a>
+              <a class="btn btn-sm btn-outline-primary" href="https://www.hzmo.hr/" target="_blank" rel="noopener">Mirovinsko osiguranje HZMO</a>
+              <a class="btn btn-sm btn-outline-primary" href="https://www.hzzo.hr/" target="_blank" rel="noopener">Zdravstveno osiguranje HZZO</a>
+            </div>
+            <p class="small text-muted mt-2 mb-0">Kratko: stvarni režim obično koristi rastavljene primitke i priznate troškove; paušalni obrt utvrđuje dohodak rješenjem Porezne uprave; PDV stope su 25 %, 13 % i 5 %, uz posebne pragove i oslobođenja.</p>
+          </div>
+        </div>
+
         <div class="row g-3">
           <div class="col-xl-8">
             <div class="card shadow-sm">
@@ -36,66 +52,66 @@
                 <form id="accounting-form">
                   <div class="row g-3">
                     <div class="col-md-4">
-                      <label class="form-label" for="regime">Režim oporezivanja</label>
+                      <label class="form-label field-help" for="regime" title="Odaberite onaj režim koji je utvrđen rješenjem Porezne uprave. Paušalni obrt ne priznaje troškove u istom obliku kao stvarni režim." data-bs-toggle="tooltip">Režim oporezivanja <i class="bi bi-info-circle"></i></label>
                       <select class="form-select" id="regime" name="regime">
                         <option value="stvarni">Stvarni/Porezni režim</option>
                         <option value="pausalni">Paušalni režim</option>
                       </select>
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="manual-revenue">Primitci za obračun (€)</label>
+                      <label class="form-label field-help" for="manual-revenue" title="Unesite ukupne stvarne primitke za odabrano razdoblje ako se razlikuju od automatskih uplata iz računa." data-bs-toggle="tooltip">Primitci za obračun (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="manual-revenue" name="manualRevenue" type="number" min="0" step="0.01">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="manual-expenses">Troškovi za obračun (€)</label>
+                      <label class="form-label" for="manual-expenses" title="Unesite priznati iznos poslovnih troškova za razdoblje, izostavljajući privatne isplate i neopravdane troškove.">Troškovi za obračun (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="manual-expenses" name="manualExpenses" type="number" min="0" step="0.01">
                     </div>
 
                     <div class="col-md-4">
-                      <label class="form-label" for="personal-deduction">Osobne/ostale olakšice (€)</label>
+                      <label class="form-label" for="personal-deduction" title="Unesite godišne ili razmjerne osobne olakšice koje vaš računovođa može priznati u obračunu. Ne znate iznos? Ostavite 0 i provjerite rješenje/godišnji obračun.">Osobne/ostale olakšice (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="personal-deduction" name="personalDeduction" type="number" min="0" step="0.01" value="0">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="income-tax-rate">Porez na dohodak (%)</label>
+                      <label class="form-label" for="income-tax-rate" title="Za 2026. lokalna odluka može propisati stopu u dopuštenom rasponu. Provjerite službenu tablicu i unesite stopu svojeg grada/općine. Tipično fallback je 20 % do 60.000 € i 30 % iznad, ako druga odluka nije donesena.">Porez na dohodak (%) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="income-tax-rate" name="incomeTaxRate" type="number" min="0" step="0.01" value="0">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="surtax-rate">Prirez (%)</label>
+                      <label class="form-label" for="surtax-rate" title="Unesite stopu prireza mjesta prebivališta vašeg obrta. Za točnu stopu provjerite odluku mjesta/grada za 2026. godinu.">Prirez (%) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="surtax-rate" name="surtaxRate" type="number" min="0" step="0.01" value="0">
                     </div>
 
                     <div class="col-md-4">
-                      <label class="form-label" for="vat-output">Izlazni PDV (€)</label>
+                      <label class="form-label" for="vat-output" title="Unesite ukupni PDV obračunan na izdanim oporezivim računima u razdoblju. Ne ulazi iznos računa bez PDV-a.">Izlazni PDV (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="vat-output" name="vatOutput" type="number" min="0" step="0.01" value="0">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="vat-input">Pretporez/ulazni PDV (€)</label>
+                      <label class="form-label" for="vat-input" title="Unesite PDV s važećih ulaznih računa koji smijete odbiti. Vozilo, reprezentacija i osobni troškovi mogu imati ograničenje ili nemaju odbitka.">Pretporez/ulazni PDV (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="vat-input" name="vatInput" type="number" min="0" step="0.01" value="0">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="fixed-tax">Paušalni porez ili fiksni iznos (€)</label>
+                      <label class="form-label" for="fixed-tax" title="Unesite iznos iz rješenja Porezne uprave, razmjerni tromjesečni iznos ili drugu fiksnu obvezu koju trebate platiti. Paušalni porez nije automatizirana 12 % pretpostavka.">Paušalni porez ili fiksni iznos (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="fixed-tax" name="fixedTaxAmount" type="number" min="0" step="0.01" value="0">
                     </div>
 
                     <div class="col-md-4">
-                      <label class="form-label" for="pension">Mirovinsko osiguranje (€)</label>
+                      <label class="form-label" for="pension" title="Unesite mjesečni iznos doprinosa iz rješenja HZMO-a ili obračuna za zaposlenike. Za obrt po osnovi samostalne djelatnosti provjerite osnovicu i MIO I./II. stope.">Mirovinsko osiguranje (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="pension" name="pensionContribution" type="number" min="0" step="0.01" value="0">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="health">Zdravstveno osiguranje (€)</label>
+                      <label class="form-label" for="health" title="Unesite iznos zdravstvenog osiguranja iz rješenja HZZO-a ili obračuna plaće. Postoje različita pravila za obrtnika po radnom odnosu i po drugim osnovama.">Zdravstveno osiguranje (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="health" name="healthContribution" type="number" min="0" step="0.01" value="0">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="other-contributions">Ostali doprinosi (€)</label>
+                      <label class="form-label" for="other-contributions" title="Unesite ostale obvezne doprinosi, obustave ili doprinose poslodavca koje vam je odredio obračun. Ako ih nemate, ostavite 0.">Ostali doprinosi (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="other-contributions" name="otherContributions" type="number" min="0" step="0.01" value="0">
                     </div>
 
                     <div class="col-md-6">
-                      <label class="form-label" for="paid-amount">Već plaćeno u razdoblju (€)</label>
+                      <label class="form-label" for="paid-amount" title="Unesite porez, PDV, doprinose i ostale obvezne iznose koje ste stvarno platili za ovo razdoblje. Pomoć ne izračunava uplate automatski osim PDV/projekta.">Već plaćeno u razdoblju (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="paid-amount" name="paidAmount" type="number" min="0" step="0.01" value="0">
                     </div>
                     <div class="col-md-6">
-                      <label class="form-label" for="accounting-notes">Napomena i izvor izračuna</label>
+                      <label class="form-label" for="accounting-notes" title="Zapišite odakle dolazi stopa ili iznos, npr. službeni obrazac, rješenje Porezne uprave ili potvrda računovođe.">Napomena i izvor izračuna <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="accounting-notes" name="notes" maxlength="5000" placeholder="npr. potvrđeno kod knjigovođe">
                     </div>
                   </div>
@@ -167,6 +183,11 @@
   <script src="/js/api.js"></script>
   <script src="/js/main.js"></script>
   <script>
+    if (window.bootstrap?.Tooltip) {
+      document.querySelectorAll("[data-bs-toggle=\"tooltip\"]").forEach((element) => {
+        bootstrap.Tooltip.getOrCreateInstance(element);
+      });
+    }
     const periodInput = document.querySelector("#accounting-period");
     const form = document.querySelector("#accounting-form");
     const formatEuro = (value) => new Intl.NumberFormat("hr-HR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value || 0)) + " €";

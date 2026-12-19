@@ -101,6 +101,11 @@ body {
   line-height: 1.5;
   letter-spacing: .01em;
 }
+.field-help,
+.accounting-form [title],
+.accounting-form label[title] {
+  cursor: help;
+}
 
 @media (max-width: 991.98px) {
   .dashboard-shell { grid-template-columns: 1fr; }
