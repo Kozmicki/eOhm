@@ -1,7 +1,16 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const express = require("express");
+const fs = require("node:fs");
 const pageRoutes = require("../routes/pageRoutes");
+
+test("offers page exposes an explicit status change action", () => {
+  const html = fs.readFileSync(require.resolve("../public/pages/offers.html"), "utf8");
+
+  assert.match(html, /id="offer-status-modal"/);
+  assert.match(html, /name: "status", label: "Status"/);
+  assert.match(html, /\/status/, /status/);
+});
 
 test("clean page URLs serve their HTML and old links redirect with their query", async (t) => {
   const app = express();
