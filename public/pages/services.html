@@ -49,7 +49,9 @@
       const file = event.target.files[0];
       if (!file) return;
       try {
-        const items = JSON.parse(await file.text());
+        const parsed = JSON.parse(await file.text());
+        const items = Array.isArray(parsed) ? parsed : (parsed.items || parsed.usluge || parsed.services);
+        if (!Array.isArray(items)) throw new Error("JSON mora sadržavati niz usluga.");
         const result = await ErpApi.post("/api/services/import", { items });
         window.showErpMessage?.(`Uvezeno usluga: ${result.count}.`, "success");
         document.querySelector("#search").dispatchEvent(new Event("input"));

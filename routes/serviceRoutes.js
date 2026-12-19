@@ -1,7 +1,7 @@
 const express = require("express");
-const { z } = require("zod");
 const Service = require("../models/Service");
 const { requireAuth, requireRole } = require("../middleware/auth");
+const { parseImportedServices } = require("../services/serviceImportService");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -26,17 +26,8 @@ router.post("/", requireRole("administrator", "manager"), async (req, res, next)
 
 router.post("/import", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const schema = z.array(z.object({
-      name: z.string().trim().min(1).max(200),
-      category: z.string().trim().min(1).max(100),
-      description: z.string().optional().default(""),
-      unit: z.enum(["komad", "metar", "kvadratni metar", "sat", "komplet", "paušal"]),
-      laborPrice: z.union([z.string(), z.number()]),
-      materialPrice: z.union([z.string(), z.number()]).optional().default("0"),
-      note: z.string().optional().default(""),
-      active: z.boolean().optional().default(true),
-    }).strict()).min(1).max(1000);
-    const parsed = schema.safeParse(req.body.items);
+    const sourceItems = Array.isArray(req.body) ? req.body : req.body.items;
+    const parsed = parseImportedServices(sourceItems);
     if (!parsed.success) return res.status(400).json({ success: false, message: "Uvoz mora sadržavati do 1000 valjanih usluga.", errors: parsed.error.issues });
     const items = await Service.insertMany(parsed.data, { ordered: true });
     res.status(201).json({ success: true, count: items.length });
