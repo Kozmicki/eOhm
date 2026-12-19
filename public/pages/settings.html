@@ -8,7 +8,7 @@
   <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
     <div class="container-fluid py-4">
       <div class="row g-3">
-        <div class="col-xl-7">
+        <div class="col-12">
           <div class="card shadow-sm"><div class="card-body">
             <h2 class="h5">Podaci obrta</h2>
             <form id="settings-form" class="row g-3">
@@ -42,23 +42,6 @@
               <div class="col-md-1"><button class="btn btn-primary w-100" title="Dodaj korisnika"><i class="bi bi-plus-lg"></i></button></div>
             </form>
             <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Ime</th><th>E-mail</th><th>Uloga</th><th>Stanje</th><th>Zadnja prijava</th><th></th></tr></thead><tbody id="users-list"></tbody></table></div>
-          </div></div>
-        </div>
-        <div class="col-xl-5">
-          <div class="card shadow-sm"><div class="card-body">
-            <h2 class="h5">Kalkulator isplativosti</h2>
-            <form id="calculator-form" class="row g-3">
-              <div class="col-md-6"><label class="form-label">Radni sati</label><input class="form-control" name="expectedHours" type="number" min="0" step="0.25"></div>
-              <div class="col-md-6"><label class="form-label">Udaljenost (km)</label><input class="form-control" name="distance" type="number" min="0" step="0.1"></div>
-              <div class="col-md-6"><label class="form-label">Gorivo (€)</label><input class="form-control" name="fuelCost" type="number" min="0" step="0.01"></div>
-              <div class="col-md-6"><label class="form-label">Materijal (€)</label><input class="form-control" name="materialCost" type="number" min="0" step="0.01"></div>
-              <div class="col-md-6"><label class="form-label">Pomoćnici (€)</label><input class="form-control" name="assistantCost" type="number" min="0" step="0.01"></div>
-              <div class="col-md-6"><label class="form-label">Ostalo (€)</label><input class="form-control" name="otherCosts" type="number" min="0" step="0.01"></div>
-              <div class="col-12"><label class="form-label">Planirana cijena klijentu (€)</label><input class="form-control" name="plannedPrice" type="number" min="0" step="0.01"></div>
-              <div class="col-12"><label class="form-label">Stvarni troškovi do sada (€)</label><input class="form-control" name="actualCosts" type="number" min="0" step="0.01"></div>
-              <div class="col-12"><button class="btn btn-primary" type="submit">Izračunaj</button></div>
-            </form>
-            <div id="calculation-result" class="mt-3"></div>
           </div></div>
         </div>
       </div>
@@ -209,25 +192,6 @@
         bootstrap.Modal.getInstance(document.querySelector("#edit-user-modal"))?.hide();
         await loadUsers();
         flash("Podaci korisnika su spremljeni.", "success");
-      } catch (error) { flash(error.message); }
-    });
-    document.querySelector("#calculator-form").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      try {
-        const body = Object.fromEntries(new FormData(event.target));
-        for (const key in body) body[key] = Number(body[key] || 0);
-        const data = await ErpApi.post("/api/calculator", body);
-        const format = (value) => new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 2 }).format(Number(value?.$numberDecimal ?? value));
-        document.querySelector("#calculation-result").innerHTML = `
-          <div class="alert alert-info">
-            <div>Udaljenost: <strong>${format(data.distanceKm)} km</strong></div>
-            <div>Planirani trošak: <strong>${format(data.totalCost)} €</strong></div>
-            <div>Očekivani prihod: <strong>${format(data.expectedRevenue)} €</strong></div>
-            <div>Procijenjena zarada: <strong>${format(data.estimatedProfit)} €</strong></div>
-            <div>Zarada po satu: <strong>${format(data.profitPerHour)} €</strong></div>
-            <div>Marža: <strong>${format(data.marginPercent)} %</strong></div>
-            <div>Razlika stvarnog i planiranog troška: <strong>${format(data.costVariance)} €</strong></div>
-          </div>`;
       } catch (error) { flash(error.message); }
     });
     loadSettings().catch((error) => flash(error.message));

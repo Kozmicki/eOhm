@@ -29,7 +29,8 @@
     equipment: "Pratite alat i opremu, njihovo stanje, lokaciju, jamstvo i servis.",
     documents: "Prenosite i pregledavate poslovne dokumente i druge povezane datoteke.",
     reports: "Pregledavate interne poslovne pokazatelje za odabrano razdoblje te ih izvozite u CSV ili PDF.",
-    settings: "Uređujete podatke obrta i korisnike te procjenjujete isplativost poslova.",
+    calculator: "Procjenjujete troškove, prihod, zaradu i maržu planiranog posla.",
+    settings: "Uređujete podatke obrta i korisničke račune.",
   };
   const description = descriptions[document.body.dataset.page];
 
@@ -117,7 +118,7 @@
         if (!roles.includes(status.user.role)) item.hidden = true;
       });
       window.dispatchEvent(new CustomEvent("erp:auth", { detail: status.user }));
-      const managerPages = ["dashboard", "offers", "invoices", "expenses", "reports", "settings"];
+      const managerPages = ["dashboard", "offers", "invoices", "expenses", "reports", "calculator", "settings"];
       if (status.user.role === "radnik" && managerPages.includes(page)) {
         window.location.href = "/radni-nalozi";
         return;

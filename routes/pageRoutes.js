@@ -17,6 +17,7 @@ const pages = {
   "/alat-i-oprema": "equipment.html",
   "/dokumentacija": "documents.html",
   "/izvjestaji": "reports.html",
+  "/kalkulator-isplativosti": "calculator.html",
   "/postavke": "settings.html",
 };
 

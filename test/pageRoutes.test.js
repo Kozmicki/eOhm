@@ -25,6 +25,7 @@ test("clean page URLs serve their HTML and old links redirect with their query",
     "/alat-i-oprema": "equipment",
     "/dokumentacija": "documents",
     "/izvjestaji": "reports",
+    "/kalkulator-isplativosti": "calculator",
     "/postavke": "settings",
   };
   for (const [url, page] of Object.entries(pages)) {
