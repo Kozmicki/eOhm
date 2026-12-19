@@ -16,20 +16,20 @@
   document.querySelectorAll(".modal:not([tabindex])").forEach((modal) => modal.setAttribute("tabindex", "-1"));
 
   const descriptions = {
-    dashboard: "Ovdje pratite interne prihode i troškove, otvorene poslove, aktivnosti i rokove. Kliknite karticu za detaljniji pregled.",
-    clients: "Ovdje unosite i uređujete podatke o klijentima te pregledavate njihovu povijest ponuda, naloga, računa i projekata.",
-    offers: "Ovdje izrađujete ponude, dodajete stavke i pratite njihov status. Prihvaćenu ponudu možete pretvoriti u radni nalog.",
-    "work-orders": "Ovdje planirate poslove i pratite radnike, rokove, sate i utrošeni materijal. Nalog možete preuzeti kao PDF.",
-    services: "Ovdje uređujete cjenik usluga i cijene koje možete koristiti pri izradi ponuda.",
-    projects: "Ovdje pratite projekte, klijente, rokove i internu procjenu prihoda, troškova i rezultata.",
-    invoices: "Ovdje pripremate interne nacrte računa, pratite njihove statuse i evidentirate uplate. Dokumenti nisu fiskalizirani.",
-    materials: "Ovdje unosite materijal i pratite stanje skladišta te ulaze i izlaze zaliha.",
-    suppliers: "Ovdje spremate podatke o dobavljačima i pregledavate povezanu nabavu.",
-    expenses: "Ovdje evidentirate poslovne troškove i pripadajuće priloge radi praćenja rashoda.",
-    equipment: "Ovdje pratite alat i opremu, njihovo stanje, lokaciju, jamstvo i servis.",
-    documents: "Ovdje prenosite i pregledavate poslovne dokumente i druge povezane datoteke.",
-    reports: "Ovdje pregledavate interne poslovne pokazatelje za odabrano razdoblje te ih izvozite u CSV ili PDF.",
-    settings: "Ovdje uređujete podatke obrta i korisnike te procjenjujete isplativost poslova.",
+    dashboard: "Pratite interne prihode i troškove, otvorene poslove, aktivnosti i rokove. Kliknite karticu za detaljniji pregled.",
+    clients: "Unosite i uređujete podatke o klijentima te pregledavate njihovu povijest ponuda, naloga, računa i projekata.",
+    offers: "Izrađujete ponude, dodajete stavke i pratite njihov status. Prihvaćenu ponudu možete pretvoriti u radni nalog.",
+    "work-orders": "Planirate poslove i pratite radnike, rokove, sate i utrošeni materijal. Nalog možete preuzeti kao PDF.",
+    services: "Uređujete cjenik usluga i cijene koje možete koristiti pri izradi ponuda.",
+    projects: "Pratite projekte, klijente, rokove i internu procjenu prihoda, troškova i rezultata.",
+    invoices: "Pripremate interne nacrte računa, pratite njihove statuse i evidentirate uplate. Dokumenti nisu fiskalizirani.",
+    materials: "Unosite materijal i pratite stanje skladišta te ulaze i izlaze zaliha.",
+    suppliers: "Spremate podatke o dobavljačima i pregledavate povezanu nabavu.",
+    expenses: "Evidentirate poslovne troškove i pripadajuće priloge radi praćenja rashoda.",
+    equipment: "Pratite alat i opremu, njihovo stanje, lokaciju, jamstvo i servis.",
+    documents: "Prenosite i pregledavate poslovne dokumente i druge povezane datoteke.",
+    reports: "Pregledavate interne poslovne pokazatelje za odabrano razdoblje te ih izvozite u CSV ili PDF.",
+    settings: "Uređujete podatke obrta i korisnike te procjenjujete isplativost poslova.",
   };
   const description = descriptions[document.body.dataset.page];
   const content = document.querySelector(".dashboard-content > .container-fluid");
