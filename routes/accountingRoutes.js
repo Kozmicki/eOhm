@@ -26,8 +26,6 @@ const decimalField = z.union([z.number().finite().nonnegative(), z.string().rege
 const periodSchema = z.object({
   period: z.string().regex(/^\d{4}-\d{2}$/),
   regime: z.enum(["stvarni", "pausalni"]),
-  manualRevenue: decimalField.optional().default("0"),
-  manualExpenses: decimalField.optional().default("0"),
   personalDeduction: decimalField.optional().default("0"),
   incomeTaxRate: decimalField.optional().default("0"),
   surtaxRate: decimalField.optional().default("0"),

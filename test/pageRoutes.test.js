@@ -153,8 +153,10 @@ test("accounting page lists obligations and explains actions", () => {
   const route = fs.readFileSync(require.resolve("../routes/accountingRoutes.js"), "utf8");
 
   assert.match(accounting, /Mjesečni obračun/);
-  assert.match(accounting, /Primitci za obračun/);
-  assert.match(accounting, /Troškovi za obračun/);
+  assert.doesNotMatch(accounting, /Primitci za obračun/);
+  assert.doesNotMatch(accounting, /Troškovi za obračun/);
+  assert.match(accounting, /const revenue = Number\(autoSummary\.revenue/);
+  assert.match(accounting, /const expenses = Number\(autoSummary\.expenses/);
   assert.match(accounting, /Paušalni režim/);
   assert.match(accounting, /Izlazni PDV/);
   assert.match(accounting, /Mirovinsko osiguranje/);

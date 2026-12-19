@@ -3,8 +3,6 @@ const mongoose = require("mongoose");
 const accountingPeriodSchema = new mongoose.Schema({
   period: { type: String, required: true, unique: true, index: true },
   regime: { type: String, enum: ["stvarni", "pausalni"], default: "stvarni" },
-  manualRevenue: { type: mongoose.Schema.Types.Decimal128, default: "0" },
-  manualExpenses: { type: mongoose.Schema.Types.Decimal128, default: "0" },
   personalDeduction: { type: mongoose.Schema.Types.Decimal128, default: "0" },
   incomeTaxRate: { type: mongoose.Schema.Types.Decimal128, default: "0" },
   surtaxRate: { type: mongoose.Schema.Types.Decimal128, default: "0" },

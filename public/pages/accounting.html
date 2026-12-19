@@ -59,15 +59,6 @@
                       </select>
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label field-help" for="manual-revenue" title="Unesite ukupne stvarne primitke za odabrano razdoblje ako se razlikuju od automatskih uplata iz računa." data-bs-toggle="tooltip">Primitci za obračun (€) <i class="bi bi-info-circle"></i></label>
-                      <input class="form-control" id="manual-revenue" name="manualRevenue" type="number" min="0" step="0.01">
-                    </div>
-                    <div class="col-md-4">
-                      <label class="form-label" for="manual-expenses" title="Unesite priznati iznos poslovnih troškova za razdoblje, izostavljajući privatne isplate i neopravdane troškove.">Troškovi za obračun (€) <i class="bi bi-info-circle"></i></label>
-                      <input class="form-control" id="manual-expenses" name="manualExpenses" type="number" min="0" step="0.01">
-                    </div>
-
-                    <div class="col-md-4">
                       <label class="form-label" for="personal-deduction" title="Unesite godišne ili razmjerne osobne olakšice koje vaš računovođa može priznati u obračunu. Ne znate iznos? Ostavite 0 i provjerite rješenje/godišnji obračun.">Osobne/ostale olakšice (€) <i class="bi bi-info-circle"></i></label>
                       <input class="form-control" id="personal-deduction" name="personalDeduction" type="number" min="0" step="0.01" value="0">
                     </div>
@@ -199,8 +190,8 @@
     }
 
     function calculate() {
-      const revenue = number("manualRevenue");
-      const expenses = number("manualExpenses");
+      const revenue = Number(autoSummary.revenue || 0);
+      const expenses = Number(autoSummary.expenses || 0);
       const taxBase = Math.max(0, revenue - expenses - number("personalDeduction"));
       const incomeTax = form.elements.regime.value === "pausalni"
         ? 0
@@ -225,8 +216,6 @@
 
     function fillPeriod(item, summary) {
       form.elements.regime.value = item?.regime || "stvarni";
-      form.elements.manualRevenue.value = item?.manualRevenue?.$numberDecimal ?? item?.manualRevenue ?? summary.revenue;
-      form.elements.manualExpenses.value = item?.manualExpenses?.$numberDecimal ?? item?.manualExpenses ?? summary.expenses;
       form.elements.personalDeduction.value = item?.personalDeduction?.$numberDecimal ?? item?.personalDeduction ?? "0";
       form.elements.incomeTaxRate.value = item?.incomeTaxRate?.$numberDecimal ?? item?.incomeTaxRate ?? "0";
       form.elements.surtaxRate.value = item?.surtaxRate?.$numberDecimal ?? item?.surtaxRate ?? "0";
@@ -294,8 +283,6 @@
       event.preventDefault();
       const body = Object.fromEntries(new FormData(form));
       body.period = periodInput.value;
-      body.manualRevenue = Number(body.manualRevenue || 0);
-      body.manualExpenses = Number(body.manualExpenses || 0);
       body.personalDeduction = Number(body.personalDeduction || 0);
       body.incomeTaxRate = Number(body.incomeTaxRate || 0);
       body.surtaxRate = Number(body.surtaxRate || 0);
