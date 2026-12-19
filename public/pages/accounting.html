@@ -125,6 +125,7 @@
             <div class="card shadow-sm mb-3">
               <div class="card-body">
                 <h2 class="h5">Automatski podaci</h2>
+                <div id="accounting-load-status" class="small text-muted mb-2">Učitavanje podataka…</div>
                 <div class="d-grid gap-2">
                   <div class="d-flex justify-content-between"><span>Uplate</span><strong id="auto-revenue">0,00 €</strong></div>
                   <div class="d-flex justify-content-between"><span>Poslovni troškovi</span><strong id="auto-expenses">0,00 €</strong></div>
@@ -243,12 +244,35 @@
     async function loadPeriod() {
       const period = periodInput.value;
       if (!period) return;
+      const status = document.querySelector("#accounting-load-status");
+      status.textContent = "Učitavanje podataka…";
       try {
-        const [summaryResult, periodResult] = await Promise.all([
-          ErpApi.get(`/api/accounting/summary?period=${encodeURIComponent(period)}`),
-          ErpApi.get(`/api/accounting/period?period=${encodeURIComponent(period)}`),
-        ]);
-        autoSummary = summaryResult.summary;
+        let summaryResult;
+        let periodResult;
+        try {
+          [summaryResult, periodResult] = await Promise.all([
+            ErpApi.get(`/api/accounting/summary?period=${encodeURIComponent(period)}`),
+            ErpApi.get(`/api/accounting/period?period=${encodeURIComponent(period)}`),
+          ]);
+          status.textContent = "Podaci su učitani iz uplata i troškova.";
+        } catch {
+          const [year, month] = period.split("-").map(Number);
+          const lastDay = new Date(year, month, 0).getDate();
+          const fallback = await ErpApi.get(`/api/reports/summary?from=${period}-01&to=${period}-${String(lastDay).padStart(2, "0")}`);
+          summaryResult = {
+            summary: {
+              revenue: fallback.revenue || 0,
+              expenses: fallback.costs || 0,
+              result: (fallback.revenue || 0) - (fallback.costs || 0),
+              paymentCount: fallback.paymentCount || 0,
+              expenseCount: fallback.expenseCount || 0,
+              categories: {},
+            },
+          };
+          periodResult = await ErpApi.get(`/api/accounting/period?period=${encodeURIComponent(period)}`).catch(() => ({ item: null }));
+          status.textContent = "Podaci su učitani iz izvještaja.";
+        }
+        autoSummary = summaryResult.summary || summaryResult;
         document.querySelector("#auto-revenue").textContent = formatEuro(autoSummary.revenue);
         document.querySelector("#auto-expenses").textContent = formatEuro(autoSummary.expenses);
         document.querySelector("#auto-result").textContent = formatEuro(autoSummary.result);
@@ -259,6 +283,7 @@
           : '<p class="text-muted mb-0">Za odabrano razdoblje nema evidentiranih troškova.</p>';
         fillPeriod(periodResult.item, autoSummary);
       } catch (error) {
+        status.textContent = "Podaci nisu učitani: " + error.message;
         window.showErpMessage?.(error.message);
       }
     }
@@ -290,6 +315,7 @@
     });
     periodInput.addEventListener("change", loadPeriod);
     periodInput.value = new Date().toISOString().slice(0, 7);
+    calculate();
     loadPeriod();
   </script>
 </body>

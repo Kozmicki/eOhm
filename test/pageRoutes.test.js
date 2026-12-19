@@ -167,6 +167,8 @@ test("accounting page lists obligations and explains actions", () => {
   assert.match(route, /Payment\.find/);
   assert.match(route, /Expense\.find/);
   assert.match(route, /AccountingPeriod\.findOneAndUpdate/);
+  assert.match(accounting, /accounting-load-status/);
+  assert.match(accounting, /api\/reports\/summary/);
   assert.match(sidebar, /href="\/knjigovodstvo"/);
 });
 
