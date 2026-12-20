@@ -1,8 +1,9 @@
-window.initLineItems = function initLineItems(containerId) {
+window.initLineItems = function initLineItems(containerId, { catalogueSearch = false } = {}) {
   const container = document.getElementById(containerId);
   const list = container.querySelector("[data-items-list]");
   const addButton = container.querySelector("[data-add-item]");
   let services = [];
+  const searchedRows = new WeakSet();
   const readDecimal = (value) => value && typeof value === "object" && value.$numberDecimal !== undefined
     ? value.$numberDecimal
     : value ?? "";
@@ -60,11 +61,11 @@ window.initLineItems = function initLineItems(containerId) {
       .trim();
   }
 
-  function refreshServiceOptions(categorySelect, serviceSelect, searchInput) {
+  function refreshServiceOptions(categorySelect, serviceSelect, searchInput, searchResults) {
     const selected = serviceSelect.value;
     serviceSelect.replaceChildren(new Option("Ručna stavka", ""));
     const search = normalizeSearch(searchInput?.value);
-    const matches = services.filter((item) => {
+    const matches = searchResults || services.filter((item) => {
       if (categorySelect.value && item.category !== categorySelect.value) return false;
       if (!search) return true;
       return [item.name, item.description, item.category]
@@ -74,7 +75,7 @@ window.initLineItems = function initLineItems(containerId) {
     if (results) {
       results.replaceChildren();
       results.hidden = false;
-      for (const service of matches.slice(0, 8)) {
+      for (const service of catalogueSearch ? matches : matches.slice(0, 8)) {
         const result = document.createElement("button");
         result.type = "button";
         result.className = "list-group-item list-group-item-action text-start";
@@ -132,6 +133,36 @@ window.initLineItems = function initLineItems(containerId) {
     searchResults.hidden = true;
     const serviceSelect = document.createElement("select");
     serviceSelect.className = "form-select service-select d-none";
+    let searchTimer;
+    let searchVersion = 0;
+
+    function searchServices() {
+      if (!catalogueSearch) {
+        refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
+        return;
+      }
+      searchedRows.add(row);
+      const version = ++searchVersion;
+      window.clearTimeout(searchTimer);
+      searchResults.hidden = true;
+      searchTimer = window.setTimeout(async () => {
+        const params = new URLSearchParams({ archived: "false" });
+        if (serviceSearch.value) params.set("search", serviceSearch.value);
+        if (categorySelect.value) params.set("category", categorySelect.value);
+        try {
+          const response = await ErpApi.get(`/api/services?${params}`);
+          if (version !== searchVersion) return;
+          const items = response.items || [];
+          const known = new Map(services.map((service) => [String(service._id), service]));
+          for (const service of items) known.set(String(service._id), service);
+          services = [...known.values()];
+          refreshCategoryOptions(categorySelect);
+          refreshServiceOptions(categorySelect, serviceSelect, serviceSearch, items);
+        } catch (error) {
+          if (version === searchVersion) window.showErpMessage?.(error.message);
+        }
+      }, 150);
+    }
 
     refreshCategoryOptions(categorySelect);
     refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
@@ -183,26 +214,32 @@ window.initLineItems = function initLineItems(containerId) {
       serviceSelect.value = serviceId;
     }
     categorySelect.addEventListener("change", () => {
-      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
+      searchServices();
       updateCategoryDescription();
     });
     serviceSearch.addEventListener("input", () => {
-      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
+      searchServices();
     });
     serviceSearch.addEventListener("focus", () => {
-      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
+      searchServices();
     });
     serviceSearch.addEventListener("click", () => {
-      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
+      searchServices();
     });
     serviceSearch.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") searchResults.hidden = true;
+      if (event.key === "Escape") {
+        searchVersion += 1;
+        window.clearTimeout(searchTimer);
+        searchResults.hidden = true;
+      }
     });
     searchResults.addEventListener("click", (event) => {
       const result = event.target.closest("[data-service-id]");
       if (!result) return;
       const selected = services.find((service) => service._id === result.dataset.serviceId);
       if (!selected) return;
+      searchVersion += 1;
+      window.clearTimeout(searchTimer);
       serviceSearch.value = selected.name;
       serviceSelect.value = selected._id;
       if (selected.category) categorySelect.value = selected.category;
@@ -275,15 +312,17 @@ window.initLineItems = function initLineItems(containerId) {
     addRow();
     list.lastElementChild?.querySelector(".service-search")?.focus();
   });
-  ErpApi.get("/api/services?active=true&archived=false")
+  ErpApi.get(catalogueSearch ? "/api/services?archived=false" : "/api/services?active=true&archived=false")
     .then((response) => {
-      services = response.items || [];
+      const known = new Map((response.items || []).map((service) => [String(service._id), service]));
+      for (const service of services) known.set(String(service._id), service);
+      services = [...known.values()];
       for (const row of list.querySelectorAll(".line-item-row")) {
         const categorySelect = row.querySelector(".category-select");
         const serviceSelect = row.querySelector(".service-select");
         const serviceSearch = row.querySelector(".service-search");
         refreshCategoryOptions(categorySelect);
-        refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
+        if (!searchedRows.has(row)) refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
       }
     })
     .catch((error) => window.showErpMessage?.(error.message));
