@@ -143,8 +143,8 @@ body {
   z-index: 1080;
   top: 100%;
   left: 0;
-  width: 100%;
-  max-height: 260px;
+  width: min(100%, 420px);
+  max-height: 180px;
   overflow-y: auto;
   margin-top: .25rem;
   border: 1px solid #d7e0eb;
@@ -156,15 +156,15 @@ body {
 .service-search-results .list-group-item {
   border-width: 0 0 1px;
   border-radius: 0;
-  padding: .55rem .65rem;
+  padding: .38rem .55rem;
 }
 .service-search-results .list-group-item:last-child { border-bottom-width: 0; }
-.service-search-result-name { color: #1f2937; font-size: .82rem; }
+.service-search-result-name { color: #1f2937; font-size: .78rem; }
 .service-search-result-description {
   color: #64748b;
-  font-size: .75rem;
-  line-height: 1.25;
-  margin-top: .15rem;
+  font-size: .69rem;
+  line-height: 1.15;
+  margin-top: .08rem;
 }
 .service-search-empty {
   padding: .65rem;

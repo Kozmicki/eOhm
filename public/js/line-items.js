@@ -74,7 +74,7 @@ window.initLineItems = function initLineItems(containerId) {
     if (results) {
       results.replaceChildren();
       results.hidden = false;
-      for (const service of matches.slice(0, 20)) {
+      for (const service of matches.slice(0, 8)) {
         const result = document.createElement("button");
         result.type = "button";
         result.className = "list-group-item list-group-item-action text-start";
