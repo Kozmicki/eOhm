@@ -11,7 +11,7 @@ async function loadReport() {
     const report = await ErpApi.get(`/api/reports/summary?${params}`);
     const cards = [
       ["Prihodi", format(report.revenue), "text-success"],
-      ["Troškovi", format(report.costs), "text-danger"],
+      ["Troškovi (uključuju materijal)", format(report.costs), "text-danger"],
       ["Razlika", format(report.profit), "text-primary"],
       ["Interno evidentirani neplaćeni nacrti", format(report.collections.outstanding), "text-warning"],
       ["Interno neplaćeni nacrti", report.collections.count, "text-secondary"],

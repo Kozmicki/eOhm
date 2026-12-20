@@ -7,6 +7,7 @@ const Client = require("../models/Client");
 const User = require("../models/User");
 const Material = require("../models/Material");
 const BusinessSettings = require("../models/BusinessSettings");
+const Expense = require("../models/Expense");
 const offerRoutes = require("../routes/offerRoutes");
 const invoiceRoutes = require("../routes/invoiceRoutes");
 const workOrderRoutes = require("../routes/workOrderRoutes");
@@ -21,6 +22,8 @@ test("linked documents consume stock once and restore it only after the last doc
   const user = await User.create({ name: "Test", email: "test@example.invalid", passwordHash: "unused", role: "administrator" });
   const client = await Client.create({ name: "Test klijent" });
   await BusinessSettings.create({ name: "Test", taxStatus: "nije u sustavu PDV-a" });
+  await Expense.create({ category: "gorivo", description: "Gorivo", amount: "20", date: new Date() });
+  await Expense.create({ category: "ostali poslovni troškovi", description: "Isplata", amount: "100", date: new Date(), isOwnerDraw: true });
   const material = await Material.create({ name: "Ormar", code: "M-1", quantity: "10", salePrice: "20", purchasePrice: "5" });
   const token = jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, { algorithm: "HS256", issuer: "elektro-erp" });
   const app = express();
@@ -54,6 +57,8 @@ test("linked documents consume stock once and restore it only after the last doc
   assert.equal(offer.items[0].unitPrice.$numberDecimal, "20.00");
   let report = await request("GET", "/api/reports/summary");
   assert.equal(report.materialMovements.length, 0);
+  assert.equal(report.costs, 20);
+  assert.equal(report.profit, -20);
   const invoice = (await request("POST", "/api/invoices", {
     client: client.id, offer: offer._id, issueDate: "2026-01-01", dueDate: "2026-12-31",
   })).item;
@@ -61,6 +66,11 @@ test("linked documents consume stock once and restore it only after the last doc
   report = await request("GET", "/api/reports/summary");
   assert.equal(report.materialMovements[0].quantity, 3);
   assert.equal(report.materialMovements[0].value, 15);
+  assert.equal(report.costs, 35);
+  assert.equal(report.profit, -35);
+  const date = new Date();
+  const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  assert.equal(report.monthlyCosts.find((row) => row.month === month).amount, 35);
   await request("PATCH", `/api/offers/${offer._id}/status`, { status: "poslana" });
   await request("PATCH", `/api/offers/${offer._id}/status`, { status: "odbijena" });
   await stock(7);
@@ -87,6 +97,12 @@ test("linked documents consume stock once and restore it only after the last doc
   report = await request("GET", "/api/reports/summary");
   assert.equal(report.materialMovements[0].quantity, 0);
   assert.equal(report.materialMovements[0].value, 0);
+  assert.equal(report.costs, 20);
+  assert.equal(report.profit, -20);
+  assert.equal(report.monthlyCosts.find((row) => row.month === month).amount, 20);
+  const earlierReport = await request("GET", "/api/reports/summary?to=2000-01-01");
+  assert.equal(earlierReport.costs, 0);
+  assert.equal(earlierReport.spentMaterial, 0);
 
   const error = await fetch(`${url}/api/offers`, {
     method: "POST", headers: { "content-type": "application/json" },

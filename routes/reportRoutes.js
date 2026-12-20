@@ -43,9 +43,10 @@ async function buildReport(req) {
     Material.find({}),
   ]);
   const revenue = payments.reduce((sum, item) => sum + toNumber(item.amount), 0);
-  const costs = expenses.reduce((sum, item) => sum + (item.isOwnerDraw ? 0 : toNumber(item.amount)), 0);
+  const expenseCosts = expenses.reduce((sum, item) => sum + (item.isOwnerDraw ? 0 : toNumber(item.amount)), 0);
   const laborHours = orders.reduce((sum, item) => sum + toNumber(item.laborHours), 0);
   const movementRange = range;
+  const monthlyMaterialCosts = new Map();
   const materialMovements = materials.map((material) => {
     const movements = material.movements.filter((movement) =>
       (movement.type === "izlaz" || ["StockAllocationReturn", "WorkOrderReturn", "WorkOrderLegacyReturn"].includes(movement.referenceType))
@@ -56,11 +57,18 @@ async function buildReport(req) {
       if (["WorkOrder", "WorkOrderLegacyReturn"].includes(movement.referenceType)) {
         row.unknownCostQuantity += sign * toNumber(movement.quantity);
       } else {
-        row.value += sign * toNumber(movement.quantity) * toNumber(movement.unitPrice);
+        const cost = sign * toNumber(movement.quantity) * toNumber(movement.unitPrice);
+        row.value += cost;
+        if (movement.date) {
+          const month = `${movement.date.getFullYear()}-${String(movement.date.getMonth() + 1).padStart(2, "0")}`;
+          monthlyMaterialCosts.set(month, (monthlyMaterialCosts.get(month) || 0) + cost);
+        }
       }
       return row;
     }, { material: material.name, quantity: 0, unit: material.unit, value: 0, unknownCostQuantity: 0, count: movements.length });
   }).filter((row) => row.count);
+  const spentMaterial = materialMovements.reduce((sum, movement) => sum + movement.value, 0);
+  const costs = expenseCosts + spentMaterial;
 
   const clientRevenue = new Map();
   for (const invoice of invoices) {
@@ -74,7 +82,7 @@ async function buildReport(req) {
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     monthlyRevenue.set(key, (monthlyRevenue.get(key) || 0) + toNumber(payment.amount));
   }
-  const monthlyCosts = new Map();
+  const monthlyCosts = new Map(monthlyMaterialCosts);
   for (const expense of expenses.filter((item) => !item.isOwnerDraw)) {
     const key = `${expense.date.getFullYear()}-${String(expense.date.getMonth() + 1).padStart(2, "0")}`;
     monthlyCosts.set(key, (monthlyCosts.get(key) || 0) + toNumber(expense.amount));
@@ -114,7 +122,7 @@ async function buildReport(req) {
     costs,
     profit: revenue - costs,
     laborHours,
-    spentMaterial: materialMovements.reduce((sum, movement) => sum + movement.value, 0),
+    spentMaterial,
     materialMovements,
     monthlyRevenue: [...monthlyRevenue].map(([month, amount]) => ({ month, amount })),
     monthlyCosts: [...monthlyCosts].map(([month, amount]) => ({ month, amount })),
@@ -174,7 +182,7 @@ router.get("/pdf", async (req, res, next) => {
     pdf.moveDown();
     pdf.font("ErpSans").fontSize(11)
       .text(`Prihodi: ${report.revenue.toFixed(2)} EUR`)
-      .text(`Troškovi: ${report.costs.toFixed(2)} EUR`)
+      .text(`Troškovi (uključuju materijal): ${report.costs.toFixed(2)} EUR`)
       .text(`Razlika: ${report.profit.toFixed(2)} EUR`)
       .text(`Interno evidentirani neplaćeni nacrti: ${report.collections.outstanding.toFixed(2)} EUR`)
       .text(`Radni sati: ${report.laborHours.toFixed(2)}`)
