@@ -1,10 +1,10 @@
 const express = require("express");
 const fs = require("fs");
-const path = require("path");
 const mongoose = require("mongoose");
 const Expense = require("../models/Expense");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { upload, verifyFileSignature } = require("../middleware/upload");
+const { getStoredFilePath, resolveStoredFilePath } = require("../utils/storage");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -62,7 +62,7 @@ router.post("/", upload.single("attachment"), async (req, res, next) => {
     if (req.file) verifyFileSignature(req.file);
     const item = await Expense.create({
       ...normalizeExpenseRelations(req.body),
-      invoiceDocument: req.file ? path.relative(path.join(__dirname, ".."), req.file.path).replace(/\\/g, "/") : "",
+      invoiceDocument: req.file ? getStoredFilePath(req.file.path) : "",
     });
     res.status(201).json({ success: true, item });
   } catch (error) {
@@ -76,7 +76,7 @@ router.get("/:id/attachment", async (req, res, next) => {
     const item = await Expense.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Trošak nije pronađen." });
     if (!item.invoiceDocument) return res.status(404).json({ success: false, message: "Trošak nema PDF prilog." });
-    const file = path.join(__dirname, "..", item.invoiceDocument);
+    const file = resolveStoredFilePath(item.invoiceDocument);
     if (!fs.existsSync(file)) return res.status(404).json({ success: false, message: "PDF prilog nije dostupan." });
     res.download(file, `${item.id}-prilog.pdf`);
   } catch (error) { next(error); }

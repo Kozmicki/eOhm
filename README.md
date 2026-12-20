@@ -1,5 +1,18 @@
 # eOhm instalacije
 
+## Electron aplikacija
+
+Za razvojni desktop način rada instalirajte ovisnosti i pokrenite:
+
+```sh
+npm install
+npm run electron
+```
+
+Za izradu instalacijskog paketa za trenutačni operacijski sustav pokrenite `npm run dist`. Izlaz se sprema u direktorij `dist/`; za Windows, macOS i Linux paket treba izraditi na odgovarajućem operacijskom sustavu.
+
+Electron aplikacija koristi postojeći Express poslužitelj i MongoDB bazu. U razvojnom načinu koristi `.env` iz korijena projekta. Instalirana aplikacija koristi `.env` u korisničkom direktoriju aplikacije; pri prvom pokretanju stvara predložak i otvara ga za uređivanje. Postavite MongoDB URI i zamijenite sve tri tajne jedinstvenim vrijednostima od najmanje 32 znaka, a zatim ponovno pokrenite aplikaciju. Nemojte dijeliti niti commitati `.env`.
+
 ## Namjena
 
 Aplikacija eOhm instalacije namijenjena je svakodnevnom internom upravljanju električarskim obrtom. Objedinjuje poslovne podatke kako bi korisnik mogao pratiti klijente, ponude, poslove, materijal, troškove i opremu na jednom mjestu, pripremati dokumente te pregledavati poslovne pokazatelje.

@@ -1,9 +1,9 @@
 const express = require("express");
-const path = require("path");
 const fs = require("fs");
 const Document = require("../models/Document");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { upload, verifyFileSignature } = require("../middleware/upload");
+const { getStoredFilePath, resolveStoredFilePath } = require("../utils/storage");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -26,7 +26,7 @@ router.post("/", upload.single("file"), async (req, res, next) => {
       client: req.body.client || null,
       project: req.body.project || null,
       workOrder: req.body.workOrder || null,
-      filePath: path.relative(path.join(__dirname, ".."), req.file.path).replace(/\\/g, "/"),
+      filePath: getStoredFilePath(req.file.path),
       mimeType: req.file.mimetype,
       size: req.file.size,
     });
@@ -38,7 +38,7 @@ router.get("/:id/download", async (req, res, next) => {
   try {
     const item = await Document.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Dokument nije pronađen." });
-    const filePath = path.join(__dirname, "..", item.filePath);
+    const filePath = resolveStoredFilePath(item.filePath);
     if (!fs.existsSync(filePath)) return res.status(404).json({ success: false, message: "Datoteka više nije dostupna." });
     res.download(filePath, item.name);
   } catch (error) { next(error); }
@@ -57,7 +57,7 @@ router.post("/:id/permanent-delete", requireRole("administrator"), async (req, r
     const item = await Document.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Dokument nije pronađen." });
     if (item.filePath) {
-      const filePath = path.join(__dirname, "..", item.filePath);
+      const filePath = resolveStoredFilePath(item.filePath);
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     }
     await Document.findByIdAndDelete(item.id);

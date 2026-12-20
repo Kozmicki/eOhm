@@ -2,9 +2,11 @@
   "name": "elektro-erp",
   "version": "1.0.0",
   "description": "Profesionalni ERP sustav za električarski obrt",
-  "main": "server.js",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "node --watch --watch-path=public --watch-path=server.js --watch-path=routes --watch-path=models --watch-path=services server.js",
+    "electron": "electron .",
+    "dist": "electron-builder",
     "start": "node server.js",
     "test": "node --test"
   },
@@ -12,6 +14,32 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
+  "build": {
+    "appId": "hr.eohm.desktop",
+    "productName": "eOhm instalacije",
+    "files": [
+      "**/*",
+      "!**/.env",
+      "!**/.env.example",
+      "!**/storage/**",
+      "!**/test/**",
+      "!**/.gitignore",
+      "!**/README.md",
+      "electron/env.example"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "connect-mongo": "^6.0.0",
@@ -27,5 +55,9 @@
     "multer": "^2.5.0",
     "pdfkit": "^0.21.0",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   }
 }
