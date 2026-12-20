@@ -5,17 +5,18 @@ const vm = require("node:vm");
 
 test("reports display filtered expenses safely below material usage", async () => {
   const nodes = {};
-  for (const id of ["from", "to", "report-cards", "client-revenue", "project-profitability", "service-usage", "material-usage", "report-expenses", "load-report", "invoice-export", "expense-export", "pdf-export"]) {
+  for (const id of ["from", "to", "report-cards", "client-revenue", "project-profitability", "service-usage", "material-usage-section", "material-usage", "report-expenses", "load-report", "invoice-export", "expense-export", "pdf-export"]) {
     nodes[`#${id}`] = { value: "", innerHTML: "", addEventListener() {} };
   }
+  const report = {
+    revenue: 0, costs: 12.5, profit: -12.5, laborHours: 0, spentMaterial: 0,
+    collections: { outstanding: 0, count: 0 }, clientRevenue: [], projectPerformance: [], serviceUsage: [], materialMovements: [],
+    expenses: [{ date: "2026-03-10T12:00:00Z", category: "gorivo", description: "<test>", amount: 12.5 }],
+    liabilities: [{ period: "2026-03", amount: 52.3 }],
+  };
   const context = {
     document: { querySelector: (selector) => nodes[selector] },
-    ErpApi: { get: async () => ({
-      revenue: 0, costs: 12.5, profit: -12.5, laborHours: 0, spentMaterial: 0,
-      collections: { outstanding: 0, count: 0 }, clientRevenue: [], projectPerformance: [], serviceUsage: [], materialMovements: [],
-      expenses: [{ date: "2026-03-10T12:00:00Z", category: "gorivo", description: "<test>", amount: 12.5 }],
-      liabilities: [{ period: "2026-03", amount: 52.3 }],
-    }) },
+    ErpApi: { get: async () => report },
     escapeErpHtml: (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
     URLSearchParams, Intl,
   };
@@ -28,6 +29,23 @@ test("reports display filtered expenses safely below material usage", async () =
   assert.match(nodes["#report-expenses"].innerHTML, /Procjena obveze/);
   assert.match(nodes["#report-expenses"].innerHTML, /2026-03/);
   assert.match(nodes["#report-expenses"].innerHTML, /52,30/);
+  assert.equal(nodes["#material-usage-section"].hidden, true);
+  report.materialMovements = [
+    { material: "Kabel", quantity: 0, unit: "metar", value: 0, unknownCostQuantity: 0 },
+    { material: "Ormar", quantity: 0, unit: "komad", value: 0, unknownCostQuantity: 0 },
+  ];
+  await context.loadReport();
+  assert.equal(nodes["#material-usage-section"].hidden, true);
+  report.materialMovements[1].quantity = 1;
+  await context.loadReport();
+  assert.equal(nodes["#material-usage-section"].hidden, false);
+  report.materialMovements[1].quantity = -1;
+  await context.loadReport();
+  assert.equal(nodes["#material-usage-section"].hidden, false);
+  report.materialMovements[1].quantity = 0;
+  await context.loadReport();
+  assert.equal(nodes["#material-usage-section"].hidden, true);
+  assert.match(nodes["#report-expenses"].innerHTML, /gorivo/);
   const html = fs.readFileSync(require.resolve("../public/pages/reports.html"), "utf8");
   assert.ok(html.indexOf('id="material-usage"') < html.indexOf('id="report-expenses"'));
 });
