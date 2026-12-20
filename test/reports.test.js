@@ -5,7 +5,7 @@ const vm = require("node:vm");
 
 test("reports display filtered expenses safely below material usage", async () => {
   const nodes = {};
-  for (const id of ["from", "to", "report-cards", "client-revenue", "project-profitability", "service-usage", "material-usage-section", "material-usage", "report-expenses", "load-report", "invoice-export", "expense-export", "pdf-export"]) {
+  for (const id of ["from", "to", "report-cards", "client-revenue", "project-profitability", "service-usage", "material-usage", "report-expenses", "load-report", "invoice-export", "expense-export", "pdf-export"]) {
     nodes[`#${id}`] = { value: "", innerHTML: "", addEventListener() {} };
   }
   const report = {
@@ -29,22 +29,23 @@ test("reports display filtered expenses safely below material usage", async () =
   assert.match(nodes["#report-expenses"].innerHTML, /Procjena obveze/);
   assert.match(nodes["#report-expenses"].innerHTML, /2026-03/);
   assert.match(nodes["#report-expenses"].innerHTML, /52,30/);
-  assert.equal(nodes["#material-usage-section"].hidden, true);
+  assert.match(nodes["#material-usage"].innerHTML, /Nema podataka\./);
   report.materialMovements = [
     { material: "Kabel", quantity: 0, unit: "metar", value: 0, unknownCostQuantity: 0 },
     { material: "Ormar", quantity: 0, unit: "komad", value: 0, unknownCostQuantity: 0 },
   ];
   await context.loadReport();
-  assert.equal(nodes["#material-usage-section"].hidden, true);
+  assert.match(nodes["#material-usage"].innerHTML, /Nema podataka\./);
   report.materialMovements[1].quantity = 1;
   await context.loadReport();
-  assert.equal(nodes["#material-usage-section"].hidden, false);
+  assert.match(nodes["#material-usage"].innerHTML, /Ormar/);
+  assert.doesNotMatch(nodes["#material-usage"].innerHTML, /Nema podataka\./);
   report.materialMovements[1].quantity = -1;
   await context.loadReport();
-  assert.equal(nodes["#material-usage-section"].hidden, false);
+  assert.match(nodes["#material-usage"].innerHTML, /Ormar/);
   report.materialMovements[1].quantity = 0;
   await context.loadReport();
-  assert.equal(nodes["#material-usage-section"].hidden, true);
+  assert.match(nodes["#material-usage"].innerHTML, /Nema podataka\./);
   assert.match(nodes["#report-expenses"].innerHTML, /gorivo/);
   const html = fs.readFileSync(require.resolve("../public/pages/reports.html"), "utf8");
   assert.ok(html.indexOf('id="material-usage"') < html.indexOf('id="report-expenses"'));
