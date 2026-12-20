@@ -273,7 +273,7 @@ window.initCrud = function initCrud(config) {
     }
   });
 
-  search?.addEventListener("input", () => window.clearTimeout(state.searchTimer) || (state.searchTimer = window.setTimeout(load, 250)));
+  search?.addEventListener("input", () => window.clearTimeout(state.searchTimer) || (state.searchTimer = window.setTimeout(load, 150)));
   viewFilter?.addEventListener("change", load);
   window.addEventListener("erp:auth", () => {
     if (!canWrite()) document.querySelector("#new-button")?.setAttribute("hidden", "");

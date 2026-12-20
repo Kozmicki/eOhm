@@ -52,11 +52,15 @@ test("PDF business names replace eOhm variants with Electron", () => {
 test("services table and search include descriptions", () => {
   const html = fs.readFileSync(require.resolve("../public/pages/services.html"), "utf8");
   const model = fs.readFileSync(require.resolve("../models/Service.js"), "utf8");
+  const route = fs.readFileSync(require.resolve("../routes/serviceRoutes.js"), "utf8");
 
   assert.match(html, /<th>Opis<\/th>/);
   assert.match(html, /\{ name: "description" \}/);
   assert.match(html, /placeholder="Pretražite usluge i opise"/);
   assert.match(model, /name: "text", description: "text"/);
+  assert.match(route, /\{ name: searchRegex \}/);
+  assert.match(route, /\{ description: searchRegex \}/);
+  assert.match(route, /\{ category: searchRegex \}/);
 });
 
 test("admin-only permanent delete is available in generic CRUD", () => {

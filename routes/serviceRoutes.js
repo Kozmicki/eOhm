@@ -22,7 +22,15 @@ router.get("/", async (req, res, next) => {
     const query = { archived: req.query.archived === "true" };
     if (req.query.active !== undefined) query.active = req.query.active === "true";
     if (req.query.category) query.category = req.query.category;
-    if (req.query.search) query.$text = { $search: String(req.query.search) };
+    if (req.query.search) {
+      const escapedSearch = String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const searchRegex = new RegExp(escapedSearch, "i");
+      query.$or = [
+        { name: searchRegex },
+        { description: searchRegex },
+        { category: searchRegex },
+      ];
+    }
     const items = await Service.find(query).sort({ category: 1, name: 1 }).limit(1000);
     res.json({ success: true, items });
   } catch (error) { next(error); }
