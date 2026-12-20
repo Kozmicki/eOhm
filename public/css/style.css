@@ -137,6 +137,17 @@ body {
 .metric-more { display: block; margin-top: .75rem; color: #2563eb; font-size: .8rem; font-weight: 600; }
 .crud-table th { white-space: nowrap; background: #f8fafc; }
 .crud-table td { vertical-align: middle; }
+.compact-action {
+  width: 2.05rem;
+  height: 2.05rem;
+  padding: 0;
+  margin-right: .18rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: .45rem;
+  line-height: 1;
+}
+.compact-action i { font-size: .9rem; }
 .invoice-overview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

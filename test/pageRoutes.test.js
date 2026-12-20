@@ -91,6 +91,7 @@ test("invoice overview summarizes totals and supports invoice search", () => {
   const invoices = fs.readFileSync(require.resolve("../public/js/invoices.js"), "utf8");
   const route = fs.readFileSync(require.resolve("../routes/invoiceRoutes.js"), "utf8");
   const crud = fs.readFileSync(require.resolve("../public/js/generic-crud.js"), "utf8");
+  const css = fs.readFileSync(require.resolve("../public/css/style.css"), "utf8");
 
   assert.match(html, /invoice-summary-total/);
   assert.match(html, /invoice-summary-paid/);
@@ -99,6 +100,9 @@ test("invoice overview summarizes totals and supports invoice search", () => {
   assert.match(route, /matchingClients/);
   assert.match(route, /paymentStatus: regex/);
   assert.match(crud, /Neplaćeni računi/);
+  assert.match(invoices, /compact: true/);
+  assert.match(crud, /compact-action/);
+  assert.match(css, /\.compact-action/);
 });
 
 test("invoice creation loads items from selected offer", () => {

@@ -162,12 +162,12 @@ initCrud({
     invoiceLines.setOfferLocked(Boolean(item.offer));
   },
   actions: [
-    { name: "pdf", label: "PDF" },
-    { name: "ready", label: "Spremi za izdavanje", when: (item) => item.status === "nacrt", managerOnly: true },
-    { name: "draft", label: "Vrati u nacrt", when: (item) => item.status === "spreman_za_izdavanje", managerOnly: true },
-    { name: "cancel", label: "Storniraj", when: (item) => ["nacrt", "spreman_za_izdavanje"].includes(item.status) && Number(item.paidAmount?.$numberDecimal || item.paidAmount || 0) === 0, managerOnly: true },
-    { name: "payment", label: "Interna uplata", when: (item) => !["odbijen", "storniran"].includes(item.status) && item.paymentStatus !== "plaćen" },
-    { name: "responses", label: "Odgovori", when: (item) => item.externalResponses?.length > 0 },
+    { name: "pdf", label: "PDF", icon: "file-earmark-pdf", compact: true },
+    { name: "ready", label: "Spremi za izdavanje", icon: "check2-circle", compact: true, when: (item) => item.status === "nacrt", managerOnly: true },
+    { name: "draft", label: "Vrati u nacrt", icon: "arrow-counterclockwise", compact: true, when: (item) => item.status === "spreman_za_izdavanje", managerOnly: true },
+    { name: "cancel", label: "Storniraj", icon: "x-circle", compact: true, when: (item) => ["nacrt", "spreman_za_izdavanje"].includes(item.status) && Number(item.paidAmount?.$numberDecimal || item.paidAmount || 0) === 0, managerOnly: true },
+    { name: "payment", label: "Interna uplata", icon: "cash-stack", compact: true, when: (item) => !["odbijen", "storniran"].includes(item.status) && item.paymentStatus !== "plaćen" },
+    { name: "responses", label: "Odgovori", icon: "chat-left-text", compact: true, when: (item) => item.externalResponses?.length > 0 },
   ],
   async onAction(action, item, { reload, flash }) {
     if (action === "pdf") {
