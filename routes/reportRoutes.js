@@ -9,6 +9,7 @@ const Material = require("../models/Material");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { toNumber } = require("../services/calculationService");
 const { registerPdfFonts } = require("../services/pdfFonts");
+const { estimatedLiabilities } = require("../services/accountingService");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -34,13 +35,14 @@ function dateFilter(req) {
 
 async function buildReport(req) {
   const range = dateFilter(req);
-  const [invoices, payments, expenses, projects, orders, materials] = await Promise.all([
+  const [invoices, payments, expenses, projects, orders, materials, liabilities] = await Promise.all([
     Invoice.find({ archived: false, status: { $nin: ["odbijen", "storniran"] }, ...(range ? { issueDate: range } : {}) }).populate("client", "name"),
     Payment.find(range ? { date: range } : {}),
     Expense.find({ archived: false, ...(range ? { date: range } : {}) }),
     Project.find({ archived: false }).populate("client", "name"),
     WorkOrder.find({ archived: false, ...(range ? { actualStart: range } : {}) }).populate("client", "name"),
     Material.find({}),
+    estimatedLiabilities(req.query.from, req.query.to),
   ]);
   const revenue = payments.reduce((sum, item) => sum + toNumber(item.amount), 0);
   const expenseCosts = expenses.reduce((sum, item) => sum + (item.isOwnerDraw ? 0 : toNumber(item.amount)), 0);
@@ -68,7 +70,8 @@ async function buildReport(req) {
     }, { material: material.name, quantity: 0, unit: material.unit, value: 0, unknownCostQuantity: 0, count: movements.length });
   }).filter((row) => row.count);
   const spentMaterial = materialMovements.reduce((sum, movement) => sum + movement.value, 0);
-  const costs = expenseCosts + spentMaterial;
+  const estimatedLiability = liabilities.reduce((sum, item) => sum + item.amount, 0);
+  const costs = expenseCosts + spentMaterial + estimatedLiability;
 
   const clientRevenue = new Map();
   for (const invoice of invoices) {
@@ -86,6 +89,9 @@ async function buildReport(req) {
   for (const expense of expenses.filter((item) => !item.isOwnerDraw)) {
     const key = `${expense.date.getFullYear()}-${String(expense.date.getMonth() + 1).padStart(2, "0")}`;
     monthlyCosts.set(key, (monthlyCosts.get(key) || 0) + toNumber(expense.amount));
+  }
+  for (const liability of liabilities) {
+    monthlyCosts.set(liability.period, (monthlyCosts.get(liability.period) || 0) + liability.amount);
   }
 
   const serviceUsage = new Map();
@@ -122,7 +128,10 @@ async function buildReport(req) {
     costs,
     profit: revenue - costs,
     laborHours,
+    expenseCosts,
     spentMaterial,
+    estimatedLiability,
+    liabilities,
     materialMovements,
     expenses: expenses.filter((item) => !item.isOwnerDraw)
       .sort((a, b) => b.date - a.date)
@@ -185,15 +194,23 @@ router.get("/pdf", async (req, res, next) => {
     pdf.moveDown();
     pdf.font("ErpSans").fontSize(11)
       .text(`Prihodi: ${report.revenue.toFixed(2)} EUR`)
-      .text(`Troškovi (uključuju materijal): ${report.costs.toFixed(2)} EUR`)
+      .text(`Troškovi (uključuju materijal i procijenjene obveze): ${report.costs.toFixed(2)} EUR`)
       .text(`Razlika: ${report.profit.toFixed(2)} EUR`)
       .text(`Interno evidentirani neplaćeni nacrti: ${report.collections.outstanding.toFixed(2)} EUR`)
       .text(`Radni sati: ${report.laborHours.toFixed(2)}`)
       .text(`Utrošeni materijal: ${report.spentMaterial.toFixed(2)} EUR`);
+    pdf.text(`Procijenjene obveze: ${report.estimatedLiability.toFixed(2)} EUR`);
     pdf.moveDown().font("ErpSans-Bold").text("Utrošeni materijal");
     pdf.font("ErpSans").fontSize(9);
     for (const material of report.materialMovements) {
       pdf.text(`${material.material} · ${material.quantity.toFixed(2)} ${material.unit} · Poznati nabavni trošak ${material.value.toFixed(2)} EUR${material.unknownCostQuantity ? ` · Nepoznat trošak za ${material.unknownCostQuantity.toFixed(2)} ${material.unit}` : ""}`);
+    }
+    if (report.liabilities.length) {
+      pdf.moveDown().font("ErpSans-Bold").text("Procijenjene obveze");
+      pdf.font("ErpSans").fontSize(9);
+      for (const liability of report.liabilities) {
+        pdf.text(`${liability.period} · ${liability.amount.toFixed(2)} EUR`);
+      }
     }
     pdf.moveDown().font("ErpSans-Bold").text("Profitabilnost projekata");
     pdf.font("ErpSans").fontSize(9);

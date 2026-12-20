@@ -43,4 +43,6 @@ Ponuda prikazuje prodajne cijene materijala, ali ne skida zalihu dok nije prihva
 
 Izvještaj prikazuje kretanja materijala, poznati nabavni trošak i popis evidentiranih poslovnih troškova u odabranom razdoblju. Poznati trošak materijala pribraja se troškovima samo u izvještaju; ako je njegova nabava već unesena kao trošak, oba se iznosa pribrajaju. Za starije izdatke radnih naloga nabavna cijena nije pouzdano evidentirana pa je njihov trošak označen kao nepoznat i nije uključen u zbroj.
 
+Troškovi izvještaja uključuju i ukupno procijenjene obveze za spremljene mjesečne obračune koji se preklapaju s odabranim razdobljem; za dio mjeseca uzima se cijela mjesečna procjena. Procjene se računaju prema aktualnim uplatama i poslovnim troškovima cijelog mjeseca i uključuju već plaćene iznose. Ako su plaćene obveze već evidentirane kao trošak, pribrajaju se oba iznosa. Iznose procjena u izvještajima vide administratori i menadžeri.
+
 Za promjene zaliha na dokumentima i povezivanje ponuda, računa i naloga potrebna je MongoDB replika (ili drugi MongoDB poslužitelj koji podržava transakcije). Bez podrške za transakcije operacija se odbija bez promjene zaliha.

@@ -230,8 +230,8 @@ test("accounting page lists obligations and explains actions", () => {
   assert.match(accounting, /Mjesečni obračun/);
   assert.doesNotMatch(accounting, /Primitci za obračun/);
   assert.doesNotMatch(accounting, /Troškovi za obračun/);
-  assert.match(accounting, /const revenue = Number\(autoSummary\.revenue/);
-  assert.match(accounting, /const expenses = Number\(autoSummary\.expenses/);
+  assert.match(accounting, /calculateAccountingLiability\(autoSummary, values\)/);
+  assert.match(accounting, /fallback\.expenseCosts/);
   assert.match(accounting, /Paušalni režim/);
   assert.match(accounting, /Izlazni PDV/);
   assert.match(accounting, /Mirovinsko osiguranje/);

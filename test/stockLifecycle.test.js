@@ -8,10 +8,14 @@ const User = require("../models/User");
 const Material = require("../models/Material");
 const BusinessSettings = require("../models/BusinessSettings");
 const Expense = require("../models/Expense");
+const AccountingPeriod = require("../models/AccountingPeriod");
+const Payment = require("../models/Payment");
 const offerRoutes = require("../routes/offerRoutes");
 const invoiceRoutes = require("../routes/invoiceRoutes");
 const workOrderRoutes = require("../routes/workOrderRoutes");
 const reportRoutes = require("../routes/reportRoutes");
+const accountingRoutes = require("../routes/accountingRoutes");
+const calculateAccountingLiability = require("../public/js/accounting-calculation");
 const { errorHandler } = require("../middleware/errorHandler");
 
 test("linked documents consume stock once and restore it only after the last document", { skip: !process.env.TEST_MONGO_URI }, async (t) => {
@@ -20,19 +24,26 @@ test("linked documents consume stock once and restore it only after the last doc
   t.after(async () => { await mongoose.connection.db.dropDatabase(); await mongoose.disconnect(); });
   process.env.JWT_SECRET = "test-only-stock-lifecycle-secret";
   const user = await User.create({ name: "Test", email: "test@example.invalid", passwordHash: "unused", role: "administrator" });
+  const manager = await User.create({ name: "Manager", email: "manager@example.invalid", passwordHash: "unused", role: "manager" });
   const client = await Client.create({ name: "Test klijent" });
   await BusinessSettings.create({ name: "Test", taxStatus: "nije u sustavu PDV-a" });
   await Expense.create({ category: "gorivo", description: "Gorivo", amount: "20", date: new Date() });
   await Expense.create({ category: "ostali poslovni troškovi", description: "Isplata", amount: "100", date: new Date(), isOwnerDraw: true });
   const material = await Material.create({ name: "Ormar", code: "M-1", quantity: "10", salePrice: "20", purchasePrice: "5" });
   const token = jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, { algorithm: "HS256", issuer: "elektro-erp" });
+  const managerToken = jwt.sign({ sub: manager.id, role: manager.role }, process.env.JWT_SECRET, { algorithm: "HS256", issuer: "elektro-erp" });
   const app = express();
   app.use(express.json());
-  app.use((req, res, next) => { req.session = { user: { id: user.id, role: user.role }, authToken: token }; next(); });
+  app.use((req, res, next) => {
+    const selected = req.headers["x-test-manager"] ? manager : user;
+    req.session = { user: { id: selected.id, role: selected.role }, authToken: selected === manager ? managerToken : token };
+    next();
+  });
   app.use("/api/offers", offerRoutes);
   app.use("/api/invoices", invoiceRoutes);
   app.use("/api/work-orders", workOrderRoutes);
   app.use("/api/reports", reportRoutes);
+  app.use("/api/accounting", accountingRoutes);
   app.use(errorHandler);
   const server = await new Promise((resolve) => {
     const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
@@ -198,4 +209,34 @@ test("linked documents consume stock once and restore it only after the last doc
   await stock(8);
   await Promise.all(simultaneousInvoices.map(({ item }) => request("PATCH", `/api/invoices/${item._id}/status`, { status: "storniran" })));
   await stock(10);
+
+  await Payment.create({ invoice: invoice._id, amount: "1000", date: new Date(2024, 1, 2, 12) });
+  await Expense.create({ category: "gorivo", description: "Veljača", amount: "200", date: new Date(2024, 1, 2, 12) });
+  await AccountingPeriod.create([
+    { period: "2024-02", regime: "stvarni", personalDeduction: "100", incomeTaxRate: "20", surtaxRate: "10",
+      vatOutput: "25", vatInput: "10", pensionContribution: "30", healthContribution: "20", otherContributions: "5", paidAmount: "50" },
+    { period: "2024-03", regime: "pausalni", fixedTaxAmount: "40", healthContribution: "10" },
+  ]);
+  const partial = await request("GET", "/api/reports/summary?from=2024-02-15&to=2024-02-18");
+  const accountingSummary = (await request("GET", "/api/accounting/summary?period=2024-02")).summary;
+  const storedPeriod = await AccountingPeriod.findOne({ period: "2024-02" });
+  assert.equal(calculateAccountingLiability(accountingSummary, storedPeriod).total, partial.estimatedLiability);
+  assert.equal(partial.revenue, 0);
+  assert.equal(partial.expenseCosts, 0);
+  assert.equal(partial.estimatedLiability, 224);
+  assert.equal(partial.costs, 224);
+  assert.equal(partial.profit, -224);
+  assert.deepEqual(partial.liabilities, [{ period: "2024-02", amount: 224 }]);
+  assert.equal(partial.monthlyCosts.find((row) => row.month === "2024-02").amount, 224);
+  const all = await request("GET", "/api/reports/summary");
+  assert.equal(all.estimatedLiability, 274);
+  assert.equal(all.costs, 494);
+  const managerReport = await fetch(`${url}/api/reports/summary?from=2024-03-01&to=2024-03-31`, { headers: { "x-test-manager": "1" } });
+  assert.equal(managerReport.status, 200);
+  assert.equal((await managerReport.json()).estimatedLiability, 50);
+  const noSavedMonth = await request("GET", "/api/reports/summary?from=2024-04-01&to=2024-04-30");
+  assert.equal(noSavedMonth.estimatedLiability, 0);
+  const pdf = await fetch(`${url}/api/reports/pdf?from=2024-02-15&to=2024-02-18`);
+  assert.equal(pdf.status, 200);
+  assert.equal((await pdf.arrayBuffer()).byteLength > 0, true);
 });

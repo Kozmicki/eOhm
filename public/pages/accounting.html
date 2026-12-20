@@ -154,6 +154,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/main.js"></script>
+  <script src="/js/accounting-calculation.js"></script>
   <script>
     if (window.bootstrap?.Tooltip) {
       document.querySelectorAll("[data-bs-toggle=\"tooltip\"]").forEach((element) => {
@@ -165,33 +166,17 @@
     const formatEuro = (value) => new Intl.NumberFormat("hr-HR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value || 0)) + " €";
     let autoSummary = { revenue: 0, expenses: 0, result: 0, paymentCount: 0, expenseCount: 0, categories: {} };
 
-    function number(name) {
-      return Number(form.elements[name]?.value || 0);
-    }
-
     function calculate() {
-      const revenue = Number(autoSummary.revenue || 0);
-      const expenses = Number(autoSummary.expenses || 0);
-      const taxBase = Math.max(0, revenue - expenses - number("personalDeduction"));
-      const incomeTax = form.elements.regime.value === "pausalni"
-        ? 0
-        : taxBase * number("incomeTaxRate") / 100;
-      const surtax = incomeTax * number("surtaxRate") / 100;
-      const vatDue = Math.max(0, number("vatOutput") - number("vatInput"));
-      const pension = number("pensionContribution");
-      const health = number("healthContribution");
-      const other = number("otherContributions");
-      const fixedTax = form.elements.regime.value === "pausalni" ? number("fixedTaxAmount") : 0;
-      const total = incomeTax + surtax + vatDue + pension + health + other + fixedTax;
-      const paid = number("paidAmount");
-      document.querySelector("#tax-base").textContent = formatEuro(taxBase);
-      document.querySelector("#income-tax").textContent = formatEuro(incomeTax);
-      document.querySelector("#surtax").textContent = formatEuro(surtax);
-      document.querySelector("#vat-due").textContent = formatEuro(vatDue);
-      document.querySelector("#total-liability").textContent = formatEuro(total);
-      document.querySelector("#already-paid").textContent = formatEuro(paid);
-      document.querySelector("#outstanding").textContent = formatEuro(Math.max(0, total - paid));
-      document.querySelector("#net-result").textContent = formatEuro(revenue - expenses - total);
+      const values = Object.fromEntries([...form.elements].filter((element) => element.name).map((element) => [element.name, element.value]));
+      const result = calculateAccountingLiability(autoSummary, values);
+      document.querySelector("#tax-base").textContent = formatEuro(result.taxBase);
+      document.querySelector("#income-tax").textContent = formatEuro(result.incomeTax);
+      document.querySelector("#surtax").textContent = formatEuro(result.surtax);
+      document.querySelector("#vat-due").textContent = formatEuro(result.vatDue);
+      document.querySelector("#total-liability").textContent = formatEuro(result.total);
+      document.querySelector("#already-paid").textContent = formatEuro(result.paid);
+      document.querySelector("#outstanding").textContent = formatEuro(result.outstanding);
+      document.querySelector("#net-result").textContent = formatEuro(result.netResult);
     }
 
     function fillPeriod(item, summary) {
@@ -231,8 +216,8 @@
           summaryResult = {
             summary: {
               revenue: fallback.revenue || 0,
-              expenses: fallback.costs || 0,
-              result: (fallback.revenue || 0) - (fallback.costs || 0),
+              expenses: fallback.expenseCosts || 0,
+              result: (fallback.revenue || 0) - (fallback.expenseCosts || 0),
               paymentCount: fallback.paymentCount || 0,
               expenseCount: fallback.expenseCount || 0,
               categories: {},

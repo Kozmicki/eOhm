@@ -5,21 +5,10 @@ const Payment = require("../models/Payment");
 const Expense = require("../models/Expense");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { toNumber } = require("../services/calculationService");
+const { periodRange } = require("../services/accountingService");
 
 const router = express.Router();
 router.use(requireAuth, requireRole("administrator"));
-
-function periodRange(period) {
-  if (!/^\d{4}-\d{2}$/.test(String(period || ""))) {
-    throw Object.assign(new Error("Neispravno razdoblje. Odaberite mjesec u obliku GGGG-MM."), { status: 400 });
-  }
-  const [year, month] = period.split("-").map(Number);
-  if (month < 1 || month > 12) throw Object.assign(new Error("Neispravno razdoblje."), { status: 400 });
-  return {
-    $gte: new Date(year, month - 1, 1),
-    $lte: new Date(year, month, 1),
-  };
-}
 
 const decimalField = z.union([z.number().finite().nonnegative(), z.string().regex(/^\d+(?:[.,]\d{1,2})?$/)]);
 
