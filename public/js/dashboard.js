@@ -31,26 +31,6 @@ async function loadDashboard() {
       const monthlyRevenue = new Map(report.monthlyRevenue.map((entry) => [entry.month, entry.amount]));
       new Chart(monthlyCanvas, { type: "line", data: { labels: data.monthlyRevenue.map((entry) => entry.month), datasets: [{ label: "Interno evidentirani prihodi", data: data.monthlyRevenue.map((entry) => monthlyRevenue.get(entry.month) || 0), borderColor: "#2563eb", tension: 0.3 }] }, options: { responsive: true } });
     }
-    const expenseCanvas = document.querySelector("#expense-chart");
-    if (expenseCanvas && window.Chart) {
-      const categories = new Map();
-      for (const expense of report.expenses) {
-        categories.set(expense.category, (categories.get(expense.category) || 0) + expense.amount);
-      }
-      const expenseCategories = [
-        ...[...categories].map(([category, amount]) => ({ category, amount })),
-        { category: "Utrošeni materijal", amount: report.spentMaterial },
-        { category: "Procijenjene obveze", amount: report.estimatedLiability },
-      ];
-      new Chart(expenseCanvas, {
-        type: expenseCategories.some((entry) => entry.amount < 0) ? "bar" : "doughnut",
-        data: {
-          labels: expenseCategories.map((entry) => entry.category),
-          datasets: [{ data: expenseCategories.map((entry) => entry.amount), backgroundColor: ["#2563eb", "#0f766e", "#d97706", "#dc2626", "#7c3aed", "#0891b2"] }],
-        },
-        options: { responsive: true },
-      });
-    }
   } catch (error) {
     document.querySelector("#summary-cards").innerHTML = `<div class="col-12"><div class="alert alert-danger">${escapeErpHtml(error.message)}</div></div>`;
   }
