@@ -1,6 +1,4 @@
-require("dotenv").config({
-  path: process.env.DOTENV_CONFIG_PATH || undefined,
-});
+require("dotenv").config();
 
 const path = require("path");
 const fs = require("fs");
@@ -39,7 +37,7 @@ const { registerResourceRoutes } = require("./routes/resourceRoutes");
 
 const app = express();
 const publicDirectory = path.join(__dirname, "public");
-const port = process.env.PORT === "0" ? 0 : Number(process.env.PORT) || 3000;
+const port = Number(process.env.PORT) || 3000;
 const mongoUri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/elektro_erp";
 const sessionSecret = process.env.SESSION_SECRET;
 const csrfSecret = process.env.CSRF_SECRET;
@@ -205,15 +203,9 @@ async function start() {
     return;
   }
 
-  const onListening = () => {
-    console.log(`eOhm instalacije pokrenute na http://localhost:${server.address().port}`);
-    if (process.send) {
-      process.send({ type: "server-ready", port: server.address().port });
-    }
-  };
-  const server = process.env.ELECTRON_DESKTOP === "1"
-    ? app.listen(port, "127.0.0.1", onListening)
-    : app.listen(port, onListening);
+  app.listen(port, () => {
+    console.log(`eOhm instalacije pokrenute na http://localhost:${port}`);
+  });
 }
 
 start();

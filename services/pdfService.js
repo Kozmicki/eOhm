@@ -2,7 +2,6 @@ const PDFDocument = require("pdfkit");
 const BusinessSettings = require("../models/BusinessSettings");
 const fs = require("fs");
 const path = require("path");
-const { resolveStoredFilePath } = require("../utils/storage");
 const { registerPdfFonts } = require("./pdfFonts");
 
 function formatEuro(value) {
@@ -17,7 +16,7 @@ function formatDate(value) {
 
 async function addDocumentHeader(doc, title, number, businessSnapshot, documentWarning) {
   const settings = businessSnapshot || await BusinessSettings.findOne();
-  const logo = settings?.logoPath ? resolveStoredFilePath(settings.logoPath) : null;
+  const logo = settings?.logoPath ? path.join(__dirname, "..", settings.logoPath) : null;
   if (logo && fs.existsSync(logo)) {
     doc.image(logo, 50, 42, { fit: [54, 54] });
   }

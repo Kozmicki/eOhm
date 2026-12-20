@@ -7,7 +7,6 @@ const { upload, verifyFileSignature } = require("../middleware/upload");
 const fs = require("fs");
 const path = require("path");
 const { z } = require("zod");
-const { getStoredFilePath, resolveStoredFilePath } = require("../utils/storage");
 
 const router = express.Router();
 router.use(requireAuth, requireRole("administrator", "manager"));
@@ -38,7 +37,7 @@ router.post("/logo", requireRole("administrator"), upload.single("logo"), async 
     verifyFileSignature(req.file);
     const settings = await BusinessSettings.findOneAndUpdate(
       {},
-      { logoPath: getStoredFilePath(req.file.path) },
+      { logoPath: path.relative(path.join(__dirname, ".."), req.file.path).replace(/\\/g, "/") },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     res.json({ success: true, logoPath: settings.logoPath });
@@ -52,7 +51,7 @@ router.get("/logo", async (req, res, next) => {
   try {
     const settings = await BusinessSettings.findOne();
     if (!settings?.logoPath) return res.status(404).json({ success: false, message: "Logo nije postavljen." });
-    const file = resolveStoredFilePath(settings.logoPath);
+    const file = path.join(__dirname, "..", settings.logoPath);
     if (!fs.existsSync(file)) return res.status(404).json({ success: false, message: "Datoteka logotipa nije dostupna." });
     res.type(path.extname(file)).sendFile(file);
   } catch (error) { next(error); }
