@@ -98,6 +98,7 @@
         { name: "convert", label: "Radni nalog" },
       ],
       transform(body) {
+        body.description = document.querySelector("#crud-fields").querySelector("textarea[name=description]").value;
         body.items = offerLines.getItems();
         return body;
       },
