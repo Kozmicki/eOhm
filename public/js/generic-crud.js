@@ -8,6 +8,27 @@ window.initCrud = function initCrud(config) {
   const fieldsContainer = document.querySelector("#crud-fields");
   const selected = new Map();
   let visibleItems = new Map();
+  const selectionStorageKey = config.selection ? `crud-selection:${config.resource}` : null;
+  const persistSelection = () => {
+    if (!selectionStorageKey) return;
+    try {
+      localStorage.setItem(selectionStorageKey, JSON.stringify([...selected.keys()]));
+    } catch (_) {
+      // Selection persistence is optional when browser storage is unavailable.
+    }
+  };
+  if (selectionStorageKey) {
+    try {
+      const savedIds = JSON.parse(localStorage.getItem(selectionStorageKey) || "[]");
+      if (Array.isArray(savedIds)) {
+        for (const id of savedIds) {
+          if (typeof id === "string" && id) selected.set(id, 0);
+        }
+      }
+    } catch (_) {
+      // Ignore malformed or unavailable browser storage.
+    }
+  }
   const updateSelectionTotal = () => {
     if (!config.selection) return;
     const total = [...selected.values()].reduce((sum, value) => sum + value, 0);
@@ -119,6 +140,7 @@ window.initCrud = function initCrud(config) {
           if (value === null) selected.delete(id);
           else selected.set(id, value);
         }
+        persistSelection();
         updateSelectionTotal();
       }
       tableBody.innerHTML = items.map((item) => `
@@ -146,6 +168,7 @@ window.initCrud = function initCrud(config) {
     const value = config.selection.value(item);
     if (checkbox.checked && value !== null) selected.set(checkbox.dataset.id, value);
     else selected.delete(checkbox.dataset.id);
+    persistSelection();
     updateSelectionTotal();
   });
 
@@ -195,6 +218,7 @@ window.initCrud = function initCrud(config) {
       if (!canWrite()) return flash("Nemate ovlasti za arhiviranje podataka.");
       await ErpApi.patch(`/api/${config.resource}/${archive.dataset.id}/archive`);
       selected.delete(archive.dataset.id);
+      persistSelection();
       updateSelectionTotal();
       load();
     }
@@ -202,6 +226,7 @@ window.initCrud = function initCrud(config) {
       if (!canDelete()) return flash("Nemate ovlasti za brisanje podataka.");
       await ErpApi.post(`/api/${config.resource}/${deleteRecord.dataset.id}/permanent-delete`, {});
       selected.delete(deleteRecord.dataset.id);
+      persistSelection();
       updateSelectionTotal();
       flash("Zapis je trajno obrisan.", "success");
       load();

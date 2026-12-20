@@ -28,7 +28,13 @@ test("equipment prices and selected total follow filtering, edits and archiving"
     { _id: "c", name: "Neispravno", purchasePrice: { $numberDecimal: "NaN" } },
     { _id: "d", name: "Besplatno", purchasePrice: { $numberDecimal: "0" } },
   ];
+  const storage = new Map();
+  const localStorage = {
+    getItem: (key) => storage.has(key) ? storage.get(key) : null,
+    setItem: (key, value) => storage.set(key, value),
+  };
   const context = {
+    localStorage,
     document: { querySelector: (selector) => nodes[selector] || null },
     ErpApi: {
       get: async (url) => {
@@ -64,6 +70,7 @@ test("equipment prices and selected total follow filtering, edits and archiving"
   select("b", true);
   select("d", true);
   assert.match(total.textContent, /12,75/);
+  assert.deepEqual(JSON.parse(storage.get("crud-selection:equipment")), ["a", "b", "d"]);
 
   search.value = "Bušilica";
   listeners["search:input"]();
