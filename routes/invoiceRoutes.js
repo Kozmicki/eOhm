@@ -28,7 +28,13 @@ router.get("/", async (req, res, next) => {
     if (req.query.archived !== undefined) query.archived = req.query.archived === "true";
     if (req.query.search) {
       const regex = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-      query.$or = [{ number: regex }, { status: regex }];
+      const matchingClients = await Client.find({ name: regex }).select("_id").limit(500);
+      query.$or = [
+        { number: regex },
+        { status: regex },
+        { paymentStatus: regex },
+        ...(matchingClients.length ? [{ client: { $in: matchingClients.map((client) => client._id) } }] : []),
+      ];
     }
     const items = await Invoice.find(query).populate("client", "name").sort({ issueDate: -1 }).limit(500);
     res.json({ success: true, items });

@@ -127,6 +127,15 @@ initCrud({
     { name: "paymentMethod", label: "Način plaćanja", type: "select", options: ["transakcijski račun", "gotovina", "kartica", "virmansko", "ostalo"] },
     { name: "notes", label: "Napomene", type: "textarea", full: true },
   ],
+  onLoaded(items) {
+    const money = new Intl.NumberFormat("hr-HR", { style: "currency", currency: "EUR" });
+    const decimalValue = (value) => Number(value?.$numberDecimal ?? value ?? 0);
+    const total = items.reduce((sum, item) => sum + decimalValue(item.total), 0);
+    const paid = items.reduce((sum, item) => sum + decimalValue(item.paidAmount), 0);
+    document.querySelector("#invoice-summary-total").textContent = money.format(total);
+    document.querySelector("#invoice-summary-paid").textContent = money.format(paid);
+    document.querySelector("#invoice-summary-outstanding").textContent = money.format(Math.max(total - paid, 0));
+  },
   columns: [
     { name: "number" }, { name: "client", format: (value) => value?.name || "-" },
     { name: "issueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },

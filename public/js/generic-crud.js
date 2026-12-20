@@ -37,7 +37,7 @@ window.initCrud = function initCrud(config) {
   const views = {
     projects: { active: "Aktivni projekti" },
     offers: { open: "Otvorene ponude" },
-    invoices: { unpaid: "Neplaćeni nacrti" },
+    invoices: { unpaid: "Neplaćeni računi" },
     "work-orders": { completed: "Završeni poslovi" },
   }[config.resource];
   let viewFilter;
@@ -131,6 +131,7 @@ window.initCrud = function initCrud(config) {
       }
       const data = await ErpApi.get(`/api/${config.resource}?${params}`);
       const items = data.items || [];
+      config.onLoaded?.(items);
       if (config.selection) {
         visibleItems = new Map(items.map((item) => [String(item._id), item]));
         for (const item of items) {

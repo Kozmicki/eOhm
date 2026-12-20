@@ -10,7 +10,24 @@
 <body data-page="invoices" data-title="Računi">
   <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
     <div class="container-fluid py-4">
-      <div class="d-flex gap-2 mb-3"><input id="search" class="form-control" placeholder="Pretražite račune"><button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi račun</button></div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <input id="search" class="form-control flex-grow-1" placeholder="Pretražite broj, klijenta ili status računa">
+        <button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Novi račun</button>
+      </div>
+      <div class="invoice-overview mb-3" aria-label="Pregled računa">
+        <div class="invoice-overview-card">
+          <span>Ukupno računi</span>
+          <strong id="invoice-summary-total">0,00 €</strong>
+        </div>
+        <div class="invoice-overview-card invoice-overview-paid">
+          <span>Uplaćeno</span>
+          <strong id="invoice-summary-paid">0,00 €</strong>
+        </div>
+        <div class="invoice-overview-card invoice-overview-outstanding">
+          <span>Za naplatu</span>
+          <strong id="invoice-summary-outstanding">0,00 €</strong>
+        </div>
+      </div>
       <div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0">
         <thead><tr><th>Broj</th><th>Klijent</th><th>Datum</th><th>Dospijeće</th><th>Ukupno</th><th>Uplaćeno</th><th>Status dokumenta</th><th>Status plaćanja</th><th>Akcije</th></tr></thead>
         <tbody id="table-body"></tbody>

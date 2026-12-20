@@ -86,6 +86,21 @@ test("category options include category descriptions", () => {
   assert.match(lineItems, /Vanjski elektroradovi u Knauf fasadama/);
 });
 
+test("invoice overview summarizes totals and supports invoice search", () => {
+  const html = fs.readFileSync(require.resolve("../public/pages/invoices.html"), "utf8");
+  const invoices = fs.readFileSync(require.resolve("../public/js/invoices.js"), "utf8");
+  const route = fs.readFileSync(require.resolve("../routes/invoiceRoutes.js"), "utf8");
+  const crud = fs.readFileSync(require.resolve("../public/js/generic-crud.js"), "utf8");
+
+  assert.match(html, /invoice-summary-total/);
+  assert.match(html, /invoice-summary-paid/);
+  assert.match(html, /invoice-summary-outstanding/);
+  assert.match(invoices, /onLoaded\(items\)/);
+  assert.match(route, /matchingClients/);
+  assert.match(route, /paymentStatus: regex/);
+  assert.match(crud, /Neplaćeni računi/);
+});
+
 test("invoice creation loads items from selected offer", () => {
   const invoices = fs.readFileSync(require.resolve("../public/js/invoices.js"), "utf8");
   const invoiceRoute = fs.readFileSync(require.resolve("../routes/invoiceRoutes.js"), "utf8");
