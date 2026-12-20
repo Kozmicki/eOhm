@@ -34,7 +34,7 @@ test("line item selection searches service names and descriptions", () => {
   assert.match(lineItems, /className = "form-control form-control-sm service-search mb-2"/);
   assert.match(lineItems, /Pretraži usluge po nazivu ili opisu/);
   assert.match(lineItems, /item\.name, item\.description, item\.category/);
-  assert.match(lineItems, /document\.createElement\("datalist"\)/);
+  assert.match(lineItems, /service-search-results/);
   assert.match(lineItems, /normalizeSearch/);
   assert.match(lineItems, /const search = normalizeSearch\(serviceSearch\.value\);\s+if \(!search\) return;/);
   assert.match(sidebar, />\s*<span>Electron<\/span>/);
