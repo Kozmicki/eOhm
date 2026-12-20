@@ -17,6 +17,8 @@ Aplikacija je alat za organizaciju i internu evidenciju. Ne zamjenjuje knjigovod
 
 Izbornik i dostupne akcije mogu ovisiti o korisničkoj ulozi. Administratori i menadžeri imaju pristup financijskim modulima, izvještajima i postavkama.
 
+U Postavkama možete odabrati svijetlu ili tamnu temu. Izbor se pamti u pregledniku na uređaju koji koristite.
+
 Stranice imaju jednostavne adrese poput `/nadzorna-ploca` i `/klijenti`. Stare spremljene poveznice sa završetkom `.html` automatski se preusmjeravaju na nove adrese.
 
 Kratak opis stranice prikazuje se prelaskom miša preko ikone „i” uz naslov, fokusiranjem tipkovnicom ili dodirom na mobitelu.
@@ -41,8 +43,10 @@ Kartice na nadzornoj ploči vode na odgovarajuće preglede; za projekte, ponude,
 
 Ponuda prikazuje prodajne cijene materijala, ali ne skida zalihu dok nije prihvaćena. Prihvaćanjem ponude ili spremanjem računa materijal se skida sa skladišta. Povezani račun i radni nalog koriste istu rezervaciju; nalog dodatno skida samo količinu veću od rezervirane. PDF naloga obračunava usluge i materijal bez dvostrukog obračuna rezerviranih količina. Izmjena količine usklađuje zalihu, a storniranje ili trajno brisanje vraća je kada više nema aktivnih povezanih dokumenata. Arhiviranje ne vraća zalihu. Dok postoji povezani dokument, promjena količine rezerviranog materijala nije dopuštena.
 
-Izvještaj prikazuje kretanja materijala, poznati nabavni trošak i popis evidentiranih poslovnih troškova u odabranom razdoblju. Poznati trošak materijala pribraja se troškovima samo u izvještaju; ako je njegova nabava već unesena kao trošak, oba se iznosa pribrajaju. Za starije izdatke radnih naloga nabavna cijena nije pouzdano evidentirana pa je njihov trošak označen kao nepoznat i nije uključen u zbroj.
+Izvještaj prikazuje kretanja materijala, poznati nabavni trošak i popis evidentiranih poslovnih troškova u odabranom razdoblju. Poznati trošak materijala pribraja se troškovima izvještaja i na nadzornoj ploči; ako je njegova nabava već unesena kao trošak, oba se iznosa pribrajaju. Za starije izdatke radnih naloga nabavna cijena nije pouzdano evidentirana pa je njihov trošak označen kao nepoznat i nije uključen u zbroj.
 
 Troškovi izvještaja uključuju i ukupno procijenjene obveze za spremljene mjesečne obračune koji se preklapaju s odabranim razdobljem; za dio mjeseca uzima se cijela mjesečna procjena. Procjene se računaju prema aktualnim uplatama i poslovnim troškovima cijelog mjeseca i uključuju već plaćene iznose. Ako su plaćene obveze već evidentirane kao trošak, pribrajaju se oba iznosa. Iznose procjena u izvještajima vide administratori i menadžeri.
+
+Financijski sažetak nadzorne ploče koristi podatke izvještaja bez datumskog filtra, uključujući poznati trošak materijala i procijenjene obveze. Grafikon prihoda prikazuje zadnjih 12 mjeseci.
 
 Za promjene zaliha na dokumentima i povezivanje ponuda, računa i naloga potrebna je MongoDB replika (ili drugi MongoDB poslužitelj koji podržava transakcije). Bez podrške za transakcije operacija se odbija bez promjene zaliha.

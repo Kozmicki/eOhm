@@ -7,6 +7,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="/css/style.css" rel="stylesheet">
+  <script src="/js/theme.js"></script>
 </head>
 <body data-page="dashboard" data-title="Nadzorna ploča">
   <main class="dashboard-shell">
@@ -15,14 +16,14 @@
       <div data-navbar></div>
       <div class="container-fluid py-4">
         <div class="dashboard-heading">
-          <div><span class="dashboard-eyebrow">POSLOVANJE NA JEDNOM MJESTU</span><h2>Pregled poslovanja</h2></div>
+          <div><span class="dashboard-eyebrow">POSLOVANJE NA JEDNOM MJESTU</span><h2>Pregled poslovanja</h2><small class="text-body-secondary">Financijski podaci odgovaraju izvještaju bez odabranog razdoblja.</small></div>
           <span class="dashboard-heading-badge"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Vaš radni prostor</span>
         </div>
         <div id="summary-cards" class="row g-3"></div>
         <div class="row g-3 mt-1">
           <div class="col-xl-8">
             <div class="card shadow-sm"><div class="card-body">
-              <h2 class="h5 dashboard-section-title"><i class="bi bi-graph-up" aria-hidden="true"></i> Interno evidentirani prihodi po mjesecima</h2>
+              <h2 class="h5 dashboard-section-title"><i class="bi bi-graph-up" aria-hidden="true"></i> Interno evidentirani prihodi po mjesecima (zadnjih 12 mjeseci)</h2>
               <canvas id="monthly-chart" height="130"></canvas>
             </div></div>
           </div>
