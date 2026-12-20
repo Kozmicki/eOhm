@@ -15,7 +15,11 @@ function formatDate(value) {
 }
 
 function normalizeBusinessName(name) {
-  return /^eohm$/i.test(String(name || "").trim()) ? "Electron" : (name || "Electron");
+  const normalized = String(name || "").trim();
+  if (!normalized) return "Electron";
+  return normalized
+    .replace(/\beohm\s+instalacije\b/gi, "Electron")
+    .replace(/\beohm\b/gi, "Electron");
 }
 
 async function addDocumentHeader(doc, title, number, businessSnapshot, documentWarning) {

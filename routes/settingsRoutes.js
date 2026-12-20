@@ -15,7 +15,7 @@ router.get("/", async (req, res, next) => {
   try {
     let settings = await BusinessSettings.findOne();
     if (!settings) settings = await BusinessSettings.create({});
-    if (/^eohm$/i.test(String(settings.name || "").trim())) {
+    if (/\beohm\b/i.test(String(settings.name || "").trim())) {
       settings.name = "Electron";
       await settings.save();
     }
@@ -26,7 +26,7 @@ router.get("/", async (req, res, next) => {
 router.put("/", requireRole("administrator"), async (req, res, next) => {
   try {
     const { logoPath, ...editable } = req.body;
-    if (/^eohm$/i.test(String(editable.name || "").trim())) editable.name = "Electron";
+    if (/\beohm\b/i.test(String(editable.name || "").trim())) editable.name = "Electron";
     const settings = await BusinessSettings.findOneAndUpdate({}, editable, { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true });
     res.json({ success: true, settings });
   } catch (error) { next(error); }

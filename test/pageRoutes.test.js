@@ -38,6 +38,15 @@ test("line item selection searches service names and descriptions", () => {
   assert.match(model, /default: "Electron"/);
 });
 
+test("PDF business names replace eOhm variants with Electron", () => {
+  const pdfService = fs.readFileSync(require.resolve("../services/pdfService.js"), "utf8");
+  const settingsRoute = fs.readFileSync(require.resolve("../routes/settingsRoutes.js"), "utf8");
+
+  assert.match(pdfService, /replace\(\/\\beohm\\s\+instalacije\\b\/gi, "Electron"\)/);
+  assert.match(pdfService, /replace\(\/\\beohm\\b\/gi, "Electron"\)/);
+  assert.match(settingsRoute, /\\beohm\\b/i);
+});
+
 test("services table and search include descriptions", () => {
   const html = fs.readFileSync(require.resolve("../public/pages/services.html"), "utf8");
   const model = fs.readFileSync(require.resolve("../models/Service.js"), "utf8");
