@@ -73,14 +73,26 @@ window.initLineItems = function initLineItems(containerId) {
     const results = searchInput?.closest(".line-item-row")?.querySelector(".service-search-results");
     if (results) {
       results.replaceChildren();
-      results.hidden = !search;
+      results.hidden = false;
       for (const service of matches.slice(0, 20)) {
         const result = document.createElement("button");
         result.type = "button";
         result.className = "list-group-item list-group-item-action text-start";
         result.dataset.serviceId = service._id;
-        result.textContent = `${service.name}${service.description ? ` — ${service.description}` : ""}`;
+        const title = document.createElement("strong");
+        title.className = "service-search-result-name d-block";
+        title.textContent = service.name;
+        const description = document.createElement("span");
+        description.className = "service-search-result-description d-block";
+        description.textContent = service.description || service.category || "";
+        result.append(title, description);
         results.append(result);
+      }
+      if (!matches.length) {
+        const empty = document.createElement("div");
+        empty.className = "service-search-empty";
+        empty.textContent = "Nema usluga koje odgovaraju pretrazi.";
+        results.append(empty);
       }
     }
     for (const service of matches) {
@@ -119,7 +131,7 @@ window.initLineItems = function initLineItems(containerId) {
     searchResults.className = "list-group service-search-results mb-2";
     searchResults.hidden = true;
     const serviceSelect = document.createElement("select");
-    serviceSelect.className = "form-select service-select";
+    serviceSelect.className = "form-select service-select d-none";
 
     refreshCategoryOptions(categorySelect);
     refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
@@ -177,6 +189,15 @@ window.initLineItems = function initLineItems(containerId) {
     serviceSearch.addEventListener("input", () => {
       refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
     });
+    serviceSearch.addEventListener("focus", () => {
+      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
+    });
+    serviceSearch.addEventListener("click", () => {
+      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
+    });
+    serviceSearch.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") searchResults.hidden = true;
+    });
     searchResults.addEventListener("click", (event) => {
       const result = event.target.closest("[data-service-id]");
       if (!result) return;
@@ -192,22 +213,10 @@ window.initLineItems = function initLineItems(containerId) {
       cells[1].value = selected.description || "";
       cells[2].value = selected.unit;
       cells[4].value = readDecimal(selected.laborPrice);
-    });
-    serviceSearch.addEventListener("change", () => {
-      const search = normalizeSearch(serviceSearch.value);
-      if (!search) return;
-      const selected = services.find((service) => normalizeSearch(service.name) === search)
-        || services.find((service) => normalizeSearch(service.name).includes(search))
-        || services.find((service) => normalizeSearch(service.description).includes(search));
-      if (!selected) return;
-      serviceSelect.value = selected._id;
-      if (selected.category) categorySelect.value = selected.category;
-      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
-      serviceSelect.value = selected._id;
-      cells[0].value = selected.name;
-      cells[1].value = selected.description || "";
-      cells[2].value = selected.unit;
-      cells[4].value = readDecimal(selected.laborPrice);
+      searchResults.hidden = true;
+      addRow();
+      const nextSearch = list.lastElementChild?.querySelector(".service-search");
+      nextSearch?.focus();
     });
     serviceSelect.addEventListener("change", () => {
       const selected = services.find((service) => service._id === serviceSelect.value);
@@ -262,7 +271,10 @@ window.initLineItems = function initLineItems(containerId) {
     if (addButton) addButton.disabled = Boolean(locked);
   }
 
-  addButton.addEventListener("click", () => addRow());
+  addButton.addEventListener("click", () => {
+    addRow();
+    list.lastElementChild?.querySelector(".service-search")?.focus();
+  });
   ErpApi.get("/api/services?active=true&archived=false")
     .then((response) => {
       services = response.items || [];

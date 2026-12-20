@@ -30,13 +30,17 @@ test("line item selection searches service names and descriptions", () => {
   const lineItems = fs.readFileSync(require.resolve("../public/js/line-items.js"), "utf8");
   const sidebar = fs.readFileSync(require.resolve("../public/components/sidebar.html"), "utf8");
   const model = fs.readFileSync(require.resolve("../models/BusinessSettings.js"), "utf8");
+  const css = fs.readFileSync(require.resolve("../public/css/style.css"), "utf8");
 
   assert.match(lineItems, /className = "form-control form-control-sm service-search mb-2"/);
   assert.match(lineItems, /Pretraži usluge po nazivu ili opisu/);
   assert.match(lineItems, /item\.name, item\.description, item\.category/);
   assert.match(lineItems, /service-search-results/);
+  assert.match(lineItems, /addRow\(\);\s+const nextSearch/);
   assert.match(lineItems, /normalizeSearch/);
-  assert.match(lineItems, /const search = normalizeSearch\(serviceSearch\.value\);\s+if \(!search\) return;/);
+  assert.match(lineItems, /serviceSearch\.addEventListener\("focus"/);
+  assert.match(lineItems, /addRow\(\)/);
+  assert.match(css, /\.service-search-results/);
   assert.match(sidebar, />\s*<span>Electron<\/span>/);
   assert.match(model, /default: "Electron"/);
 });
