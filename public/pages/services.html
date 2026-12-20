@@ -8,13 +8,13 @@
   <main class="dashboard-shell"><div data-sidebar></div><section class="dashboard-content"><div data-navbar></div>
     <div class="container-fluid py-4">
       <div class="d-flex flex-wrap gap-2 mb-3">
-        <input id="search" class="form-control flex-grow-1" placeholder="Pretražite usluge">
+        <input id="search" class="form-control flex-grow-1" placeholder="Pretražite usluge i opise">
         <button id="new-button" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Nova usluga</button>
         <button id="export-button" class="btn btn-outline-primary">Izvezi CSV</button>
         <label class="btn btn-outline-secondary mb-0">Uvezi JSON<input id="import-file" type="file" accept=".json,application/json" hidden></label>
       </div>
       <div class="card shadow-sm"><div class="table-responsive"><table class="table crud-table mb-0">
-        <thead><tr><th>Naziv</th><th>Kategorija</th><th>Jedinica</th><th>Rad (€)</th><th>Materijal (€)</th><th>Akcije</th></tr></thead><tbody id="table-body"></tbody>
+        <thead><tr><th>Naziv</th><th>Opis</th><th>Kategorija</th><th>Jedinica</th><th>Rad (€)</th><th>Materijal (€)</th><th>Akcije</th></tr></thead><tbody id="table-body"></tbody>
       </table></div></div>
     </div>
   </section></main>
@@ -39,7 +39,7 @@
         { name: "note", label: "Napomena", type: "textarea", full: true },
       ],
       columns: [
-        { name: "name" }, { name: "category" }, { name: "unit" },
+        { name: "name" }, { name: "description" }, { name: "category" }, { name: "unit" },
         { name: "laborPrice", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
         { name: "materialPrice", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
       ],

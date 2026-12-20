@@ -12,6 +12,16 @@ test("offers page exposes an explicit status change action", () => {
   assert.match(html, /\/status/, /status/);
 });
 
+test("services table and search include descriptions", () => {
+  const html = fs.readFileSync(require.resolve("../public/pages/services.html"), "utf8");
+  const model = fs.readFileSync(require.resolve("../models/Service.js"), "utf8");
+
+  assert.match(html, /<th>Opis<\/th>/);
+  assert.match(html, /\{ name: "description" \}/);
+  assert.match(html, /placeholder="Pretražite usluge i opise"/);
+  assert.match(model, /name: "text", description: "text"/);
+});
+
 test("admin-only permanent delete is available in generic CRUD", () => {
   const crud = fs.readFileSync(require.resolve("../public/js/generic-crud.js"), "utf8");
 
