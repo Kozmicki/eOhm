@@ -124,6 +124,9 @@ async function buildReport(req) {
     laborHours,
     spentMaterial,
     materialMovements,
+    expenses: expenses.filter((item) => !item.isOwnerDraw)
+      .sort((a, b) => b.date - a.date)
+      .map((item) => ({ date: item.date, category: item.category, description: item.description, amount: toNumber(item.amount) })),
     monthlyRevenue: [...monthlyRevenue].map(([month, amount]) => ({ month, amount })),
     monthlyCosts: [...monthlyCosts].map(([month, amount]) => ({ month, amount })),
     clientRevenue: [...clientRevenue].map(([name, amount]) => ({ name, amount })),

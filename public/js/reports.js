@@ -28,6 +28,8 @@ async function loadReport() {
     document.querySelector("#project-profitability").innerHTML = table(["Projekt", "Prihodi", "Troškovi", "Razlika"], report.projectPerformance.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(format(row.revenue))}</td><td>${escapeHtml(format(row.costs))}</td><td>${escapeHtml(format(row.profit))}</td></tr>`));
     document.querySelector("#service-usage").innerHTML = table(["Usluga", "Stavki", "Količina", "Iznos"], report.serviceUsage.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${row.count}</td><td>${row.quantity.toLocaleString("hr-HR")}</td><td>${escapeHtml(format(row.revenue))}</td></tr>`));
     document.querySelector("#material-usage").innerHTML = table(["Materijal", "Količina", "Jedinica", "Poznati nabavni trošak"], report.materialMovements.map((row) => `<tr><td>${escapeHtml(row.material)}</td><td>${row.quantity.toLocaleString("hr-HR")}</td><td>${escapeHtml(row.unit)}</td><td>${escapeHtml(format(row.value))}${row.unknownCostQuantity ? ` (nepoznat trošak za ${escapeHtml(row.unknownCostQuantity.toLocaleString("hr-HR"))} ${escapeHtml(row.unit)})` : ""}</td></tr>`));
+    document.querySelector("#report-expenses").innerHTML = table(["Datum", "Kategorija", "Opis", "Iznos"], report.expenses.map((row) =>
+      `<tr><td>${escapeHtml(new Date(row.date).toLocaleDateString("hr-HR"))}</td><td>${escapeHtml(row.category)}</td><td>${escapeHtml(row.description)}</td><td>${escapeHtml(format(row.amount))}</td></tr>`));
   } catch (error) {
     window.showErpMessage?.(error.message);
   }

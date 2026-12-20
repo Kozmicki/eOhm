@@ -59,6 +59,9 @@ test("linked documents consume stock once and restore it only after the last doc
   assert.equal(report.materialMovements.length, 0);
   assert.equal(report.costs, 20);
   assert.equal(report.profit, -20);
+  assert.equal(report.expenses.length, 1);
+  assert.equal(report.expenses[0].description, "Gorivo");
+  assert.equal(report.expenses[0].amount, 20);
   const invoice = (await request("POST", "/api/invoices", {
     client: client.id, offer: offer._id, issueDate: "2026-01-01", dueDate: "2026-12-31",
   })).item;
@@ -103,6 +106,7 @@ test("linked documents consume stock once and restore it only after the last doc
   const earlierReport = await request("GET", "/api/reports/summary?to=2000-01-01");
   assert.equal(earlierReport.costs, 0);
   assert.equal(earlierReport.spentMaterial, 0);
+  assert.deepEqual(earlierReport.expenses, []);
 
   const error = await fetch(`${url}/api/offers`, {
     method: "POST", headers: { "content-type": "application/json" },
