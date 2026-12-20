@@ -4,7 +4,7 @@
     const footer = document.createElement("footer");
     footer.className = "app-footer";
     const copyright = document.createElement("span");
-    copyright.textContent = `© ${new Date().getFullYear()} eOhm instalacije. Sva prava pridržana.`;
+    copyright.textContent = `© ${new Date().getFullYear()} Electron. Sva prava pridržana.`;
     const credit = document.createElement("span");
     credit.textContent = "Developed by Nenad Kežić";
     footer.append(copyright, credit);

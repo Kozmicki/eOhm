@@ -204,7 +204,7 @@ async function start() {
   }
 
   app.listen(port, () => {
-    console.log(`eOhm instalacije pokrenute na http://localhost:${port}`);
+    console.log(`Electron pokrenut na http://localhost:${port}`);
   });
 }
 

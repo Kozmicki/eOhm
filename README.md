@@ -1,8 +1,8 @@
-# eOhm instalacije
+# Electron
 
 ## Namjena
 
-Aplikacija eOhm instalacije namijenjena je svakodnevnom internom upravljanju električarskim obrtom. Objedinjuje poslovne podatke kako bi korisnik mogao pratiti klijente, ponude, poslove, materijal, troškove i opremu na jednom mjestu, pripremati dokumente te pregledavati poslovne pokazatelje.
+Aplikacija Electron namijenjena je svakodnevnom internom upravljanju električarskim obrtom. Objedinjuje poslovne podatke kako bi korisnik mogao pratiti klijente, ponude, poslove, materijal, troškove i opremu na jednom mjestu, pripremati dokumente te pregledavati poslovne pokazatelje.
 
 Aplikacija je alat za organizaciju i internu evidenciju. Ne zamjenjuje knjigovodstvo, porezno savjetovanje, fiskalizacijski sustav ni informacijskog posrednika za eRačune.
 
