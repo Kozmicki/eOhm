@@ -2,8 +2,11 @@ window.initLineItems = function initLineItems(containerId, { catalogueSearch = f
   const container = document.getElementById(containerId);
   const list = container.querySelector("[data-items-list]");
   const addButton = container.querySelector("[data-add-item]");
+  const addMaterialButton = container.querySelector("[data-add-material]");
   let services = [];
   const searchedRows = new WeakSet();
+  const materialStock = new Map();
+  const originalMaterialQuantities = new Map();
   const readDecimal = (value) => value && typeof value === "object" && value.$numberDecimal !== undefined
     ? value.$numberDecimal
     : value ?? "";
@@ -278,13 +281,177 @@ window.initLineItems = function initLineItems(containerId, { catalogueSearch = f
     list.append(row);
   }
 
+  function updateMaterialMaximums() {
+    const rows = [...list.querySelectorAll(".material-row")];
+    for (const row of rows) {
+      const id = row.dataset.materialId;
+      if (!id || !materialStock.has(id)) continue;
+      const other = rows.filter((entry) => entry !== row && entry.dataset.materialId === id)
+        .reduce((sum, entry) => sum + (Number(entry.querySelector('[name="quantity"]').value) || 0), 0);
+      const available = Math.max(0, materialStock.get(id) + (originalMaterialQuantities.get(id) || 0) - other);
+      row.querySelector('[name="quantity"]').max = String(available);
+      row.querySelector(".material-stock").textContent = `Dostupno: ${available}`;
+    }
+  }
+
+  function rememberMaterial(material) {
+    const stock = Number(readDecimal(material.quantity));
+    if (!Number.isSafeInteger(stock) || stock < 0) throw new Error("Neispravno stanje zalihe materijala.");
+    materialStock.set(String(material._id), stock);
+  }
+
+  function addMaterialRow(item = {}) {
+    const row = document.createElement("div");
+    row.className = "line-item-row material-row row g-2 align-items-end border-bottom py-2";
+    row.dataset.materialId = String(item.material?._id || item.material || "");
+    const column = document.createElement("div");
+    column.className = "col-md-3 material-search-column";
+    const label = document.createElement("label");
+    label.className = "form-label small";
+    label.textContent = "Materijal iz skladišta";
+    const search = document.createElement("input");
+    search.type = "search";
+    search.className = "form-control form-control-sm mb-2";
+    search.placeholder = "Pretraži naziv, šifru ili proizvođača";
+    search.value = item.name || "";
+    const results = document.createElement("div");
+    results.className = "list-group service-search-results mb-2";
+    results.hidden = true;
+    const stock = document.createElement("div");
+    stock.className = "form-text material-stock";
+    column.append(label, search, results, stock);
+    row.append(column);
+
+    const controls = [
+      ["name", "Naziv", "text", item.name || "", "col-md-3"],
+      ["description", "Opis", "text", item.description || "", "col-md-2"],
+      ["unit", "Jedinica", "text", item.unit || "komad", "col-md-1"],
+      ["quantity", "Količina", "number", readDecimal(item.quantity) || "1", "col-md-1"],
+      ["unitPrice", "Prodajna cijena (€)", "number", readDecimal(item.unitPrice) || "0", "col-md-1"],
+      ["discountPercent", "Popust %", "number", readDecimal(item.discountPercent) || "0", "col-md-1"],
+    ];
+    for (const [name, title, type, value, width] of controls) {
+      const wrapper = document.createElement("div");
+      wrapper.className = width;
+      const fieldLabel = document.createElement("label");
+      fieldLabel.className = "form-label small";
+      fieldLabel.textContent = title;
+      const input = document.createElement("input");
+      input.className = "form-control item-field";
+      input.name = name;
+      input.type = type;
+      input.value = value;
+      if (name === "quantity") { input.min = "1"; input.step = "1"; input.required = true; }
+      if (name === "unitPrice") { input.min = "0"; input.step = "0.01"; input.readOnly = true; }
+      if (name === "discountPercent") { input.min = "0"; input.max = "100"; input.step = "0.01"; }
+      wrapper.append(fieldLabel, input);
+      row.append(wrapper);
+    }
+    let timer;
+    let version = 0;
+    let matches = [];
+    function searchMaterials() {
+      const current = ++version;
+      window.clearTimeout(timer);
+      results.hidden = true;
+      timer = window.setTimeout(async () => {
+        const params = new URLSearchParams({ archived: "false" });
+        if (search.value) params.set("search", search.value);
+        try {
+          const response = await ErpApi.get(`/api/materials?${params}`);
+          if (current !== version) return;
+          matches = response.items || [];
+          results.replaceChildren();
+          for (const material of matches) {
+            rememberMaterial(material);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "list-group-item list-group-item-action text-start";
+            button.dataset.materialId = material._id;
+            const name = document.createElement("strong");
+            name.className = "service-search-result-name d-block";
+            name.textContent = material.name;
+            const details = document.createElement("span");
+            details.className = "service-search-result-description d-block";
+            details.textContent = [material.code, material.manufacturer, `Zaliha: ${readDecimal(material.quantity)} ${material.unit}`, `Prodajna cijena: ${readDecimal(material.salePrice)} €`].filter(Boolean).join(" · ");
+            button.append(name, details);
+            results.append(button);
+          }
+          updateMaterialMaximums();
+          if (!matches.length) {
+            const empty = document.createElement("div");
+            empty.className = "service-search-empty";
+            empty.textContent = "Nema materijala koji odgovara pretrazi.";
+            results.append(empty);
+          }
+          results.hidden = false;
+        } catch (error) {
+          if (current === version) window.showErpMessage?.(error.message);
+        }
+      }, 150);
+    }
+    search.addEventListener("focus", searchMaterials);
+    search.addEventListener("click", searchMaterials);
+    search.addEventListener("input", () => {
+      if (row.dataset.materialId && search.value !== row.querySelector('[name="name"]').value) {
+        row.dataset.materialId = "";
+        row.querySelector('[name="name"]').value = "";
+        row.querySelector('[name="quantity"]').removeAttribute("max");
+        stock.textContent = "";
+        updateMaterialMaximums();
+      }
+      searchMaterials();
+    });
+    search.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { version += 1; window.clearTimeout(timer); results.hidden = true; }
+    });
+    results.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-material-id]");
+      if (!button) return;
+      const selected = matches.find((material) => String(material._id) === button.dataset.materialId);
+      if (!selected) return;
+      version += 1;
+      window.clearTimeout(timer);
+      row.dataset.materialId = String(selected._id);
+      search.value = selected.name;
+      row.querySelector('[name="name"]').value = selected.name;
+      row.querySelector('[name="unit"]').value = selected.unit;
+      row.querySelector('[name="unitPrice"]').value = readDecimal(selected.salePrice);
+      results.hidden = true;
+      updateMaterialMaximums();
+    });
+    row.querySelector('[name="quantity"]').addEventListener("input", updateMaterialMaximums);
+    const removeColumn = document.createElement("div");
+    removeColumn.className = "col-md-1";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "btn btn-outline-danger w-100";
+    remove.setAttribute("aria-label", "Ukloni materijal");
+    remove.innerHTML = '<i class="bi bi-x-lg"></i>';
+    remove.addEventListener("click", () => { row.remove(); updateMaterialMaximums(); });
+    removeColumn.append(remove);
+    row.append(removeColumn);
+    list.append(row);
+    if (row.dataset.materialId) {
+      ErpApi.get(`/api/materials/${encodeURIComponent(row.dataset.materialId)}`)
+        .then((response) => { rememberMaterial(response.item); updateMaterialMaximums(); })
+        .catch((error) => window.showErpMessage?.(error.message));
+    }
+    return row;
+  }
+
   function getItems() {
     return [...list.querySelectorAll(".line-item-row")].map((row) => {
       const value = (name) => row.querySelector(`[name="${name}"]`).value.trim();
-      const service = row.querySelector(".service-select").value;
+      const material = row.dataset.materialId;
+      const service = row.querySelector(".service-select")?.value;
+      if (row.className.split(" ").includes("material-row") && !material && row.querySelector('[type="search"]').value.trim()) {
+        throw new Error("Odaberite materijal iz skladišta.");
+      }
       return {
         ...(service ? { service } : {}),
-        category: row.querySelector(".category-select").value,
+        ...(material ? { material, isMaterial: true } : {}),
+        category: row.querySelector(".category-select")?.value || "",
         name: value("name"),
         description: value("description"),
         unit: value("unit"),
@@ -295,9 +462,16 @@ window.initLineItems = function initLineItems(containerId, { catalogueSearch = f
     }).filter((item) => item.name);
   }
 
-  function setItems(items) {
+  function setItems(items, { reserved = false } = {}) {
     list.replaceChildren();
-    for (const item of items || []) addRow(item);
+    originalMaterialQuantities.clear();
+    for (const item of items || []) {
+      if (item.material) {
+        const id = String(item.material?._id || item.material);
+        if (reserved) originalMaterialQuantities.set(id, (originalMaterialQuantities.get(id) || 0) + Number(readDecimal(item.quantity)));
+        addMaterialRow(item);
+      } else addRow(item);
+    }
   }
 
   function setOfferLocked(locked) {
@@ -306,11 +480,16 @@ window.initLineItems = function initLineItems(containerId, { catalogueSearch = f
     });
     const addButton = container.querySelector("[data-add-item]");
     if (addButton) addButton.disabled = Boolean(locked);
+    if (addMaterialButton) addMaterialButton.disabled = Boolean(locked);
   }
 
   addButton.addEventListener("click", () => {
     addRow();
     list.lastElementChild?.querySelector(".service-search")?.focus();
+  });
+  addMaterialButton?.addEventListener("click", () => {
+    const row = addMaterialRow();
+    row.querySelector('[type="search"]')?.focus();
   });
   ErpApi.get(catalogueSearch ? "/api/services?archived=false" : "/api/services?active=true&archived=false")
     .then((response) => {
@@ -321,11 +500,12 @@ window.initLineItems = function initLineItems(containerId, { catalogueSearch = f
         const categorySelect = row.querySelector(".category-select");
         const serviceSelect = row.querySelector(".service-select");
         const serviceSearch = row.querySelector(".service-search");
+        if (!categorySelect || !serviceSelect) continue;
         refreshCategoryOptions(categorySelect);
         if (!searchedRows.has(row)) refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
       }
     })
     .catch((error) => window.showErpMessage?.(error.message));
 
-  return { addRow, getItems, setItems, setOfferLocked, reset: () => list.replaceChildren() };
+  return { addRow, getItems, setItems, setOfferLocked, reset: () => { list.replaceChildren(); originalMaterialQuantities.clear(); } };
 };

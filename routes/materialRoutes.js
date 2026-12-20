@@ -1,6 +1,10 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Material = require("../models/Material");
+const StockAllocation = require("../models/StockAllocation");
+const Offer = require("../models/Offer");
+const Invoice = require("../models/Invoice");
+const WorkOrder = require("../models/WorkOrder");
 const { requireAuth, requireRole } = require("../middleware/auth");
 
 const router = express.Router();
@@ -115,8 +119,19 @@ router.delete("/:id", requireRole("administrator", "manager"), async (req, res, 
 
 router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
   try {
-    const deleted = await Material.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+    const material = await Material.findById(req.params.id);
+    if (!material) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+    const [allocation, offer, invoice, order] = await Promise.all([
+      StockAllocation.exists({ "items.material": req.params.id }),
+      Offer.exists({ "items.material": req.params.id }),
+      Invoice.exists({ "items.material": req.params.id }),
+      WorkOrder.exists({ $or: [{ "items.material": req.params.id }, { "materials.material": req.params.id }] }),
+    ]);
+    if (material.movements.length || allocation || offer || invoice || order) {
+      return res.status(409).json({ success: false, message: "Materijal se ne može trajno obrisati jer se koristi u evidenciji zaliha. Možete ga arhivirati." });
+    }
+    const deleted = await Material.findOneAndDelete({ _id: req.params.id, movements: { $size: 0 } });
+    if (!deleted) return res.status(409).json({ success: false, message: "Stanje materijala se promijenilo. Osvježite i pokušajte ponovno." });
     res.json({ success: true, message: "Materijal je trajno obrisan." });
   } catch (error) { next(error); }
 });

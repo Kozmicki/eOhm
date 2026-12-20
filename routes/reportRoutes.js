@@ -40,20 +40,27 @@ async function buildReport(req) {
     Expense.find({ archived: false, ...(range ? { date: range } : {}) }),
     Project.find({ archived: false }).populate("client", "name"),
     WorkOrder.find({ archived: false, ...(range ? { actualStart: range } : {}) }).populate("client", "name"),
-    Material.find({ archived: false }),
+    Material.find({}),
   ]);
   const revenue = payments.reduce((sum, item) => sum + toNumber(item.amount), 0);
   const costs = expenses.reduce((sum, item) => sum + (item.isOwnerDraw ? 0 : toNumber(item.amount)), 0);
   const laborHours = orders.reduce((sum, item) => sum + toNumber(item.laborHours), 0);
   const movementRange = range;
-  const materialMovements = materials.flatMap((material) => material.movements
-    .filter((movement) => movement.type === "izlaz" && (!movementRange || !movement.date || (movement.date >= movementRange.$gte || !movementRange.$gte) && (movement.date <= movementRange.$lte || !movementRange.$lte)))
-    .map((movement) => ({
-      material: material.name,
-      quantity: toNumber(movement.quantity),
-      unit: material.unit,
-      value: toNumber(movement.quantity) * toNumber(movement.unitPrice),
-    })));
+  const materialMovements = materials.map((material) => {
+    const movements = material.movements.filter((movement) =>
+      (movement.type === "izlaz" || ["StockAllocationReturn", "WorkOrderReturn", "WorkOrderLegacyReturn"].includes(movement.referenceType))
+      && (!movementRange || !movement.date || (movement.date >= movementRange.$gte || !movementRange.$gte) && (movement.date <= movementRange.$lte || !movementRange.$lte)));
+    return movements.reduce((row, movement) => {
+      const sign = ["StockAllocationReturn", "WorkOrderReturn", "WorkOrderLegacyReturn"].includes(movement.referenceType) ? -1 : 1;
+      row.quantity += sign * toNumber(movement.quantity);
+      if (["WorkOrder", "WorkOrderLegacyReturn"].includes(movement.referenceType)) {
+        row.unknownCostQuantity += sign * toNumber(movement.quantity);
+      } else {
+        row.value += sign * toNumber(movement.quantity) * toNumber(movement.unitPrice);
+      }
+      return row;
+    }, { material: material.name, quantity: 0, unit: material.unit, value: 0, unknownCostQuantity: 0, count: movements.length });
+  }).filter((row) => row.count);
 
   const clientRevenue = new Map();
   for (const invoice of invoices) {
@@ -76,6 +83,7 @@ async function buildReport(req) {
   const serviceUsage = new Map();
   for (const invoice of invoices) {
     for (const item of invoice.items) {
+      if (item.material || item.isMaterial) continue;
       const current = serviceUsage.get(item.name) || { name: item.name, count: 0, quantity: 0, revenue: 0 };
       current.count += 1;
       current.quantity += toNumber(item.quantity);
@@ -171,6 +179,11 @@ router.get("/pdf", async (req, res, next) => {
       .text(`Interno evidentirani neplaćeni nacrti: ${report.collections.outstanding.toFixed(2)} EUR`)
       .text(`Radni sati: ${report.laborHours.toFixed(2)}`)
       .text(`Utrošeni materijal: ${report.spentMaterial.toFixed(2)} EUR`);
+    pdf.moveDown().font("ErpSans-Bold").text("Utrošeni materijal");
+    pdf.font("ErpSans").fontSize(9);
+    for (const material of report.materialMovements) {
+      pdf.text(`${material.material} · ${material.quantity.toFixed(2)} ${material.unit} · Poznati nabavni trošak ${material.value.toFixed(2)} EUR${material.unknownCostQuantity ? ` · Nepoznat trošak za ${material.unknownCostQuantity.toFixed(2)} ${material.unit}` : ""}`);
+    }
     pdf.moveDown().font("ErpSans-Bold").text("Profitabilnost projekata");
     pdf.font("ErpSans").fontSize(9);
     for (const project of report.projectPerformance) {

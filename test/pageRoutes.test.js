@@ -125,12 +125,12 @@ test("offer conversion copies items and totals to work order", () => {
   const workOrderModel = fs.readFileSync(require.resolve("../models/WorkOrder.js"), "utf8");
   const pdfRoute = fs.readFileSync(require.resolve("../routes/pdfRoutes.js"), "utf8");
 
-  assert.match(offerRoute, /items: offer\.items\.map/);
-  assert.match(offerRoute, /subtotal: offer\.subtotal/);
-  assert.match(offerRoute, /total: offer\.total/);
+  assert.match(offerRoute, /items: current\.items\.map/);
+  assert.match(offerRoute, /subtotal: current\.subtotal/);
+  assert.match(offerRoute, /total: current\.total/);
   assert.match(workOrderModel, /items: \{ type: \[workOrderItemSchema\]/);
   assert.match(pdfRoute, /createBusinessDocument\("Radni nalog"/);
-  assert.match(pdfRoute, /item\.items, item/);
+  assert.match(pdfRoute, /calculateWorkOrderDocument\(item\)/);
 });
 
 test("invoice project selection fills linked invoice data", () => {

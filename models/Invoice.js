@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 
 const invoiceItemSchema = new mongoose.Schema({
+  material: { type: mongoose.Schema.Types.ObjectId, ref: "Material", default: null },
+  isMaterial: { type: Boolean, default: false },
   name: { type: String, required: true },
   description: { type: String, default: "" },
   unit: { type: String, default: "komad" },
@@ -30,6 +32,7 @@ const invoiceSchema = new mongoose.Schema({
   client: { type: mongoose.Schema.Types.ObjectId, ref: "Client", required: true, index: true },
   offer: { type: mongoose.Schema.Types.ObjectId, ref: "Offer", default: null },
   workOrder: { type: mongoose.Schema.Types.ObjectId, ref: "WorkOrder", default: null },
+  stockAllocation: { type: mongoose.Schema.Types.ObjectId, ref: "StockAllocation", default: null },
   project: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null },
   issueDate: { type: Date, required: true, default: Date.now },
   dueDate: { type: Date, required: true },

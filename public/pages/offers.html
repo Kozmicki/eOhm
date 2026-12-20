@@ -32,7 +32,7 @@
     <form id="crud-form"><div class="modal-body">
       <div id="crud-fields" class="row g-3"></div><hr>
       <div id="offer-items">
-        <div class="d-flex justify-content-between align-items-center mb-2"><h3 class="h6 mb-0">Stavke ponude</h3><button class="btn btn-sm btn-outline-primary" type="button" data-add-item>Dodaj stavku</button></div>
+        <div class="d-flex justify-content-between align-items-center mb-2"><h3 class="h6 mb-0">Stavke ponude</h3><div class="d-flex gap-2"><button class="btn btn-sm btn-outline-primary" type="button" data-add-item>Dodaj stavku</button><button class="btn btn-sm btn-outline-primary" type="button" data-add-material>Dodaj materijal</button></div></div>
         <div data-items-list></div>
       </div>
     </div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Odustani</button><button class="btn btn-primary" type="submit">Spremi</button></div></form>
@@ -103,7 +103,7 @@
         return body;
       },
       onNew() { offerLines.reset(); },
-      onEdit(item) { offerLines.setItems(item.items); },
+      onEdit(item) { offerLines.setItems(item.items, { reserved: Boolean(item.stockAllocation) }); },
       async onAction(action, item, { reload, flash }) {
         if (action === "pdf") {
           window.open(`/api/pdf/offers/${item._id}`, "_blank", "noopener");

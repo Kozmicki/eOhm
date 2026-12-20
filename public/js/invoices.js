@@ -40,7 +40,7 @@ async function loadProjectItems(projectId) {
     } else if (workOrders.length) {
       form.elements.workOrder.value = workOrders[0]._id;
       const workOrder = await ErpApi.get(`/api/work-orders/${workOrders[0]._id}`);
-      invoiceLines.setItems(workOrder.item.items || []);
+      invoiceLines.setItems(workOrder.item.items || [], { reserved: Boolean(workOrder.item.stockAllocation) });
       invoiceLines.setOfferLocked(false);
     } else {
       invoiceLines.reset();
@@ -65,7 +65,7 @@ async function loadOfferItems(offerId) {
     if (offer.project?._id) form.elements.project.value = offer.project._id;
     if (offer.issueDate) form.elements.issueDate.value = String(offer.issueDate).slice(0, 10);
     if (offer.validUntil) form.elements.dueDate.value = String(offer.validUntil).slice(0, 10);
-    invoiceLines.setItems(offer.items || []);
+    invoiceLines.setItems(offer.items || [], { reserved: Boolean(offer.stockAllocation) });
     invoiceLines.setOfferLocked(true);
   } catch (error) {
     offerField().value = "";
@@ -105,7 +105,7 @@ async function loadWorkOrderItems(workOrderId) {
         workOrder.notes,
       ].filter(Boolean).join("\n");
     }
-    invoiceLines.setItems(workOrder.items || []);
+    invoiceLines.setItems(workOrder.items || [], { reserved: Boolean(workOrder.stockAllocation) });
     invoiceLines.setOfferLocked(true);
   } catch (error) {
     workOrderField().value = "";
@@ -158,8 +158,8 @@ initCrud({
     invoiceLines.setOfferLocked(false);
   },
   onEdit(item) {
-    invoiceLines.setItems(item.items);
-    invoiceLines.setOfferLocked(Boolean(item.offer));
+    invoiceLines.setItems(item.items, { reserved: Boolean(item.stockAllocation) });
+    invoiceLines.setOfferLocked(Boolean(item.offer || item.workOrder));
   },
   actions: [
     { name: "pdf", label: "PDF", icon: "file-earmark-pdf", compact: true },

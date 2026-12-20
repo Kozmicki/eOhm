@@ -16,7 +16,7 @@ async function loadReport() {
       ["Interno evidentirani neplaćeni nacrti", format(report.collections.outstanding), "text-warning"],
       ["Interno neplaćeni nacrti", report.collections.count, "text-secondary"],
       ["Radni sati", report.laborHours.toLocaleString("hr-HR"), "text-secondary"],
-      ["Utrošeni materijal", format(report.spentMaterial), "text-secondary"],
+      ["Utrošeni materijal (poznati trošak)", format(report.spentMaterial), "text-secondary"],
     ];
     document.querySelector("#report-cards").innerHTML = cards.map(([label, value, color]) =>
       `<div class="col-md-4 col-xl"><div class="card shadow-sm"><div class="card-body"><span class="text-muted">${escapeHtml(label)}</span><h3 class="${color} h5">${escapeHtml(value)}</h3></div></div></div>`
@@ -27,7 +27,7 @@ async function loadReport() {
     document.querySelector("#client-revenue").innerHTML = table(["Klijent", "Naplaćeno"], report.clientRevenue.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(format(row.amount))}</td></tr>`));
     document.querySelector("#project-profitability").innerHTML = table(["Projekt", "Prihodi", "Troškovi", "Razlika"], report.projectPerformance.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(format(row.revenue))}</td><td>${escapeHtml(format(row.costs))}</td><td>${escapeHtml(format(row.profit))}</td></tr>`));
     document.querySelector("#service-usage").innerHTML = table(["Usluga", "Stavki", "Količina", "Iznos"], report.serviceUsage.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${row.count}</td><td>${row.quantity.toLocaleString("hr-HR")}</td><td>${escapeHtml(format(row.revenue))}</td></tr>`));
-    document.querySelector("#material-usage").innerHTML = table(["Materijal", "Količina", "Jedinica", "Vrijednost"], report.materialMovements.map((row) => `<tr><td>${escapeHtml(row.material)}</td><td>${row.quantity.toLocaleString("hr-HR")}</td><td>${escapeHtml(row.unit)}</td><td>${escapeHtml(format(row.value))}</td></tr>`));
+    document.querySelector("#material-usage").innerHTML = table(["Materijal", "Količina", "Jedinica", "Poznati nabavni trošak"], report.materialMovements.map((row) => `<tr><td>${escapeHtml(row.material)}</td><td>${row.quantity.toLocaleString("hr-HR")}</td><td>${escapeHtml(row.unit)}</td><td>${escapeHtml(format(row.value))}${row.unknownCostQuantity ? ` (nepoznat trošak za ${escapeHtml(row.unknownCostQuantity.toLocaleString("hr-HR"))} ${escapeHtml(row.unit)})` : ""}</td></tr>`));
   } catch (error) {
     window.showErpMessage?.(error.message);
   }

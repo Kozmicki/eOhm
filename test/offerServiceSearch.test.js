@@ -16,10 +16,12 @@ function createElement(tag) {
     replaceChildren(...children) { this.children = []; this.append(...children); },
     add(child) { this.append(child); },
     setAttribute() {},
+    removeAttribute(name) { delete this[name]; },
     addEventListener(type, handler) { this.listeners[type] = handler; },
     closest(selector) {
       if (selector === ".line-item-row" && this.className.split(" ").includes("line-item-row")) return this;
       if (selector === "[data-service-id]" && this.dataset.serviceId) return this;
+      if (selector === "[data-material-id]" && this.dataset.materialId) return this;
       return this.parent?.closest(selector) || null;
     },
     querySelectorAll(selector) {
@@ -27,6 +29,7 @@ function createElement(tag) {
       for (const child of this.children) {
         if (selector.startsWith(".") && child.className.split(" ").includes(selector.slice(1))) found.push(child);
         else if (selector.startsWith('[name="') && child.name === selector.slice(7, -2)) found.push(child);
+        else if (selector === '[type="search"]' && child.type === "search") found.push(child);
         found.push(...child.querySelectorAll(selector));
       }
       return found;
@@ -89,4 +92,55 @@ test("offer search retrieves all catalogue matches, including those outside the 
   assert.equal(items[0].category, "Razvodni ormari");
   assert.equal(items[0].unitPrice, "25");
   assert.equal(list.children.length, 2);
+});
+
+test("material search can be repeated and enforces the shared stock maximum", async () => {
+  const container = createElement("div");
+  const list = createElement("div");
+  const addButton = createElement("button");
+  const addMaterial = createElement("button");
+  container.querySelector = (selector) => ({
+    "[data-items-list]": list, "[data-add-item]": addButton, "[data-add-material]": addMaterial,
+  })[selector];
+  const material = { _id: "m1", name: "Ormar", code: "M1", unit: "komad", quantity: "5", salePrice: "20" };
+  const context = {
+    document: { getElementById: () => container, createElement },
+    ErpApi: { get: async (url) => url.startsWith("/api/materials") ? { items: [material], item: material } : { items: [] } },
+    Option: function Option(text, value) { const option = createElement("option"); option.textContent = text; option.value = value; return option; },
+    URLSearchParams, setTimeout, clearTimeout,
+  };
+  context.window = context;
+  vm.runInNewContext(fs.readFileSync(require.resolve("../public/js/line-items.js"), "utf8"), context);
+  const lines = context.initLineItems("offer-items");
+  addMaterial.listeners.click();
+  const row = list.children[0];
+  const search = row.querySelector('[type="search"]');
+  search.value = "orm";
+  search.listeners.input();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const results = row.querySelector(".service-search-results");
+  results.listeners.click({ target: results.children[0] });
+  assert.equal(lines.getItems()[0].material, "m1");
+  assert.equal(row.querySelector('[name="quantity"]').max, "5");
+  search.value = "or";
+  search.listeners.input();
+  assert.throws(() => lines.getItems(), /Odaberite materijal/);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  results.listeners.click({ target: results.children[0] });
+  assert.equal(lines.getItems()[0].unitPrice, "20");
+  row.querySelector('[name="quantity"]').value = "3";
+  addMaterial.listeners.click();
+  const row2 = list.children[1];
+  row2.querySelector('[type="search"]').listeners.focus();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const results2 = row2.querySelector(".service-search-results");
+  results2.listeners.click({ target: results2.children[0] });
+  assert.equal(row2.querySelector('[name="quantity"]').max, "2");
+  const saved = [{ material: "m1", name: "Ormar", quantity: "3", unitPrice: "20" }];
+  lines.setItems(saved);
+  await new Promise(setImmediate);
+  assert.equal(list.children[0].querySelector('[name="quantity"]').max, "5");
+  lines.setItems(saved, { reserved: true });
+  await new Promise(setImmediate);
+  assert.equal(list.children[0].querySelector('[name="quantity"]').max, "8");
 });

@@ -11,6 +11,8 @@ const { createWithAvailableNumber } = require("../services/numberingService");
 const { calculateOffer, toCents, fromCents, decimal } = require("../services/calculationService");
 const { withTransactionFallback } = require("../services/transactionService");
 const { calculatePaymentStatus } = require("../services/invoiceStatusService");
+const StockAllocation = require("../models/StockAllocation");
+const { stockTransaction, prepareMaterialItems, requestedMaterials, syncAllocation, createAllocation, releaseIfUnused } = require("../services/stockAllocationService");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -95,10 +97,9 @@ router.post("/", async (req, res, next) => {
       ? String(settings.vatRate?.toString ? settings.vatRate.toString() : settings.vatRate || 25)
       : "0";
     const taxRate = applicableTaxRate;
-    const totals = calculateOffer(items, taxRate);
     const {
       number, status, paymentStatus, archived, paidAmount, externalResponses,
-      fiscalized, eracunReady, snapshot: ignoredSnapshot, taxRate: ignoredTaxRate,
+      fiscalized, eracunReady, stockAllocation: ignoredAllocation, snapshot: ignoredSnapshot, taxRate: ignoredTaxRate,
       ...input
     } = req.body;
     const issueDate = input.issueDate || offer?.issueDate || workOrder?.actualStart || workOrder?.plannedStart || project?.startDate || new Date();
@@ -108,12 +109,46 @@ router.post("/", async (req, res, next) => {
       fallbackIssueDate.setDate(fallbackIssueDate.getDate() + 30);
       dueDate = fallbackIssueDate;
     }
-    const item = await createWithAvailableNumber("RAC", Invoice, {
+    const saveInvoice = async (session) => {
+      const currentOffer = session && offer ? await Offer.findById(offer.id).session(session) : offer;
+      const currentOrder = session && workOrder ? await WorkOrder.findById(workOrder.id).session(session) : workOrder;
+      if ((offer && (!currentOffer || currentOffer.archived || ["odbijena", "istekla", "stornirana"].includes(currentOffer.status)))
+        || (workOrder && (!currentOrder || currentOrder.archived))) {
+        throw Object.assign(new Error("Povezani dokument više nije dostupan."), { status: 409 });
+      }
+      const sourceAllocation = currentOffer?.stockAllocation || currentOrder?.stockAllocation;
+      if (currentOffer?.stockAllocation && currentOrder?.stockAllocation && String(currentOffer.stockAllocation) !== String(currentOrder.stockAllocation)) {
+        throw Object.assign(new Error("Ponuda i radni nalog nemaju usklađen materijal."), { status: 409 });
+      }
+      let allocation = null;
+      if (sourceAllocation) {
+        allocation = await StockAllocation.findOneAndUpdate(
+          { _id: sourceAllocation, released: false }, { $inc: { __v: 1 } }, { new: true, session }
+        );
+        if (!allocation) throw Object.assign(new Error("Materijal povezanog dokumenta više nije rezerviran."), { status: 409 });
+      }
+      const sourceItems = currentOffer?.items || (currentOrder?.items?.length ? currentOrder.items : items);
+      const normalized = session && !allocation ? await prepareMaterialItems(sourceItems, session) : sourceItems;
+      const totals = calculateOffer(normalized, taxRate);
+      if (!allocation && currentOrder?.materials?.length && totals.items.some((entry) => entry.material)) {
+        throw Object.assign(new Error("Nalog već ima izdani materijal bez zajedničke evidencije zaliha."), { status: 409 });
+      }
+      if (session && !allocation) allocation = await createAllocation(totals.items, session);
+      if (allocation && currentOffer && !currentOffer.stockAllocation) {
+        currentOffer.stockAllocation = allocation.id;
+        await currentOffer.save({ session });
+      }
+      if (allocation && currentOrder && !currentOrder.stockAllocation) {
+        currentOrder.stockAllocation = allocation.id;
+        await currentOrder.save({ session });
+      }
+      const item = await createWithAvailableNumber("RAC", Invoice, {
       ...input,
       client: clientId,
       project: projectId,
       offer: offer?.id || req.body.offer || null,
       workOrder: workOrder?.id || req.body.workOrder || null,
+      stockAllocation: allocation?._id || null,
       issueDate,
       dueDate,
       status: "nacrt",
@@ -132,8 +167,12 @@ router.post("/", async (req, res, next) => {
         business: settings?.toObject(),
         items: totals.items.map((entry) => ({ name: entry.name, description: entry.description, unit: entry.unit, category: entry.category, unitPrice: entry.unitPrice })),
       },
-    });
-    if (item.project) await Project.findByIdAndUpdate(item.project, { $addToSet: { invoices: item.id } });
+      }, session);
+      if (item.project) await Project.findByIdAndUpdate(item.project, { $addToSet: { invoices: item.id } }, session ? { session } : {});
+      return item;
+    };
+    const needsStock = offer || workOrder || items.some((entry) => entry.material || entry.isMaterial);
+    const item = needsStock ? await stockTransaction(saveInvoice) : await saveInvoice(null);
     res.status(201).json({ success: true, item });
   } catch (error) { next(error); }
 });
@@ -152,6 +191,73 @@ router.put("/:id", async (req, res, next) => {
     const current = await Invoice.findById(req.params.id);
     if (!current) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
     if (current.status !== "nacrt") return res.status(409).json({ success: false, message: "Moguće je uređivati samo račune u nacrtu." });
+    const hasMaterial = (req.body.items || []).some((item) => item.material || item.isMaterial);
+    const linkedOffer = req.body.offer ? await Offer.findById(req.body.offer) : null;
+    const linkedOrder = req.body.workOrder ? await WorkOrder.findById(req.body.workOrder) : null;
+    if (current.stockAllocation || hasMaterial || linkedOffer || linkedOrder) {
+      const item = await stockTransaction(async (session) => {
+        const invoice = await Invoice.findById(req.params.id).session(session);
+        if (!invoice || invoice.status !== "nacrt") throw Object.assign(new Error("Moguće je uređivati samo račune u nacrtu."), { status: 409 });
+        if (invoice.stockAllocation && ["offer", "workOrder"].some((key) =>
+          req.body[key] !== undefined && String(req.body[key] || "") !== String(invoice[key] || ""))) {
+          throw Object.assign(new Error("Poveznicu dokumenta s materijalom nije moguće mijenjati."), { status: 409 });
+        }
+        const offer = req.body.offer ? await Offer.findById(req.body.offer).session(session) : null;
+        const workOrder = req.body.workOrder ? await WorkOrder.findById(req.body.workOrder).session(session) : null;
+        if ((req.body.offer && (!offer || offer.archived || ["odbijena", "istekla", "stornirana"].includes(offer.status))) || (req.body.workOrder && (!workOrder || workOrder.archived))) {
+          throw Object.assign(new Error("Povezani dokument nije dostupan."), { status: 400 });
+        }
+        if (offer?.stockAllocation && workOrder?.stockAllocation && String(offer.stockAllocation) !== String(workOrder.stockAllocation)) {
+          throw Object.assign(new Error("Ponuda i radni nalog nemaju usklađen materijal."), { status: 409 });
+        }
+        const sourceId = offer?.stockAllocation || workOrder?.stockAllocation;
+        if (sourceId && invoice.stockAllocation && String(sourceId) !== String(invoice.stockAllocation)) {
+          throw Object.assign(new Error("Materijal računa nije moguće povezati s drugom ponudom ili nalogom."), { status: 409 });
+        }
+        const source = offer?.items || (workOrder?.items?.length ? workOrder.items : req.body.items || invoice.items);
+        const items = sourceId ? source : await prepareMaterialItems(source, session);
+        const totals = calculateOffer(items, invoice.taxRate);
+        let allocation = invoice.stockAllocation
+          ? await StockAllocation.findById(invoice.stockAllocation).session(session) : null;
+        if (invoice.stockAllocation && !allocation) throw Object.assign(new Error("Nedostaje evidencija zaliha računa."), { status: 409 });
+        if (!allocation && sourceId) {
+          allocation = await StockAllocation.findOneAndUpdate({ _id: sourceId, released: false }, { $inc: { __v: 1 } }, { new: true, session });
+          if (!allocation) throw Object.assign(new Error("Materijal povezanog dokumenta više nije rezerviran."), { status: 409 });
+          invoice.stockAllocation = allocation._id;
+        } else if (allocation) {
+          const before = requestedMaterials(invoice.items);
+          const after = requestedMaterials(totals.items);
+          const changed = [...new Set([...before.keys(), ...after.keys()])].some((id) => before.get(id) !== after.get(id));
+          if (changed && (await Offer.exists({ stockAllocation: allocation.id, status: { $nin: ["odbijena", "istekla", "stornirana"] } }).session(session)
+            || await WorkOrder.exists({ stockAllocation: allocation.id }).session(session)
+            || await Invoice.exists({ _id: { $ne: invoice.id }, stockAllocation: allocation.id, status: { $nin: ["odbijen", "storniran"] } }).session(session))) {
+            throw Object.assign(new Error("Materijal nije moguće mijenjati dok postoji povezani dokument."), { status: 409 });
+          }
+          await syncAllocation(allocation, totals.items, session);
+        } else {
+          if (workOrder?.materials?.length && totals.items.some((entry) => entry.material)) {
+            throw Object.assign(new Error("Nalog već ima izdani materijal bez zajedničke evidencije zaliha."), { status: 409 });
+          }
+          allocation = await createAllocation(totals.items, session);
+          invoice.stockAllocation = allocation?._id || null;
+          if (allocation && offer && !offer.stockAllocation) {
+            offer.stockAllocation = allocation.id;
+            await offer.save({ session });
+          }
+          if (allocation && workOrder && !workOrder.stockAllocation) {
+            workOrder.stockAllocation = allocation.id;
+            await workOrder.save({ session });
+          }
+        }
+        if (toCents(totals.total) < toCents(invoice.paidAmount)) throw Object.assign(new Error("Ukupan iznos ne može biti manji od već evidentiranih uplata."), { status: 409 });
+        const { taxRate, number, snapshot, subtotal, total, taxAmount, paidAmount, status, paymentStatus, externalResponses, fiscalized, eracunReady, stockAllocation, ...editable } = req.body;
+        invoice.set({ ...editable, ...totals, ...(offer ? { client: offer.client, project: offer.project || null, offer: offer.id } : {}),
+          paymentStatus: calculatePaymentStatus(invoice.paidAmount, totals.total, editable.dueDate || invoice.dueDate) });
+        await invoice.save({ session });
+        return invoice;
+      });
+      return res.json({ success: true, item });
+    }
     let offer = null;
     if (req.body.offer) {
       offer = await Offer.findById(req.body.offer);
@@ -167,6 +273,9 @@ router.put("/:id", async (req, res, next) => {
       }
       if (!req.body.items) {
         const linkedOffer = await Offer.findOne({ project: project.id, archived: false }).sort({ createdAt: -1 });
+        if (linkedOffer?.stockAllocation || linkedOffer?.items.some((entry) => entry.material)) {
+          return res.status(409).json({ success: false, message: "Odaberite povezanu ponudu za preuzimanje materijala." });
+        }
         if (linkedOffer?.items?.length) offer = linkedOffer;
       }
     }
@@ -175,7 +284,7 @@ router.put("/:id", async (req, res, next) => {
         : null;
     const {
       taxRate, number, snapshot, subtotal, total, taxAmount, paidAmount, status, paymentStatus, externalResponses,
-      fiscalized, eracunReady, ...editable
+      fiscalized, eracunReady, stockAllocation, ...editable
     } = req.body;
     const updatedTotal = totals?.total || current.total;
     if (toCents(updatedTotal) < toCents(current.paidAmount)) {
@@ -188,8 +297,8 @@ router.put("/:id", async (req, res, next) => {
       ...(project ? { client: project.client, project: project.id } : {}),
       paymentStatus: calculatePaymentStatus(current.paidAmount, updatedTotal, editable.dueDate || current.dueDate),
     };
-    const item = await Invoice.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
-    if (!item) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
+    const item = await Invoice.findOneAndUpdate({ _id: req.params.id, status: "nacrt", stockAllocation: null }, update, { new: true, runValidators: true });
+    if (!item) return res.status(409).json({ success: false, message: "Račun se promijenio. Osvježite i pokušajte ponovno." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
 });
@@ -262,8 +371,11 @@ router.post("/:id/payments", async (req, res, next) => {
 
 router.patch("/:id/status", async (req, res, next) => {
   try {
-    const item = await Invoice.findById(req.params.id);
-    if (!item) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
+    const current = await Invoice.findById(req.params.id);
+    if (!current) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
+    const changeStatus = async (session) => {
+    const item = await Invoice.findById(req.params.id).session(session || null);
+    if (!item) throw Object.assign(new Error("Račun nije pronađen."), { status: 404 });
     if (req.body.status === "spreman_za_izdavanje" && item.status === "nacrt") {
       item.status = "spreman_za_izdavanje";
     } else if (req.body.status === "nacrt" && item.status === "spreman_za_izdavanje" && item.externalResponses.length === 0) {
@@ -271,9 +383,21 @@ router.patch("/:id/status", async (req, res, next) => {
     } else if (req.body.status === "storniran" && ["nacrt", "spreman_za_izdavanje"].includes(item.status) && toCents(item.paidAmount) === 0n && item.externalResponses.length === 0) {
       item.status = "storniran";
     } else {
-      return res.status(409).json({ success: false, message: "Nije dopušten prijelaz u traženi status." });
+      throw Object.assign(new Error("Nije dopušten prijelaz u traženi status."), { status: 409 });
     }
-    await item.save();
+    if (!session) {
+      const updated = await Invoice.findOneAndUpdate(
+        { _id: item.id, status: current.status, stockAllocation: null },
+        { $set: { status: item.status } }, { new: true, runValidators: true }
+      );
+      if (!updated) throw Object.assign(new Error("Račun se promijenio. Osvježite i pokušajte ponovno."), { status: 409 });
+      return updated;
+    }
+    await item.save({ session });
+    await releaseIfUnused(item.stockAllocation, session);
+    return item;
+    };
+    const item = current.stockAllocation ? await stockTransaction(changeStatus) : await changeStatus(null);
     res.json({ success: true, item });
   } catch (error) { next(error); }
 });
@@ -282,11 +406,18 @@ router.post("/:id/permanent-delete", requireRole("administrator"), async (req, r
   try {
     const item = await Invoice.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
-    await Promise.all([
-      Payment.deleteMany({ invoice: item.id }),
-      Project.updateMany({ invoices: item.id }, { $pull: { invoices: item.id } }),
-    ]);
-    await Invoice.findByIdAndDelete(item.id);
+    const removeInvoice = async (session) => {
+      const options = session ? { session } : {};
+      const deleted = await Invoice.findOneAndDelete(
+        { _id: item.id, ...(session ? {} : { stockAllocation: null }) }, options
+      );
+      if (!deleted) throw Object.assign(new Error("Račun se promijenio. Osvježite i pokušajte ponovno."), { status: 409 });
+      await Payment.deleteMany({ invoice: item.id }, options);
+      await Project.updateMany({ invoices: item.id }, { $pull: { invoices: item.id } }, options);
+      if (session) await releaseIfUnused(deleted.stockAllocation, session);
+    };
+    if (item.stockAllocation) await stockTransaction(removeInvoice);
+    else await removeInvoice(null);
     res.json({ success: true, message: "Nacrt je trajno obrisan." });
   } catch (error) { next(error); }
 });

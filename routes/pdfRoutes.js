@@ -4,6 +4,7 @@ const Invoice = require("../models/Invoice");
 const WorkOrder = require("../models/WorkOrder");
 const { requireAuth } = require("../middleware/auth");
 const { createBusinessDocument } = require("../services/pdfService");
+const { calculateWorkOrderDocument } = require("../services/calculationService");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -48,7 +49,8 @@ router.get("/work-orders/:id", async (req, res, next) => {
     if (!item) return res.status(404).json({ success: false, message: "Radni nalog nije pronađen." });
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="${item.number}.pdf"`);
-    const doc = await createBusinessDocument("Radni nalog", item.number, item.client, item.items, item, {
+    const totals = calculateWorkOrderDocument(item);
+    const doc = await createBusinessDocument("Radni nalog", item.number, item.client, totals.items, totals, {
       businessSnapshot: item.offer?.snapshot?.business,
       footer: item.description || item.notes || "",
     });

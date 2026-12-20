@@ -62,6 +62,7 @@ function calculateOffer(items = [], taxRate = 25) {
 
   let subtotalCents = 0n;
   const normalizedItems = items.map((item, index) => {
+    const source = typeof item.toObject === "function" ? item.toObject() : item;
     const quantityText = item.quantity?.toString ? item.quantity.toString() : String(item.quantity ?? "");
     if (!/^\d+$/.test(quantityText)) {
       throw Object.assign(new Error(`Količina stavke ${index + 1} mora biti cijeli broj.`), { status: 400 });
@@ -78,7 +79,7 @@ function calculateOffer(items = [], taxRate = 25) {
     const lineTotalCents = roundDivide(lineSubtotalCents * (PERCENT_SCALE - discountScaled), PERCENT_SCALE);
     subtotalCents += lineTotalCents;
     return {
-      ...item,
+      ...source,
       quantity: decimal(String(quantity)),
       unitPrice: decimal(fixedDecimal(unitPriceCents, 2)),
       discountPercent: decimal(fixedDecimal(discountScaled, 4)),
@@ -93,6 +94,28 @@ function calculateOffer(items = [], taxRate = 25) {
     taxAmount: decimal(fixedDecimal(taxCents, 2)),
     total: decimal(fixedDecimal(subtotalCents + taxCents, 2)),
   };
+}
+
+function calculateWorkOrderDocument(order) {
+  const items = [...(order.items || [])];
+  const covered = new Map();
+  for (const item of items) {
+    if (!item.material) continue;
+    const id = String(item.material._id || item.material);
+    covered.set(id, (covered.get(id) || 0n) + BigInt(item.quantity.toString()));
+  }
+  for (const material of order.materials || []) {
+    const id = String(material.material?._id || material.material);
+    const count = BigInt(material.quantity.toString());
+    const available = covered.get(id) || 0n;
+    const used = count < available ? count : available;
+    covered.set(id, available - used);
+    if (count > used) items.push({
+      name: material.name, unit: material.unit, quantity: String(count - used),
+      unitPrice: material.unitPrice, discountPercent: "0",
+    });
+  }
+  return { ...calculateOffer(items, order.taxRate || "0"), taxRate: order.taxRate || "0" };
 }
 
 function calculateProfitability(expectedHours, distance, fuelCost, materialCost, assistantsCost, otherCosts, plannedPrice, actualCosts = 0) {
@@ -127,4 +150,4 @@ function calculateProfitability(expectedHours, distance, fuelCost, materialCost,
   };
 }
 
-module.exports = { decimal, toNumber, toCents, fromCents, calculateOffer, calculateProfitability };
+module.exports = { decimal, toNumber, toCents, fromCents, calculateOffer, calculateWorkOrderDocument, calculateProfitability };

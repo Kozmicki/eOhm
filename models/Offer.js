@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const offerItemSchema = new mongoose.Schema({
   service: { type: mongoose.Schema.Types.ObjectId, ref: "Service", default: null },
+  material: { type: mongoose.Schema.Types.ObjectId, ref: "Material", default: null },
   name: { type: String, required: true },
   description: { type: String, default: "" },
   unit: { type: String, default: "komad" },
@@ -31,6 +32,7 @@ const offerSchema = new mongoose.Schema({
   notes: { type: String, default: "" },
   status: { type: String, enum: ["nacrt", "poslana", "prihvaćena", "odbijena", "istekla", "stornirana"], default: "nacrt", index: true },
   convertedWorkOrder: { type: mongoose.Schema.Types.ObjectId, ref: "WorkOrder", default: null },
+  stockAllocation: { type: mongoose.Schema.Types.ObjectId, ref: "StockAllocation", default: null },
   archived: { type: Boolean, default: false },
   snapshot: { type: mongoose.Schema.Types.Mixed, default: {} },
 }, { timestamps: true });

@@ -36,3 +36,11 @@ Kartice na nadzornoj ploči vode na odgovarajuće preglede; za projekte, ponude,
 - **Kalkulator isplativosti:** procjena troškova, prihoda, zarade, zarade po satu i marže prema unesenim pretpostavkama.
 - **Knjigovodstvo:** mjesečni obračun primitaka i troškova, dobivenih iz evidentiranih uplata i poslovnih troškova, uz ručne podatke za porez, PDV i doprinose.
 - **Postavke obrta:** upravljanje poslovnim podacima koji se koriste u aplikaciji i dokumentima.
+
+### Materijal na dokumentima
+
+Ponuda prikazuje prodajne cijene materijala, ali ne skida zalihu dok nije prihvaćena. Prihvaćanjem ponude ili spremanjem računa materijal se skida sa skladišta. Povezani račun i radni nalog koriste istu rezervaciju; nalog dodatno skida samo količinu veću od rezervirane. PDF naloga obračunava usluge i materijal bez dvostrukog obračuna rezerviranih količina. Izmjena količine usklađuje zalihu, a storniranje ili trajno brisanje vraća je kada više nema aktivnih povezanih dokumenata. Arhiviranje ne vraća zalihu. Dok postoji povezani dokument, promjena količine rezerviranog materijala nije dopuštena.
+
+Izvještaj prikazuje kretanja materijala i poznati nabavni trošak, uključujući povrate u odabranom razdoblju. Za starije izdatke radnih naloga nabavna cijena nije pouzdano evidentirana pa je njihov trošak označen kao nepoznat.
+
+Za promjene zaliha na dokumentima i povezivanje ponuda, računa i naloga potrebna je MongoDB replika (ili drugi MongoDB poslužitelj koji podržava transakcije). Bez podrške za transakcije operacija se odbija bez promjene zaliha.
