@@ -52,5 +52,6 @@ function exportReport(path) {
 document.querySelector("#load-report").addEventListener("click", loadReport);
 document.querySelector("#invoice-export").addEventListener("click", () => exportReport("/api/reports/csv"));
 document.querySelector("#expense-export").addEventListener("click", () => exportReport("/api/reports/csv?type=expenses"));
+document.querySelector("#material-export").addEventListener("click", () => exportReport("/api/reports/csv?type=materials"));
 document.querySelector("#pdf-export").addEventListener("click", () => exportReport("/api/reports/pdf"));
 loadReport();

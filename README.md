@@ -45,6 +45,8 @@ Ponuda prikazuje prodajne cijene materijala, ali ne skida zalihu dok nije prihva
 
 Izvještaj prikazuje kretanja materijala, poznati nabavni trošak i popis evidentiranih poslovnih troškova u odabranom razdoblju. Poznati trošak materijala pribraja se troškovima izvještaja i na nadzornoj ploči; ako je njegova nabava već unesena kao trošak, oba se iznosa pribrajaju. Za starije izdatke radnih naloga nabavna cijena nije pouzdano evidentirana pa je njihov trošak označen kao nepoznat i nije uključen u zbroj.
 
+PDF izvještaj i CSV utrošenog materijala izostavljaju materijale čija je ukupna količina u odabranom razdoblju nula, kao i njihov trošak. Zbog toga se izvozi mogu razlikovati od pregleda izvještaja.
+
 Troškovi izvještaja uključuju i ukupno procijenjene obveze za spremljene mjesečne obračune koji se preklapaju s odabranim razdobljem; za dio mjeseca uzima se cijela mjesečna procjena. Procjene se računaju prema aktualnim uplatama i poslovnim troškovima cijelog mjeseca i uključuju već plaćene iznose. Ako su plaćene obveze već evidentirane kao trošak, pribrajaju se oba iznosa. Iznose procjena u izvještajima vide administratori i menadžeri.
 
 Financijski sažetak nadzorne ploče koristi podatke izvještaja bez datumskog filtra, uključujući poznati trošak materijala i procijenjene obveze. Grafikon prihoda prikazuje zadnjih 12 mjeseci.
