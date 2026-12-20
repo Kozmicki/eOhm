@@ -36,6 +36,7 @@ test("line item selection searches service names and descriptions", () => {
   assert.match(lineItems, /item\.name, item\.description, item\.category/);
   assert.match(lineItems, /document\.createElement\("datalist"\)/);
   assert.match(lineItems, /normalizeSearch/);
+  assert.match(lineItems, /const search = normalizeSearch\(serviceSearch\.value\);\s+if \(!search\) return;/);
   assert.match(sidebar, />\s*<span>Electron<\/span>/);
   assert.match(model, /default: "Electron"/);
 });

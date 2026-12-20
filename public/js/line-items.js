@@ -178,6 +178,7 @@ window.initLineItems = function initLineItems(containerId) {
     });
     serviceSearch.addEventListener("change", () => {
       const search = normalizeSearch(serviceSearch.value);
+      if (!search) return;
       const selected = services.find((service) => normalizeSearch(service.name) === search)
         || services.find((service) => normalizeSearch(service.name).includes(search))
         || services.find((service) => normalizeSearch(service.description).includes(search));
