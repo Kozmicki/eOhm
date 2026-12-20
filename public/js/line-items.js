@@ -93,7 +93,7 @@ window.initLineItems = function initLineItems(containerId) {
     const serviceSearch = document.createElement("input");
     serviceSearch.type = "search";
     serviceSearch.className = "form-control form-control-sm service-search mb-2";
-    serviceSearch.placeholder = "Pretraži naziv, opis ili uslugu";
+    serviceSearch.placeholder = "Pretraži usluge po nazivu ili opisu";
     const serviceSelect = document.createElement("select");
     serviceSelect.className = "form-select service-select";
 

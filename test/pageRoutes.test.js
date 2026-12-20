@@ -32,7 +32,7 @@ test("line item selection searches service names and descriptions", () => {
   const model = fs.readFileSync(require.resolve("../models/BusinessSettings.js"), "utf8");
 
   assert.match(lineItems, /className = "form-control form-control-sm service-search mb-2"/);
-  assert.match(lineItems, /Pretraži naziv, opis ili uslugu/);
+  assert.match(lineItems, /Pretraži usluge po nazivu ili opisu/);
   assert.match(lineItems, /item\.name, item\.description, item\.category/);
   assert.match(sidebar, />\s*<span>Electron<\/span>/);
   assert.match(model, /default: "Electron"/);
