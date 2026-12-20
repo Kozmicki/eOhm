@@ -37,7 +37,7 @@ window.ErpApi = (() => {
       headers.set("Content-Type", "application/json");
     }
     const response = await fetch(url, { ...options, method, headers, credentials: "same-origin" });
-    if (response.status === 401) {
+    if (response.status === 401 && url !== "/api/auth/login") {
       window.location.href = "/";
       throw new Error("Potrebna je prijava.");
     }

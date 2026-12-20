@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-function createApi(fetch) {
-  const context = { window: {}, fetch, Headers, FormData, URLSearchParams };
+function createApi(fetch, window = {}) {
+  const context = { window, fetch, Headers, FormData, URLSearchParams };
   vm.runInNewContext(fs.readFileSync(require.resolve("../public/js/api.js"), "utf8"), context);
   return context.window.ErpApi;
 }
@@ -35,4 +35,20 @@ test("missing CSRF tokens are reported before sending a write request", async ()
 test("other CSRF failures include their HTTP status", async () => {
   const api = createApi(async () => ({ ok: false, status: 503 }));
   await assert.rejects(api.post("/api/example", {}), /HTTP 503/);
+});
+
+test("invalid credentials show the server error without redirecting", async () => {
+  const window = { location: { href: "/login" } };
+  const api = createApi(async (url) => url === "/api/csrf-token"
+    ? { ok: true, status: 200, json: async () => ({ token: "test-token" }) }
+    : { ok: false, status: 401, headers: new Headers({ "content-type": "application/json" }), json: async () => ({ message: "Neispravna e-mail adresa ili lozinka." }) }, window);
+  await assert.rejects(api.post("/api/auth/login", {}), /Neispravna e-mail adresa ili lozinka/);
+  assert.equal(window.location.href, "/login");
+});
+
+test("unauthorized protected requests still redirect to login", async () => {
+  const window = { location: { href: "/ponude" } };
+  const api = createApi(async () => ({ status: 401 }), window);
+  await assert.rejects(api.get("/api/offers"), /Potrebna je prijava/);
+  assert.equal(window.location.href, "/");
 });
