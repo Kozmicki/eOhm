@@ -14,6 +14,10 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("hr-HR").format(new Date(value));
 }
 
+function normalizeBusinessName(name) {
+  return /^eohm$/i.test(String(name || "").trim()) ? "Electron" : (name || "Electron");
+}
+
 async function addDocumentHeader(doc, title, number, businessSnapshot, documentWarning) {
   const settings = businessSnapshot || await BusinessSettings.findOne();
   const logo = settings?.logoPath ? path.join(__dirname, "..", settings.logoPath) : null;
@@ -21,7 +25,7 @@ async function addDocumentHeader(doc, title, number, businessSnapshot, documentW
     doc.image(logo, 50, 42, { fit: [54, 54] });
   }
   const left = logo && fs.existsSync(logo) ? 115 : 50;
-  doc.font("ErpSans-Bold").fontSize(20).text(settings?.name || "Elektro obrt", left, 45);
+  doc.font("ErpSans-Bold").fontSize(20).text(normalizeBusinessName(settings?.name), left, 45);
   doc.font("ErpSans").fontSize(9).fillColor("#4b5563")
     .text(settings?.ownerName || "", left, 70)
     .text([settings?.address, settings?.postalCode, settings?.city].filter(Boolean).join(", "), left, 84)

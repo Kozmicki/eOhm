@@ -26,6 +26,18 @@ test("offer PDF includes offer descriptions and terms", () => {
   assert.match(pdfService, /Napomene/);
 });
 
+test("line item selection searches service names and descriptions", () => {
+  const lineItems = fs.readFileSync(require.resolve("../public/js/line-items.js"), "utf8");
+  const sidebar = fs.readFileSync(require.resolve("../public/components/sidebar.html"), "utf8");
+  const model = fs.readFileSync(require.resolve("../models/BusinessSettings.js"), "utf8");
+
+  assert.match(lineItems, /className = "form-control form-control-sm service-search mb-2"/);
+  assert.match(lineItems, /Pretraži naziv, opis ili uslugu/);
+  assert.match(lineItems, /item\.name, item\.description, item\.category/);
+  assert.match(sidebar, />\s*<span>Electron<\/span>/);
+  assert.match(model, /default: "Electron"/);
+});
+
 test("services table and search include descriptions", () => {
   const html = fs.readFileSync(require.resolve("../public/pages/services.html"), "utf8");
   const model = fs.readFileSync(require.resolve("../models/Service.js"), "utf8");

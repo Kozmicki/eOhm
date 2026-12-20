@@ -55,8 +55,19 @@ window.initLineItems = function initLineItems(containerId) {
   function refreshServiceOptions(categorySelect, serviceSelect) {
     const selected = serviceSelect.value;
     serviceSelect.replaceChildren(new Option("Ručna stavka", ""));
-    for (const service of services.filter((item) => !categorySelect.value || item.category === categorySelect.value)) {
-      serviceSelect.add(new Option(`${service.name}${service.category ? ` (${service.category})` : ""}`, service._id));
+    const searchInput = serviceSelect.closest(".line-item-row")?.querySelector(".service-search");
+    const search = String(searchInput?.value || "").trim().toLocaleLowerCase("hr");
+    for (const service of services.filter((item) => {
+      if (categorySelect.value && item.category !== categorySelect.value) return false;
+      if (!search) return true;
+      return [item.name, item.description, item.category]
+        .some((value) => String(value || "").toLocaleLowerCase("hr").includes(search));
+    })) {
+      const description = String(service.description || "").trim();
+      const label = description
+        ? `${service.name}${service.category ? ` (${service.category})` : ""} — ${description}`
+        : `${service.name}${service.category ? ` (${service.category})` : ""}`;
+      serviceSelect.add(new Option(label, service._id));
     }
     if ([...serviceSelect.options].some((option) => option.value === selected)) serviceSelect.value = selected;
   }
@@ -79,6 +90,10 @@ window.initLineItems = function initLineItems(containerId) {
     const serviceLabel = document.createElement("label");
     serviceLabel.className = "form-label small";
     serviceLabel.textContent = "Usluga iz cjenika";
+    const serviceSearch = document.createElement("input");
+    serviceSearch.type = "search";
+    serviceSearch.className = "form-control form-control-sm service-search mb-2";
+    serviceSearch.placeholder = "Pretraži naziv, opis ili uslugu";
     const serviceSelect = document.createElement("select");
     serviceSelect.className = "form-select service-select";
 
@@ -119,7 +134,7 @@ window.initLineItems = function initLineItems(containerId) {
 
     const serviceColumn = document.createElement("div");
     serviceColumn.className = "col-md-3";
-    serviceColumn.append(categoryLabel, categorySelect, categoryDescriptionText, serviceLabel, serviceSelect);
+    serviceColumn.append(categoryLabel, categorySelect, categoryDescriptionText, serviceLabel, serviceSearch, serviceSelect);
     row.prepend(serviceColumn);
 
     const serviceId = item.service && (item.service._id || item.service);
@@ -134,6 +149,9 @@ window.initLineItems = function initLineItems(containerId) {
     categorySelect.addEventListener("change", () => {
       refreshServiceOptions(categorySelect, serviceSelect);
       updateCategoryDescription();
+    });
+    serviceSearch.addEventListener("input", () => {
+      refreshServiceOptions(categorySelect, serviceSelect);
     });
     serviceSelect.addEventListener("change", () => {
       const selected = services.find((service) => service._id === serviceSelect.value);
