@@ -3,6 +3,7 @@ window.initLineItems = function initLineItems(containerId) {
   const list = container.querySelector("[data-items-list]");
   const addButton = container.querySelector("[data-add-item]");
   let services = [];
+  let searchListId = 0;
   const readDecimal = (value) => value && typeof value === "object" && value.$numberDecimal !== undefined
     ? value.$numberDecimal
     : value ?? "";
@@ -52,17 +53,35 @@ window.initLineItems = function initLineItems(containerId) {
     if ([...categorySelect.options].some((option) => option.value === selected)) categorySelect.value = selected;
   }
 
-  function refreshServiceOptions(categorySelect, serviceSelect) {
+  function normalizeSearch(value) {
+    return String(value || "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("hr")
+      .trim();
+  }
+
+  function refreshServiceOptions(categorySelect, serviceSelect, searchInput, dataList) {
     const selected = serviceSelect.value;
     serviceSelect.replaceChildren(new Option("Ručna stavka", ""));
-    const searchInput = serviceSelect.closest(".line-item-row")?.querySelector(".service-search");
-    const search = String(searchInput?.value || "").trim().toLocaleLowerCase("hr");
-    for (const service of services.filter((item) => {
+    const search = normalizeSearch(searchInput?.value);
+    const matches = services.filter((item) => {
       if (categorySelect.value && item.category !== categorySelect.value) return false;
       if (!search) return true;
       return [item.name, item.description, item.category]
-        .some((value) => String(value || "").toLocaleLowerCase("hr").includes(search));
-    })) {
+        .some((value) => normalizeSearch(value).includes(search));
+    });
+    if (dataList) {
+      dataList.replaceChildren();
+      for (const service of matches) {
+        const description = String(service.description || "").trim();
+        const option = document.createElement("option");
+        option.value = service.name;
+        option.label = description ? `${service.name} — ${description}` : service.name;
+        dataList.append(option);
+      }
+    }
+    for (const service of matches) {
       const description = String(service.description || "").trim();
       const label = description
         ? `${service.name}${service.category ? ` (${service.category})` : ""} — ${description}`
@@ -94,13 +113,17 @@ window.initLineItems = function initLineItems(containerId) {
     serviceSearch.type = "search";
     serviceSearch.className = "form-control form-control-sm service-search mb-2";
     serviceSearch.placeholder = "Pretraži usluge po nazivu ili opisu";
+    const serviceSearchListId = `service-search-options-${++searchListId}`;
+    serviceSearch.setAttribute("list", serviceSearchListId);
+    const dataList = document.createElement("datalist");
+    dataList.id = serviceSearchListId;
     const serviceSelect = document.createElement("select");
     serviceSelect.className = "form-select service-select";
 
     refreshCategoryOptions(categorySelect);
-    refreshServiceOptions(categorySelect, serviceSelect);
+    refreshServiceOptions(categorySelect, serviceSelect, serviceSearch, dataList);
     if (item.category) categorySelect.value = item.category;
-    refreshServiceOptions(categorySelect, serviceSelect);
+    refreshServiceOptions(categorySelect, serviceSelect, serviceSearch, dataList);
     updateCategoryDescription();
 
     const controls = [
@@ -134,7 +157,7 @@ window.initLineItems = function initLineItems(containerId) {
 
     const serviceColumn = document.createElement("div");
     serviceColumn.className = "col-md-3";
-    serviceColumn.append(categoryLabel, categorySelect, categoryDescriptionText, serviceLabel, serviceSearch, serviceSelect);
+    serviceColumn.append(categoryLabel, categorySelect, categoryDescriptionText, serviceLabel, serviceSearch, dataList, serviceSelect);
     row.prepend(serviceColumn);
 
     const serviceId = item.service && (item.service._id || item.service);
@@ -142,16 +165,31 @@ window.initLineItems = function initLineItems(containerId) {
       const selected = services.find((service) => service._id === serviceId);
       if (selected) {
         categorySelect.value = selected.category || item.category || "";
-        refreshServiceOptions(categorySelect, serviceSelect);
+        refreshServiceOptions(categorySelect, serviceSelect, serviceSearch, dataList);
       }
       serviceSelect.value = serviceId;
     }
     categorySelect.addEventListener("change", () => {
-      refreshServiceOptions(categorySelect, serviceSelect);
+      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch, dataList);
       updateCategoryDescription();
     });
     serviceSearch.addEventListener("input", () => {
-      refreshServiceOptions(categorySelect, serviceSelect);
+      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch, dataList);
+    });
+    serviceSearch.addEventListener("change", () => {
+      const search = normalizeSearch(serviceSearch.value);
+      const selected = services.find((service) => normalizeSearch(service.name) === search)
+        || services.find((service) => normalizeSearch(service.name).includes(search))
+        || services.find((service) => normalizeSearch(service.description).includes(search));
+      if (!selected) return;
+      serviceSelect.value = selected._id;
+      if (selected.category) categorySelect.value = selected.category;
+      refreshServiceOptions(categorySelect, serviceSelect, serviceSearch, dataList);
+      serviceSelect.value = selected._id;
+      cells[0].value = selected.name;
+      cells[1].value = selected.description || "";
+      cells[2].value = selected.unit;
+      cells[4].value = readDecimal(selected.laborPrice);
     });
     serviceSelect.addEventListener("change", () => {
       const selected = services.find((service) => service._id === serviceSelect.value);
@@ -213,8 +251,10 @@ window.initLineItems = function initLineItems(containerId) {
       for (const row of list.querySelectorAll(".line-item-row")) {
         const categorySelect = row.querySelector(".category-select");
         const serviceSelect = row.querySelector(".service-select");
+        const serviceSearch = row.querySelector(".service-search");
+        const dataList = row.querySelector("datalist");
         refreshCategoryOptions(categorySelect);
-        refreshServiceOptions(categorySelect, serviceSelect);
+        refreshServiceOptions(categorySelect, serviceSelect, serviceSearch, dataList);
       }
     })
     .catch((error) => window.showErpMessage?.(error.message));
