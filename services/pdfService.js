@@ -55,13 +55,40 @@ function addTable(doc, items, y) {
     const quantity = item.quantity?.toString ? item.quantity.toString() : item.quantity;
     const price = item.unitPrice?.toString ? item.unitPrice.toString() : item.unitPrice;
     const total = item.lineTotal?.toString ? item.lineTotal.toString() : item.lineTotal;
-    doc.text(item.name || item.description || "-", 50, rowY, { width: 220 });
+    const description = String(item.description || "").trim();
+    doc.text(item.name || "-", 50, rowY, { width: 220 });
+    if (description && description !== item.name) {
+      doc.fillColor("#4b5563").text(description, 50, rowY + 11, { width: 220 });
+      doc.fillColor("#111827");
+    }
     doc.text(String(quantity || 0), 270, rowY, { width: 55 });
     doc.text(formatEuro(price), 325, rowY, { width: 90 });
     doc.text(formatEuro(total), 415, rowY, { width: 130, align: "right" });
-    rowY += 24;
+    rowY += description && description !== item.name ? 36 : 24;
   }
   return rowY;
+}
+
+function addOfferDetails(doc, offerDetails, y) {
+  if (!offerDetails) return y;
+  const fields = [
+    ["Opis radova", offerDetails.description],
+    ["Rok izvođenja", offerDetails.executionPeriod],
+    ["Uvjeti plaćanja", offerDetails.paymentTerms],
+    ["Napomene", offerDetails.notes],
+  ].filter(([, value]) => String(value || "").trim());
+  if (!fields.length) return y;
+
+  let detailsY = y + 18;
+  for (const [label, value] of fields) {
+    const text = String(value).trim();
+    doc.font("ErpSans-Bold").fontSize(9).text(label, 50, detailsY, { width: 495 });
+    detailsY += 13;
+    const height = doc.font("ErpSans").fontSize(9).heightOfString(text, { width: 495 });
+    doc.text(text, 50, detailsY, { width: 495 });
+    detailsY += height + 8;
+  }
+  return detailsY;
 }
 
 async function createBusinessDocument(title, number, client, items, totals, extra = {}) {
@@ -75,18 +102,20 @@ async function createBusinessDocument(title, number, client, items, totals, extr
     .text([client?.address, client?.postalCode, client?.city].filter(Boolean).join(", "), 50, clientTop + 29)
     .text([client?.oib, client?.email, client?.phone].filter(Boolean).join(" | "), 50, clientTop + 43);
   const tableY = addTable(doc, items || [], extra.documentWarning ? 240 : 220);
-  doc.moveTo(350, tableY + 10).lineTo(545, tableY + 10).strokeColor("#d1d5db").stroke();
+  const offerDetailsBottom = addOfferDetails(doc, extra.offerDetails, tableY);
+  const totalsY = offerDetailsBottom + 10;
+  doc.moveTo(350, totalsY).lineTo(545, totalsY).strokeColor("#d1d5db").stroke();
   doc.font("ErpSans").fontSize(9)
-    .text("Osnovica", 350, tableY + 22, { width: 80 })
-    .text(formatEuro(totals?.subtotal), 430, tableY + 22, { width: 115, align: "right" })
-    .text(`PDV (${totals?.taxRate?.toString ? totals.taxRate.toString() : totals?.taxRate || 0}%)`, 350, tableY + 36, { width: 80 })
-    .text(formatEuro(totals?.taxAmount), 430, tableY + 36, { width: 115, align: "right" });
-  doc.font("ErpSans").fontSize(10).text("Ukupno", 350, tableY + 50, { width: 80 });
-  doc.font("ErpSans-Bold").text(formatEuro(totals?.total), 430, tableY + 50, { width: 115, align: "right" });
+    .text("Osnovica", 350, totalsY + 12, { width: 80 })
+    .text(formatEuro(totals?.subtotal), 430, totalsY + 12, { width: 115, align: "right" })
+    .text(`PDV (${totals?.taxRate?.toString ? totals.taxRate.toString() : totals?.taxRate || 0}%)`, 350, totalsY + 26, { width: 80 })
+    .text(formatEuro(totals?.taxAmount), 430, totalsY + 26, { width: 115, align: "right" });
+  doc.font("ErpSans").fontSize(10).text("Ukupno", 350, totalsY + 40, { width: 80 });
+  doc.font("ErpSans-Bold").text(formatEuro(totals?.total), 430, totalsY + 40, { width: 115, align: "right" });
   const settings = extra.businessSnapshot || await BusinessSettings.findOne();
   if (settings?.iban) {
     doc.font("ErpSans").fontSize(9).fillColor("#4b5563")
-      .text(`IBAN: ${settings.iban}${settings.bank ? ` | ${settings.bank}` : ""}`, 50, tableY + 76);
+      .text(`IBAN: ${settings.iban}${settings.bank ? ` | ${settings.bank}` : ""}`, 50, totalsY + 66);
   }
   doc.font("ErpSans").fontSize(9).fillColor("#4b5563")
     .text(extra.footer || "Dokument je izračunat putem aplikacije i podliježe provjeri izdavatelja.", 50, 740, { width: 495, align: "center" });

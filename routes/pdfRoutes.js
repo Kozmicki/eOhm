@@ -16,7 +16,13 @@ router.get("/offers/:id", async (req, res, next) => {
     res.setHeader("Content-Disposition", `inline; filename="${item.number}.pdf"`);
     const doc = await createBusinessDocument("Ponuda", item.number, item.snapshot?.client || item.client, item.items, item, {
       businessSnapshot: item.snapshot?.business,
-      footer: item.notes || "Ponuda je važeća do navedenog datuma.",
+      offerDetails: {
+        description: item.description,
+        executionPeriod: item.executionPeriod,
+        paymentTerms: item.paymentTerms,
+        notes: item.notes,
+      },
+      footer: "Ponuda je važeća do navedenog datuma.",
     });
     doc.pipe(res);
   } catch (error) { next(error); }

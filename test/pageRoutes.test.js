@@ -12,6 +12,20 @@ test("offers page exposes an explicit status change action", () => {
   assert.match(html, /\/status/, /status/);
 });
 
+test("offer PDF includes offer descriptions and terms", () => {
+  const route = fs.readFileSync(require.resolve("../routes/pdfRoutes.js"), "utf8");
+  const pdfService = fs.readFileSync(require.resolve("../services/pdfService.js"), "utf8");
+
+  assert.match(route, /offerDetails/);
+  assert.match(route, /executionPeriod: item\.executionPeriod/);
+  assert.match(route, /paymentTerms: item\.paymentTerms/);
+  assert.match(route, /notes: item\.notes/);
+  assert.match(pdfService, /Opis radova/);
+  assert.match(pdfService, /Rok izvođenja/);
+  assert.match(pdfService, /Uvjeti plaćanja/);
+  assert.match(pdfService, /Napomene/);
+});
+
 test("services table and search include descriptions", () => {
   const html = fs.readFileSync(require.resolve("../public/pages/services.html"), "utf8");
   const model = fs.readFileSync(require.resolve("../models/Service.js"), "utf8");
