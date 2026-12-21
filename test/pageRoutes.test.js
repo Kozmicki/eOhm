@@ -20,3 +20,17 @@ test("kept modules remain in page routes", () => {
     assert.match(source, new RegExp(route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });
+
+test("sidebar exposes drag and keyboard reordering controls", () => {
+  const sidebar = fs.readFileSync(require.resolve("../public/components/sidebar.html"), "utf8");
+  const main = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
+  const css = fs.readFileSync(require.resolve("../public/css/style.css"), "utf8");
+
+  assert.match(sidebar, /sidebar-reorder-button/);
+  assert.match(sidebar, /sidebar-reorder-reset/);
+  assert.match(main, /erp:sidebar-order/);
+  assert.match(main, /dragstart/);
+  assert.match(main, /ArrowUp/);
+  assert.match(main, /ArrowDown/);
+  assert.match(css, /sidebar-reorder-active/);
+});

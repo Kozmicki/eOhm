@@ -80,6 +80,129 @@
   await loadFragment("[data-sidebar]", "/components/sidebar.html");
   await loadFragment("[data-navbar]", "/components/navbar.html");
 
+  const sidebarNav = document.querySelector(".sidebar-nav");
+  const reorderButton = document.querySelector(".sidebar-reorder-button");
+  const reorderResetButton = document.querySelector(".sidebar-reorder-reset");
+  const sidebarOrderKey = "erp:sidebar-order";
+  const defaultSidebarOrder = sidebarNav
+    ? [...sidebarNav.querySelectorAll("a[data-page]")].map((link) => link.dataset.page)
+    : [];
+
+  function savedSidebarOrder() {
+    try {
+      const value = JSON.parse(localStorage.getItem(sidebarOrderKey) || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function applySidebarOrder() {
+    if (!sidebarNav) return;
+    const links = [...sidebarNav.querySelectorAll("a[data-page]")];
+    const order = savedSidebarOrder();
+    const byPage = new Map(links.map((link) => [link.dataset.page, link]));
+    const ordered = [];
+    order.forEach((page) => {
+      const link = byPage.get(page);
+      if (link) {
+        ordered.push(link);
+        byPage.delete(page);
+      }
+    });
+    links.forEach((link) => {
+      if (byPage.has(link.dataset.page)) ordered.push(link);
+    });
+    ordered.forEach((link) => sidebarNav.append(link));
+  }
+
+  function saveSidebarOrder() {
+    if (!sidebarNav) return;
+    const order = [...sidebarNav.querySelectorAll("a[data-page]")].map((link) => link.dataset.page);
+    localStorage.setItem(sidebarOrderKey, JSON.stringify(order));
+  }
+
+  applySidebarOrder();
+
+  if (sidebarNav && reorderButton) {
+    let dragging = null;
+
+    function setReorderMode(enabled) {
+      sidebarNav.closest(".sidebar")?.classList.toggle("sidebar-reorder-active", enabled);
+      reorderButton.setAttribute("aria-pressed", String(enabled));
+      if (reorderResetButton) reorderResetButton.hidden = !enabled;
+      reorderButton.title = enabled ? "Završi uređivanje redoslijeda" : "Uredi redoslijed izbornika";
+      sidebarNav.querySelectorAll("a[data-page]").forEach((link) => {
+        link.draggable = enabled;
+      });
+      if (!enabled) saveSidebarOrder();
+    }
+
+    reorderButton.addEventListener("click", () => {
+      setReorderMode(reorderButton.getAttribute("aria-pressed") !== "true");
+    });
+
+    reorderResetButton?.addEventListener("click", () => {
+      localStorage.removeItem(sidebarOrderKey);
+      const byPage = new Map([...sidebarNav.querySelectorAll("a[data-page]")].map((link) => [link.dataset.page, link]));
+      defaultSidebarOrder.forEach((page) => {
+        const link = byPage.get(page);
+        if (link) sidebarNav.append(link);
+      });
+    });
+
+    sidebarNav.addEventListener("dragstart", (event) => {
+      const link = event.target.closest("a[data-page]");
+      if (!link) return;
+      dragging = link;
+      link.classList.add("dragging");
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", link.dataset.page);
+      }
+    });
+
+    sidebarNav.addEventListener("dragover", (event) => {
+      if (!dragging) return;
+      event.preventDefault();
+      const target = event.target.closest("a[data-page]");
+      sidebarNav.querySelectorAll(".drag-over").forEach((link) => link.classList.remove("drag-over"));
+      if (target && target !== dragging) target.classList.add("drag-over");
+    });
+
+    sidebarNav.addEventListener("drop", (event) => {
+      event.preventDefault();
+      const target = event.target.closest("a[data-page]");
+      if (dragging && target && target !== dragging) {
+        const rect = target.getBoundingClientRect();
+        const after = event.clientY > rect.top + rect.height / 2;
+        sidebarNav.insertBefore(dragging, after ? target.nextSibling : target);
+        saveSidebarOrder();
+      }
+      sidebarNav.querySelectorAll(".drag-over").forEach((link) => link.classList.remove("drag-over"));
+    });
+
+    sidebarNav.addEventListener("dragend", () => {
+      dragging?.classList.remove("dragging");
+      dragging = null;
+      sidebarNav.querySelectorAll(".drag-over").forEach((link) => link.classList.remove("drag-over"));
+    });
+
+    sidebarNav.addEventListener("keydown", (event) => {
+      if (!sidebarNav.closest(".sidebar")?.classList.contains("sidebar-reorder-active")) return;
+      if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+      const link = event.target.closest("a[data-page]");
+      if (!link) return;
+      event.preventDefault();
+      const sibling = event.key === "ArrowUp" ? link.previousElementSibling : link.nextElementSibling;
+      if (!sibling?.matches("a[data-page]")) return;
+      if (event.key === "ArrowUp") link.previousElementSibling.before(link);
+      else link.nextElementSibling.after(link);
+      link.focus();
+      saveSidebarOrder();
+    });
+  }
+
   const title = document.body.dataset.title;
   const pageTitle = document.querySelector("#page-title");
   if (title) pageTitle?.replaceChildren(document.createTextNode(title));
