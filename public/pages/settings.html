@@ -149,6 +149,7 @@
           ${user.active
             ? `<button class="btn btn-sm btn-outline-danger deactivate-user" data-id="${escapeHtml(user.id || user._id)}" title="Deaktiviraj"><i class="bi bi-person-x"></i></button>`
             : `<button class="btn btn-sm btn-outline-success activate-user" data-id="${escapeHtml(user.id || user._id)}" title="Aktiviraj"><i class="bi bi-person-check"></i></button>`}
+          <button class="btn btn-sm btn-outline-danger delete-user" data-id="${escapeHtml(user.id || user._id)}" title="Trajno obriši korisnika"><i class="bi bi-trash"></i></button>
         </td></tr>
       `).join("");
     }
@@ -180,13 +181,23 @@
         return;
       }
       const statusButton = event.target.closest(".deactivate-user, .activate-user");
-      if (!statusButton) return;
+      if (statusButton) {
       const activate = statusButton.classList.contains("activate-user");
       if (!activate && !confirm("Deaktivirati ovaj korisnički račun?")) return;
       try {
         await ErpApi.put(`/api/settings/users/${statusButton.dataset.id}`, { active: activate });
         await loadUsers();
         flash(activate ? "Korisnički račun je aktiviran." : "Korisnički račun je deaktiviran.", "success");
+      } catch (error) { flash(error.message); }
+        return;
+      }
+      const deleteButton = event.target.closest(".delete-user");
+      if (!deleteButton) return;
+      if (!confirm("Trajno obrisati ovaj korisnički račun? Ova radnja se ne može poništiti.")) return;
+      try {
+        await ErpApi.delete(`/api/settings/users/${deleteButton.dataset.id}`);
+        await loadUsers();
+        flash("Korisnički račun je trajno obrisan.", "success");
       } catch (error) { flash(error.message); }
     });
     document.querySelector("#edit-user-form").addEventListener("submit", async (event) => {

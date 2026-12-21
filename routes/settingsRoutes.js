@@ -124,4 +124,22 @@ router.put("/users/:id", requireRole("administrator"), async (req, res, next) =>
   } catch (error) { next(error); }
 });
 
+router.delete("/users/:id", requireRole("administrator"), async (req, res, next) => {
+  try {
+    if (req.params.id === req.session.user.id) {
+      return res.status(409).json({ success: false, message: "Ne možete obrisati vlastiti korisnički račun." });
+    }
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: "Korisnik nije pronađen." });
+    if (user.role === "administrator") {
+      const administratorCount = await User.countDocuments({ role: "administrator", active: true });
+      if (administratorCount <= 1) {
+        return res.status(409).json({ success: false, message: "Ne možete obrisati posljednji aktivni administratorski račun." });
+      }
+    }
+    await User.findByIdAndDelete(req.params.id);
+    res.json({ success: true, message: "Korisnički račun je trajno obrisan." });
+  } catch (error) { next(error); }
+});
+
 module.exports = router;

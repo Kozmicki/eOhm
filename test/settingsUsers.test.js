@@ -10,7 +10,18 @@ test("settings page exposes user editing controls and optional password change",
   assert.match(html, /name="password"/);
   assert.match(html, /class="btn btn-sm btn-outline-primary edit-user"/);
   assert.match(html, /activate-user/);
+  assert.match(html, /delete-user/);
+  assert.match(html, /ErpApi\.delete/);
   assert.match(html, /\/api\/settings\/users\/\$\{form\.elements\.id\.value\}/);
+});
+
+test("settings route protects and permanently deletes user accounts", () => {
+  const route = fs.readFileSync(require.resolve("../routes/settingsRoutes.js"), "utf8");
+
+  assert.match(route, /router\.delete\("\/users\/:id"/);
+  assert.match(route, /Ne možete obrisati vlastiti korisnički račun/);
+  assert.match(route, /posljednji aktivni administratorski račun/);
+  assert.match(route, /User\.findByIdAndDelete/);
 });
 
 test("application name is loaded from business settings", () => {
