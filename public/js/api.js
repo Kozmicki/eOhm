@@ -63,6 +63,13 @@ window.escapeErpHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char)
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[char]);
 
+window.formatErpCurrency = (value) => new Intl.NumberFormat("hr-HR", {
+  style: "currency",
+  currency: "EUR",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+}).format(Number(value?.$numberDecimal ?? value ?? 0));
+
 window.showErpMessage = (message, type = "danger") => {
   let node = document.querySelector("#global-alert");
   if (!node) {

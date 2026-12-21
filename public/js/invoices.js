@@ -55,8 +55,8 @@ initCrud({
     { name: "number" }, { name: "client", format: (value) => value?.name || "-" },
     { name: "issueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
     { name: "dueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
-    { name: "total", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
-    { name: "paidAmount", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
+    { name: "total", format: (value) => window.formatErpCurrency(value) },
+    { name: "paidAmount", format: (value) => window.formatErpCurrency(value) },
     { name: "status", format: (value) => ({
       nacrt: "Nacrt",
       spreman_za_izdavanje: "Spreman za izdavanje",

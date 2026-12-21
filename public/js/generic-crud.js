@@ -69,6 +69,10 @@ window.initCrud = function initCrud(config) {
   window.showErpMessage = flash;
   const canWrite = () => (config.writeRoles || ["administrator", "manager"]).includes(window.currentUser?.role);
   const canDelete = () => window.currentUser?.role === "administrator";
+  const currencyFields = new Set([
+    "amount", "total", "paidAmount", "purchasePrice", "salePrice",
+    "laborPrice", "materialPrice", "unitPrice", "subtotal", "taxAmount",
+  ]);
 
   fieldsContainer.innerHTML = config.fields.map((field) => {
     const required = field.required ? "required" : "";
@@ -146,7 +150,11 @@ window.initCrud = function initCrud(config) {
       tableBody.innerHTML = items.map((item) => `
         <tr>
           ${config.selection ? `<td><input class="form-check-input crud-select" type="checkbox" data-id="${escapeHtml(item._id)}" aria-label="Odaberi ${escapeHtml(item.name)}" ${selected.has(String(item._id)) ? "checked" : ""} ${config.selection.value(item) === null ? "disabled" : ""}></td>` : ""}
-          ${config.columns.map((column) => `<td>${escapeHtml(column.format ? column.format(item[column.name], item) : (valueFor(item, { name: column.name }) || "-"))}</td>`).join("")}
+          ${config.columns.map((column) => `<td>${escapeHtml(column.format
+            ? column.format(item[column.name], item)
+            : currencyFields.has(column.name)
+              ? window.formatErpCurrency(item[column.name])
+              : (valueFor(item, { name: column.name }) || "-"))}</td>`).join("")}
           <td class="text-nowrap">
             ${config.actions?.filter((action) => (!action.when || action.when(item)) && (!action.managerOnly || canWrite())).map((action) => action.compact
               ? `<button class="btn btn-sm btn-outline-secondary compact-action custom-action" data-action="${escapeHtml(action.name)}" data-id="${escapeHtml(item._id)}" title="${escapeHtml(action.label)}" aria-label="${escapeHtml(action.label)}"><i class="bi bi-${escapeHtml(action.icon || "three-dots")}"></i></button>`

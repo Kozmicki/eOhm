@@ -37,7 +37,7 @@
         const body = Object.fromEntries(new FormData(event.target));
         for (const key in body) body[key] = Number(body[key] || 0);
         const data = await ErpApi.post("/api/calculator", body);
-        const format = (value) => new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 2 }).format(Number(value?.$numberDecimal ?? value));
+        const format = (value) => new Intl.NumberFormat("hr-HR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value?.$numberDecimal ?? value));
         document.querySelector("#calculation-result").innerHTML = `
           <div class="alert alert-info">
             <div>Udaljenost: <strong>${format(data.distanceKm)} km</strong></div>

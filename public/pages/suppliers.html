@@ -44,8 +44,8 @@ initCrud({
     const result=await ErpApi.get(`/api/suppliers/${supplier._id}/history`);
     document.querySelector("#supplier-history-title").textContent=`Nabave · ${result.supplier.name}`;
     const rows=[
-      ...result.history.materials.map(item=>`<tr><td>Artikl</td><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.code)}</td><td>${escapeHtml(item.purchasePrice?.$numberDecimal||item.purchasePrice||"0")} €</td></tr>`),
-      ...result.history.expenses.map(item=>`<tr><td>${escapeHtml(item.category)}</td><td>${escapeHtml(item.description)}</td><td>${item.date?new Date(item.date).toLocaleDateString("hr-HR"):"—"}</td><td>${escapeHtml(item.amount?.$numberDecimal||item.amount||"0")} €</td></tr>`)
+      ...result.history.materials.map(item=>`<tr><td>Artikl</td><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.code)}</td><td>${escapeHtml(window.formatErpCurrency(item.purchasePrice))}</td></tr>`),
+      ...result.history.expenses.map(item=>`<tr><td>${escapeHtml(item.category)}</td><td>${escapeHtml(item.description)}</td><td>${item.date?new Date(item.date).toLocaleDateString("hr-HR"):"—"}</td><td>${escapeHtml(window.formatErpCurrency(item.amount))}</td></tr>`)
     ];
     document.querySelector("#supplier-history-content").innerHTML=rows.length
       ?`<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Vrsta</th><th>Naziv</th><th>Detalj</th><th>Iznos/cijena</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`

@@ -30,8 +30,8 @@ initCrud({
         ${items.length ? `<div class="table-responsive"><table class="table table-sm"><tbody>${items.map(render).join("")}</tbody></table></div>` : '<p class="text-muted">Nema zapisa.</p>'}
       </section>`;
     document.querySelector("#history-content").innerHTML =
-      section("Ponude", result.history.offers, (item) => `<tr><td>${escapeHtml(item.number)}</td><td>${escapeHtml(item.status)}</td><td>${escapeHtml(item.total?.$numberDecimal || "")} €</td></tr>`)
-      + section("Računi", result.history.invoices, (item) => `<tr><td>${escapeHtml(item.number)}</td><td>${escapeHtml(documentStatusLabels[item.status] || item.status)}</td><td>${escapeHtml(item.paymentStatus || "neplaćen")}</td><td>${escapeHtml(item.total?.$numberDecimal || "")} €</td></tr>`);
+      section("Ponude", result.history.offers, (item) => `<tr><td>${escapeHtml(item.number)}</td><td>${escapeHtml(item.status)}</td><td>${escapeHtml(window.formatErpCurrency(item.total))}</td></tr>`)
+      + section("Računi", result.history.invoices, (item) => `<tr><td>${escapeHtml(item.number)}</td><td>${escapeHtml(documentStatusLabels[item.status] || item.status)}</td><td>${escapeHtml(item.paymentStatus || "neplaćen")}</td><td>${escapeHtml(window.formatErpCurrency(item.total))}</td></tr>`);
     historyModal.show();
   },
 });

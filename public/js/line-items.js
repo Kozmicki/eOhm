@@ -396,7 +396,7 @@ window.initLineItems = function initLineItems(containerId, { catalogueSearch = f
             name.textContent = material.name;
             const details = document.createElement("span");
             details.className = "service-search-result-description d-block";
-            details.textContent = [material.code, material.manufacturer, `Zaliha: ${readDecimal(material.quantity)} ${material.unit}`, `Prodajna cijena: ${readDecimal(material.salePrice)} €`].filter(Boolean).join(" · ");
+            details.textContent = [material.code, material.manufacturer, `Zaliha: ${readDecimal(material.quantity)} ${material.unit}`, `Prodajna cijena: ${window.formatErpCurrency?.(material.salePrice) || `${readDecimal(material.salePrice)} €`}`].filter(Boolean).join(" · ");
             button.append(name, details);
             results.append(button);
           }

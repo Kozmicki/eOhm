@@ -41,8 +41,8 @@
       ],
       columns: [
         { name: "name" }, { name: "description" }, { name: "category" }, { name: "unit" },
-        { name: "laborPrice", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
-        { name: "materialPrice", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
+        { name: "laborPrice", format: (value) => window.formatErpCurrency(value) },
+        { name: "materialPrice", format: (value) => window.formatErpCurrency(value) },
       ],
     });
     document.querySelector("#export-button").addEventListener("click", () => { window.location.href = "/api/services/export.csv"; });

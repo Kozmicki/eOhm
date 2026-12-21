@@ -48,7 +48,7 @@
       columns: [
         { name: "name" }, { name: "code" }, { name: "manufacturer" },
         { name: "quantity", format: (value) => value?.$numberDecimal || value || "0" },
-        { name: "unit" }, { name: "salePrice", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
+        { name: "unit" }, { name: "salePrice", format: (value) => window.formatErpCurrency(value) },
       ],
       actions: [{ name: "movement", label: "Zaliha", managerOnly: true }],
       async onAction(action, item) {

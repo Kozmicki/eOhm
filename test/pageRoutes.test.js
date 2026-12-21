@@ -34,6 +34,20 @@ test("supplier form includes banking and business details", () => {
   assert.match(route, /IBAN dobavljača nije valjan/);
   assert.match(route, /SWIFT\/BIC dobavljača nije valjan/);
 });
+
+test("application displays monetary table values with euro formatting", () => {
+  const api = fs.readFileSync(require.resolve("../public/js/api.js"), "utf8");
+  const generic = fs.readFileSync(require.resolve("../public/js/generic-crud.js"), "utf8");
+  const offers = fs.readFileSync(require.resolve("../public/pages/offers.html"), "utf8");
+  const invoices = fs.readFileSync(require.resolve("../public/js/invoices.js"), "utf8");
+
+  assert.match(api, /formatErpCurrency/);
+  assert.match(api, /currency: "EUR"/);
+  assert.match(generic, /currencyFields/);
+  assert.match(offers, /window\.formatErpCurrency/);
+  assert.match(invoices, /window\.formatErpCurrency/);
+});
+
 test("sidebar supports direct drag reordering without header actions", () => {
   const sidebar = fs.readFileSync(require.resolve("../public/components/sidebar.html"), "utf8");
   const main = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");

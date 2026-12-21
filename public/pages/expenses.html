@@ -37,7 +37,7 @@
       ],
       columns: [
         { name: "category" }, { name: "description" },
-        { name: "amount", format: (value) => `${value?.$numberDecimal || value || "0"} €` },
+        { name: "amount", format: (value) => window.formatErpCurrency(value) },
         { name: "date", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
       ],
       actions: [{ name: "attachment", label: "PDF" }],
