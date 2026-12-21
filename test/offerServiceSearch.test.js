@@ -75,15 +75,17 @@ test("offer search retrieves all catalogue matches, including those outside the 
   lines.addRow();
   const row = list.children[0];
   const search = row.querySelector(".service-search");
+  const results = row.querySelector(".service-search-results");
+  assert.equal(results.hidden, true);
   search.value = "ormar";
   search.listeners.input();
   await new Promise((resolve) => setTimeout(resolve, 200));
 
   assert.equal(urls[0], "/api/services?archived=false");
   assert.match(urls[1], /search=ormar/);
-  const results = row.querySelector(".service-search-results");
   assert.equal(results.children.length, 12);
   results.listeners.click({ target: results.children[11] });
+  assert.equal(results.hidden, true);
   const items = lines.getItems();
   assert.equal(items.length, 1);
   assert.equal(items[0].service, "11");
@@ -132,6 +134,10 @@ test("material search can be repeated and enforces the shared stock maximum", as
   addMaterial.listeners.click();
   const row2 = list.children[1];
   row2.querySelector('[type="search"]').listeners.focus();
+  const row2Search = row2.querySelector('[type="search"]');
+  assert.equal(row2.querySelector(".service-search-results").hidden, true);
+  row2Search.value = "orm";
+  row2Search.listeners.input();
   await new Promise((resolve) => setTimeout(resolve, 200));
   const results2 = row2.querySelector(".service-search-results");
   results2.listeners.click({ target: results2.children[0] });

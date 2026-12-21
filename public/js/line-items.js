@@ -77,7 +77,18 @@ window.initLineItems = function initLineItems(containerId, { catalogueSearch = f
     const results = searchInput?.closest(".line-item-row")?.querySelector(".service-search-results");
     if (results) {
       results.replaceChildren();
-      results.hidden = false;
+      results.hidden = !search;
+      if (!search) {
+        for (const service of matches) {
+          const description = String(service.description || "").trim();
+          const label = description
+            ? `${service.name}${service.category ? ` (${service.category})` : ""} — ${description}`
+            : `${service.name}${service.category ? ` (${service.category})` : ""}`;
+          serviceSelect.add(new Option(label, service._id));
+        }
+        if ([...serviceSelect.options].some((option) => option.value === selected)) serviceSelect.value = selected;
+        return;
+      }
       for (const service of catalogueSearch ? matches : matches.slice(0, 8)) {
         const result = document.createElement("button");
         result.type = "button";
@@ -142,6 +153,11 @@ window.initLineItems = function initLineItems(containerId, { catalogueSearch = f
     function searchServices() {
       if (!catalogueSearch) {
         refreshServiceOptions(categorySelect, serviceSelect, serviceSearch);
+        return;
+      }
+      if (!normalizeSearch(serviceSearch.value)) {
+        searchResults.hidden = true;
+        searchResults.replaceChildren();
         return;
       }
       searchedRows.add(row);
@@ -351,6 +367,13 @@ window.initLineItems = function initLineItems(containerId, { catalogueSearch = f
     let version = 0;
     let matches = [];
     function searchMaterials() {
+      if (!search.value.trim()) {
+        version += 1;
+        window.clearTimeout(timer);
+        results.hidden = true;
+        results.replaceChildren();
+        return;
+      }
       const current = ++version;
       window.clearTimeout(timer);
       results.hidden = true;
