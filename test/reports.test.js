@@ -26,7 +26,7 @@ test("reports display filtered expenses safely below material usage", async () =
     document: { querySelector: (selector) => nodes[selector] },
     ErpApi: { get: async () => report },
     escapeErpHtml: (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
-    URLSearchParams, Intl, location: {},
+    URLSearchParams, Intl, location: {}, open: (url, target, features) => context.opened = { url, target, features },
   };
   context.window = context;
   vm.runInNewContext(fs.readFileSync(require.resolve("../public/js/reports.js"), "utf8"), context);
@@ -64,4 +64,8 @@ test("reports display filtered expenses safely below material usage", async () =
   nodes["#material-export"].click();
   assert.equal(context.location.href, "/api/reports/csv?type=materials&from=2026-03-01&to=2026-03-31");
   assert.match(html, /id="material-export"/);
+  nodes["#pdf-export"].click();
+  assert.equal(context.opened.url, "/api/reports/pdf?from=2026-03-01&to=2026-03-31");
+  assert.equal(context.opened.target, "_blank");
+  assert.equal(context.opened.features, "noopener");
 });

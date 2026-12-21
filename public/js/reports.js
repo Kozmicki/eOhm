@@ -42,19 +42,21 @@ async function loadReport() {
   }
 }
 
-function exportReport(path) {
+function exportReport(path, { newTab = false } = {}) {
   const params = new URLSearchParams();
   const from = document.querySelector("#from").value;
   const to = document.querySelector("#to").value;
   if (from) params.set("from", from);
   if (to) params.set("to", to);
   const query = params.toString();
-  window.location.href = query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path;
+  const url = query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path;
+  if (newTab) window.open(url, "_blank", "noopener");
+  else window.location.href = url;
 }
 
 document.querySelector("#load-report").addEventListener("click", loadReport);
 document.querySelector("#invoice-export").addEventListener("click", () => exportReport("/api/reports/csv"));
 document.querySelector("#expense-export").addEventListener("click", () => exportReport("/api/reports/csv?type=expenses"));
 document.querySelector("#material-export").addEventListener("click", () => exportReport("/api/reports/csv?type=materials"));
-document.querySelector("#pdf-export").addEventListener("click", () => exportReport("/api/reports/pdf"));
+document.querySelector("#pdf-export").addEventListener("click", () => exportReport("/api/reports/pdf", { newTab: true }));
 loadReport();
