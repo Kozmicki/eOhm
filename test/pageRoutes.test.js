@@ -81,6 +81,8 @@ test("selected catalogue and inventory tables expose sortable columns", () => {
   assert.match(generic, /function setupSortableHeaders/);
   assert.match(generic, /sortItems/);
   assert.match(generic, /crud-sort-indicator/);
+  assert.match(generic, /__selected/);
+  assert.match(generic, /Poredaj po odabiru/);
   assert.match(services, /sortable: true/);
   assert.match(equipment, /sortable: true/);
   assert.match(clients, /sortable: true/);

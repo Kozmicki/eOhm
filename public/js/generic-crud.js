@@ -78,6 +78,15 @@ window.initCrud = function initCrud(config) {
 
   function sortItems(items) {
     if (!sortColumn) return items;
+    if (sortColumn === "__selected") {
+      const direction = sortDirection === "asc" ? 1 : -1;
+      return [...items].sort((left, right) => {
+        const leftSelected = selected.has(String(left._id));
+        const rightSelected = selected.has(String(right._id));
+        if (leftSelected === rightSelected) return 0;
+        return (leftSelected ? -1 : 1) * direction;
+      });
+    }
     const column = config.columns.find((item) => item.name === sortColumn);
     if (!column) return items;
     const numericFields = new Set(["amount", "total", "paidAmount", "purchasePrice", "salePrice", "laborPrice", "materialPrice", "unitPrice", "subtotal", "taxAmount", "quantity", "minimumStock"]);
@@ -104,6 +113,41 @@ window.initCrud = function initCrud(config) {
     if (!headerRow) return;
     const headers = [...headerRow.children];
     const offset = config.selection ? 1 : 0;
+    if (config.selection) {
+      const selectionHeader = headers[0];
+      if (selectionHeader) {
+        const label = selectionHeader.textContent.trim() || "Odabir";
+        selectionHeader.innerHTML = "";
+        const selectionButton = document.createElement("button");
+        selectionButton.type = "button";
+        selectionButton.className = "crud-sort-button";
+        selectionButton.dataset.sortColumn = "__selected";
+        selectionButton.setAttribute("aria-label", "Poredaj po odabiru");
+        selectionButton.textContent = label;
+        selectionHeader.append(selectionButton);
+        selectionHeader.classList.add("crud-sortable");
+        selectionButton.addEventListener("click", () => {
+          if (sortColumn === "__selected") sortDirection = sortDirection === "asc" ? "desc" : "asc";
+          else {
+            sortColumn = "__selected";
+            sortDirection = "asc";
+          }
+          headers.forEach((item) => {
+            item.classList.remove("crud-sort-active");
+            item.removeAttribute("aria-sort");
+            item.querySelector(".crud-sort-indicator")?.remove();
+          });
+          selectionHeader.classList.add("crud-sort-active");
+          selectionHeader.setAttribute("aria-sort", sortDirection === "asc" ? "ascending" : "descending");
+          const indicator = document.createElement("span");
+          indicator.className = "crud-sort-indicator";
+          indicator.textContent = sortDirection === "asc" ? " ▲" : " ▼";
+          indicator.setAttribute("aria-hidden", "true");
+          selectionButton.append(indicator);
+          load();
+        });
+      }
+    }
     config.columns.forEach((column, index) => {
       const header = headers[offset + index];
       if (!header) return;
