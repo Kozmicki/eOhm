@@ -14,7 +14,7 @@ router.get("/app-name", async (req, res, next) => {
   try {
     const settings = await BusinessSettings.findOne().select("name");
     const name = String(settings?.name || "").trim();
-    res.json({ success: true, name: name || "Electron" });
+    res.json({ success: true, name: name || "Elektro Pec-Pec" });
   } catch (error) { next(error); }
 });
 

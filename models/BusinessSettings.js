@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 const businessSettingsSchema = new mongoose.Schema({
-  name: { type: String, default: "Electron" },
+  name: { type: String, default: "Elektro Pec-Pec" },
   ownerName: { type: String, default: "" },
   oib: { type: String, default: "" },
   address: { type: String, default: "" },

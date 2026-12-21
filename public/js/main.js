@@ -1,6 +1,6 @@
 (async () => {
   function applyAppName(name) {
-    const appName = String(name || "").trim() || "Electron";
+    const appName = String(name || "").trim() || "Elektro Pec-Pec";
     window.erpAppName = appName;
     document.querySelectorAll("[data-app-name]").forEach((element) => {
       element.textContent = appName;
@@ -18,7 +18,7 @@
       const data = await response.json();
       applyAppName(data.name);
     } catch {
-      applyAppName("Electron");
+      applyAppName("Elektro Pec-Pec");
     }
   }
 
@@ -31,7 +31,7 @@
     const footer = document.createElement("footer");
     footer.className = "app-footer";
     const copyright = document.createElement("span");
-    copyright.textContent = `© ${new Date().getFullYear()} ${window.erpAppName || "Electron"}. Sva prava pridržana.`;
+    copyright.textContent = `© ${new Date().getFullYear()} ${window.erpAppName || "Elektro Pec-Pec"}. Sva prava pridržana.`;
     const credit = document.createElement("span");
     credit.textContent = "Developed by Nenad Kežić";
     footer.append(copyright, credit);

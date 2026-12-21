@@ -41,8 +41,8 @@ test("line item selection searches service names and descriptions", () => {
   assert.match(lineItems, /serviceSearch\.addEventListener\("focus"/);
   assert.match(lineItems, /addRow\(\)/);
   assert.match(css, /\.service-search-results/);
-  assert.match(sidebar, />\s*<span data-app-name>Electron<\/span>/);
-  assert.match(model, /default: "Electron"/);
+  assert.match(sidebar, />\s*<span data-app-name>Elektro Pec-Pec<\/span>/);
+  assert.match(model, /default: "Elektro Pec-Pec"/);
 });
 
 test("PDF business names replace eOhm variants with Electron", () => {
