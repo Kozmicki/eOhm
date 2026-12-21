@@ -43,11 +43,13 @@
   document.querySelectorAll(".modal:not([tabindex])").forEach((modal) => modal.setAttribute("tabindex", "-1"));
 
   const descriptions = {
+    dashboard: "Brzi pregled cjelokupnog poslovanja. Nadzorna ploča kombinira podatke iz računa, uplata, troškova, ponuda i dobavljača kako bi administrator ili voditelj na jednom mjestu vidio prihode, troškove, aktivnosti i nadolazeće rokove.",
     clients: "Središte kontaktnih i identifikacijskih podataka klijenata. Klijenti se koriste u ponudama i računima, pa se ovdje vodi jedna osnovna evidencija povezanih poslovnih dokumenata.",
     offers: "Izrada poslovne ponude i planiranje posla. Ponuda povezuje klijenta sa stavkama iz cjenika usluga i prati status do prihvaćanja ili odbijanja.",
     services: "Centralna baza ponavljajućih usluga i cijena. Svaka usluga ima kategoriju, jedinicu, cijenu rada i po potrebi cijenu materijala. Cjenik se koristi pri izradi ponuda i računa te ujednačuje opis, cijene i jedinice na poslovnim dokumentima.",
     invoices: "Dokumentiranje naplate i evidentiranje uplata. Račun može nastati iz ponude ili samostalno iz cjenika i ručnih stavki.",
     materials: "Kontrola artikala, zaliha i vrijednosti materijala. Uređuje se nabavna i prodajna cijena i minimalne zalihe; ulazi, izlazi i ispravci mijenjaju količinu.",
+    suppliers: "Baza dobavljača i povezana nabavna povijest.",
     expenses: "Evidencija poslovnih rashoda i nabave. Trošak se može dodati s PDF računom i razvrstati po kategoriji. Privatna isplata vlasniku ne ulazi u poslovne troškove.",
     equipment: "Registar alata i tehničke opreme obrta. Evidencija služi praćenju vlasništva, lokacije, modela, serijskih brojeva, jamstva i stanja opreme te nadležnom održavanju.",
     documents: "Središnje spremište poslovnih datoteka. Ovdje se čuvaju ponude, zapisnici, mjerenja i drugi dokumenti koji se klasificiraju po vrsti, preuzimaju i po potrebi arhiviraju ili trajno brišu.",
@@ -152,7 +154,7 @@
         if (!roles.includes(status.user.role)) item.hidden = true;
       });
       window.dispatchEvent(new CustomEvent("erp:auth", { detail: status.user }));
-      const managerPages = ["offers", "invoices", "expenses", "reports", "calculator", "settings"];
+      const managerPages = ["dashboard", "offers", "invoices", "expenses", "reports", "calculator", "settings"];
       if (status.user.role === "radnik" && managerPages.includes(page)) {
         window.location.href = "/klijenti";
         return;

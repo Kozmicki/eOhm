@@ -18,6 +18,7 @@ const { requireAuth } = require("./middleware/auth");
 const authRoutes = require("./routes/authRoutes");
 const offerRoutes = require("./routes/offerRoutes");
 const invoiceRoutes = require("./routes/invoiceRoutes");
+const dashboardRoutes = require("./routes/dashboardRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
 const accountingRoutes = require("./routes/accountingRoutes");
 const calculatorRoutes = require("./routes/calculatorRoutes");
@@ -28,6 +29,7 @@ const clientRoutes = require("./routes/clientRoutes");
 const expenseRoutes = require("./routes/expenseRoutes");
 const serviceRoutes = require("./routes/serviceRoutes");
 const materialRoutes = require("./routes/materialRoutes");
+const supplierRoutes = require("./routes/supplierRoutes");
 const pageRoutes = require("./routes/pageRoutes");
 const { registerResourceRoutes } = require("./routes/resourceRoutes");
 
@@ -129,6 +131,7 @@ app.get("/api/csrf-token", (req, res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/offers", offerRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/settings", settingsRoutes);
@@ -141,6 +144,7 @@ app.use("/api/clients", clientRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/materials", materialRoutes);
+app.use("/api/suppliers", supplierRoutes);
 registerResourceRoutes(app);
 
 app.get("/api/health", (req, res) => {
@@ -156,7 +160,7 @@ app.get("/api/health", (req, res) => {
 
 app.get("/", (req, res) => {
   if (req.session?.user) {
-    const target = "/klijenti";
+    const target = req.session.user.role === "radnik" ? "/klijenti" : "/nadzorna-ploca";
     return res.redirect(302, target);
   }
   res.sendFile(path.join(publicDirectory, "index.html"));
@@ -164,7 +168,7 @@ app.get("/", (req, res) => {
 
 app.get("/index.html", (req, res) => {
   if (req.session?.user) {
-    const target = "/klijenti";
+    const target = req.session.user.role === "radnik" ? "/klijenti" : "/nadzorna-ploca";
     return res.redirect(302, target);
   }
   res.redirect(302, "/");

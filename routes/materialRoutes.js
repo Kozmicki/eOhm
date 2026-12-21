@@ -16,7 +16,7 @@ router.get("/", async (req, res, next) => {
       const regex = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       query.$or = [{ name: regex }, { code: regex }, { manufacturer: regex }];
     }
-    const items = await Material.find(query).sort({ name: 1 }).limit(500);
+    const items = await Material.find(query).populate("supplier", "name").sort({ name: 1 }).limit(500);
     res.json({ success: true, items });
   } catch (error) { next(error); }
 });
@@ -78,7 +78,7 @@ router.post("/:id/movements", requireRole("administrator", "manager"), async (re
 
 router.get("/:id", async (req, res, next) => {
   try {
-    const item = await Material.findById(req.params.id);
+    const item = await Material.findById(req.params.id).populate("supplier", "name");
     if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
