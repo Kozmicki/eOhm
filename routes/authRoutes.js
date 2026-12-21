@@ -26,6 +26,15 @@ router.get("/status", (req, res) => {
   res.json({ authenticated: Boolean(req.session?.user), user: req.session?.user || null });
 });
 
+router.get("/bootstrap-status", async (req, res, next) => {
+  try {
+    const hasAdministrator = await User.exists({ role: "administrator", active: true });
+    res.json({ success: true, hasAdministrator: Boolean(hasAdministrator) });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.post("/login", loginLimiter, validate(loginSchema), async (req, res, next) => {
   try {
     const { email, password } = req.validatedBody;
@@ -63,7 +72,7 @@ router.post("/logout", requireAuth, (req, res, next) => {
 
 router.post("/bootstrap-admin", async (req, res, next) => {
   try {
-    if (await User.countDocuments()) {
+    if (await User.exists({ role: "administrator", active: true })) {
       return res.status(409).json({ success: false, message: "Administrator je već inicijaliziran." });
     }
     const schema = z.object({

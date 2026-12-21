@@ -1,6 +1,21 @@
 const loginForm = document.querySelector("#login-form");
 const bootstrapForm = document.querySelector("#bootstrap-form");
 const message = document.querySelector("#auth-message");
+const bootstrapDetails = document.querySelector("#bootstrap-details");
+
+async function updateBootstrapVisibility() {
+  if (!bootstrapDetails) return;
+  try {
+    const response = await fetch("/api/auth/bootstrap-status", { credentials: "same-origin" });
+    if (!response.ok) throw new Error("Nije moguće provjeriti inicijalizaciju administratora.");
+    const data = await response.json();
+    bootstrapDetails.hidden = Boolean(data.hasAdministrator);
+  } catch (error) {
+    bootstrapDetails.hidden = true;
+  }
+}
+
+updateBootstrapVisibility();
 
 function showMessage(text, type = "danger") {
   if (!message) return;
@@ -28,6 +43,7 @@ bootstrapForm?.addEventListener("submit", async (event) => {
     await ErpApi.post("/api/auth/bootstrap-admin", body);
     showMessage("Administrator je kreiran. Sada se možete prijaviti.", "success");
     bootstrapForm.reset();
+    bootstrapDetails.hidden = true;
   } catch (error) {
     showMessage(error.message);
   }

@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const { requireAuth } = require("../middleware/auth");
 
 function response() {
@@ -33,4 +34,16 @@ test("session destruction errors reach error handling", async () => {
   await requireAuth(req, res, (error) => { received = error; });
   assert.equal(received, failure);
   assert.equal(res.statusCode, undefined);
+});
+
+test("administrator bootstrap is hidden when an administrator exists", () => {
+  const html = fs.readFileSync(require.resolve("../public/index.html"), "utf8");
+  const auth = fs.readFileSync(require.resolve("../public/js/auth.js"), "utf8");
+  const route = fs.readFileSync(require.resolve("../routes/authRoutes.js"), "utf8");
+
+  assert.match(html, /id="bootstrap-details"[\s\S]*hidden/);
+  assert.match(auth, /bootstrap-status/);
+  assert.match(auth, /bootstrapDetails\.hidden = Boolean\(data\.hasAdministrator\)/);
+  assert.match(route, /router\.get\("\/bootstrap-status"/);
+  assert.match(route, /role: "administrator", active: true/);
 });
