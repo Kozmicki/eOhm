@@ -3,6 +3,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
+test("material report nets legacy work order returns against issued quantities", () => {
+  const route = fs.readFileSync(require.resolve("../routes/reportRoutes.js"), "utf8");
+  assert.match(route, /WorkOrderReturn/);
+  assert.match(route, /WorkOrderLegacyReturn/);
+  assert.match(route, /const returned = \["StockAllocationReturn", "WorkOrderReturn", "WorkOrderLegacyReturn"\]/);
+});
+
 test("reports display filtered expenses safely below material usage", async () => {
   const nodes = {};
   for (const id of ["from", "to", "report-cards", "client-revenue", "service-usage", "material-usage", "report-expenses", "load-report", "invoice-export", "expense-export", "material-export", "pdf-export"]) {

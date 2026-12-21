@@ -47,11 +47,13 @@ async function buildReport(req, { excludeZeroQuantityMaterials = false } = {}) {
   const excludedMaterialIds = new Set();
   const materialMovements = materials.map((material) => {
     const movements = material.movements.filter((movement) =>
-      (movement.type === "izlaz" || movement.referenceType === "StockAllocationReturn")
+      (movement.type === "izlaz"
+        || ["StockAllocationReturn", "WorkOrderReturn", "WorkOrderLegacyReturn"].includes(movement.referenceType))
       && (!movementRange || !movement.date || (movement.date >= movementRange.$gte || !movementRange.$gte) && (movement.date <= movementRange.$lte || !movementRange.$lte)));
     const materialMonthlyCosts = new Map();
     const row = movements.reduce((row, movement) => {
-      const sign = movement.referenceType === "StockAllocationReturn" ? -1 : 1;
+      const returned = ["StockAllocationReturn", "WorkOrderReturn", "WorkOrderLegacyReturn"].includes(movement.referenceType);
+      const sign = returned ? -1 : 1;
       row.quantity += sign * toNumber(movement.quantity);
       const cost = sign * toNumber(movement.quantity) * toNumber(movement.unitPrice);
       row.value += cost;
