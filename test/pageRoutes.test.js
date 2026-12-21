@@ -57,6 +57,15 @@ test("invoice table follows offer-style column order", () => {
   assert.match(script, /\{ name: "number" \}[\s\S]*\{ name: "client"[\s\S]*\{ name: "status"/);
 });
 
+test("invoice search and new button follow offer header layout", () => {
+  const offers = fs.readFileSync(require.resolve("../public/pages/offers.html"), "utf8");
+  const invoices = fs.readFileSync(require.resolve("../public/pages/invoices.html"), "utf8");
+
+  assert.match(invoices, /<div class="d-flex gap-2 mb-3">[\s\S]*<input id="search" class="form-control"[\s\S]*<button id="new-button" class="btn btn-primary text-nowrap"/);
+  assert.match(offers, /<div class="d-flex gap-2 mb-3">/);
+  assert.doesNotMatch(invoices, /flex-wrap|flex-grow-1/);
+});
+
 test("sidebar supports direct drag reordering without header actions", () => {
   const sidebar = fs.readFileSync(require.resolve("../public/components/sidebar.html"), "utf8");
   const main = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
