@@ -19,6 +19,21 @@ test("kept modules remain in page routes", () => {
     assert.match(source, new RegExp(route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });
+
+test("supplier form includes banking and business details", () => {
+  const html = fs.readFileSync(require.resolve("../public/pages/suppliers.html"), "utf8");
+  const model = fs.readFileSync(require.resolve("../models/Supplier.js"), "utf8");
+  const route = fs.readFileSync(require.resolve("../routes/supplierRoutes.js"), "utf8");
+
+  for (const field of ["iban", "bank", "swift", "postalCode", "city", "country", "mobile", "website", "paymentTerms", "deliveryTerms", "category", "taxStatus"]) {
+    assert.match(html, new RegExp(`name:"${field}"`));
+  }
+  assert.match(model, /iban:/);
+  assert.match(model, /swift:/);
+  assert.match(route, /normalizeSupplier/);
+  assert.match(route, /IBAN dobavljača nije valjan/);
+  assert.match(route, /SWIFT\/BIC dobavljača nije valjan/);
+});
 test("sidebar supports direct drag reordering without header actions", () => {
   const sidebar = fs.readFileSync(require.resolve("../public/components/sidebar.html"), "utf8");
   const main = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
