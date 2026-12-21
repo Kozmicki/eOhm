@@ -12,7 +12,7 @@ test("material report nets legacy work order returns against issued quantities",
 
 test("reports display filtered expenses safely below material usage", async () => {
   const nodes = {};
-  for (const id of ["from", "to", "report-cards", "client-revenue", "service-usage", "material-usage", "report-expenses", "load-report", "invoice-export", "expense-export", "material-export", "pdf-export"]) {
+  for (const id of ["from", "to", "report-cards", "client-revenue", "service-usage", "material-usage", "report-expenses", "report-deadlines", "load-report", "invoice-export", "expense-export", "material-export", "pdf-export"]) {
     nodes[`#${id}`] = { value: "", innerHTML: "", addEventListener(name, callback) { this[name] = callback; } };
   }
   const report = {
@@ -20,6 +20,7 @@ test("reports display filtered expenses safely below material usage", async () =
     collections: { outstanding: 0, count: 0 }, clientRevenue: [], serviceUsage: [], materialMovements: [],
     expenses: [{ date: "2026-03-10T12:00:00Z", category: "gorivo", description: "<test>", amount: 12.5 }],
     liabilities: [{ period: "2026-03", amount: 52.3 }],
+    upcomingDeadlines: [{ date: "2026-04-15T12:00:00Z", type: "Dospijeće računa", number: "RAC-1", client: "Klijent" }],
   };
   const context = {
     document: { querySelector: (selector) => nodes[selector] },
@@ -36,6 +37,8 @@ test("reports display filtered expenses safely below material usage", async () =
   assert.match(nodes["#report-expenses"].innerHTML, /Procjena obveze/);
   assert.match(nodes["#report-expenses"].innerHTML, /2026-03/);
   assert.match(nodes["#report-expenses"].innerHTML, /52,30/);
+  assert.match(nodes["#report-deadlines"].innerHTML, /Dospijeće računa/);
+  assert.match(nodes["#report-deadlines"].innerHTML, /RAC-1/);
   assert.match(nodes["#material-usage"].innerHTML, /Nema podataka\./);
   report.materialMovements = [
     { material: "Kabel", quantity: 0, unit: "metar", value: 0, unknownCostQuantity: 0 },

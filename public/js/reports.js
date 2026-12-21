@@ -35,6 +35,8 @@ async function loadReport() {
     expenses.push(...(report.liabilities || []).map((row) =>
       `<tr><td>${escapeHtml(row.period)}</td><td>Procjena obveze</td><td>Ukupno procijenjeno</td><td>${escapeHtml(format(row.amount))}</td></tr>`));
     document.querySelector("#report-expenses").innerHTML = table(["Datum / razdoblje", "Kategorija", "Opis", "Iznos"], expenses);
+    document.querySelector("#report-deadlines").innerHTML = table(["Datum", "Vrsta", "Broj", "Klijent"], (report.upcomingDeadlines || []).map((row) =>
+      `<tr><td>${escapeHtml(new Date(row.date).toLocaleDateString("hr-HR"))}</td><td>${escapeHtml(row.type)}</td><td>${escapeHtml(row.number)}</td><td>${escapeHtml(row.client || "")}</td></tr>`));
   } catch (error) {
     window.showErpMessage?.(error.message);
   }

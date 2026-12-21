@@ -4,6 +4,7 @@ const Invoice = require("../models/Invoice");
 const Payment = require("../models/Payment");
 const Expense = require("../models/Expense");
 const Material = require("../models/Material");
+const Offer = require("../models/Offer");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { toNumber } = require("../services/calculationService");
 const { registerPdfFonts } = require("../services/pdfFonts");
@@ -33,12 +34,24 @@ function dateFilter(req) {
 
 async function buildReport(req, { excludeZeroQuantityMaterials = false } = {}) {
   const range = dateFilter(req);
-  const [invoices, payments, expenses, materials, liabilities] = await Promise.all([
+  const now = new Date();
+  const [invoices, payments, expenses, materials, liabilities, invoiceDeadlines, offerDeadlines] = await Promise.all([
     Invoice.find({ archived: false, status: { $nin: ["odbijen", "storniran"] }, ...(range ? { issueDate: range } : {}) }).populate("client", "name"),
     Payment.find(range ? { date: range } : {}),
     Expense.find({ archived: false, ...(range ? { date: range } : {}) }),
     Material.find({}),
     estimatedLiabilities(req.query.from, req.query.to),
+    Invoice.find({
+      archived: false,
+      status: { $nin: ["odbijen", "storniran"] },
+      paymentStatus: { $in: ["neplaćen", "djelomično plaćen", "dospio"] },
+      dueDate: { $gte: now },
+    }).populate("client", "name").select("number dueDate client").limit(15),
+    Offer.find({
+      archived: false,
+      status: { $in: ["nacrt", "poslana"] },
+      validUntil: { $gte: now },
+    }).populate("client", "name").select("number validUntil client").limit(15),
   ]);
   const revenue = payments.reduce((sum, item) => sum + toNumber(item.amount), 0);
   const expenseCosts = expenses.reduce((sum, item) => sum + (item.isOwnerDraw ? 0 : toNumber(item.amount)), 0);
@@ -109,6 +122,21 @@ async function buildReport(req, { excludeZeroQuantityMaterials = false } = {}) {
     }
   }
 
+  const upcomingDeadlines = [
+    ...invoiceDeadlines.map((item) => ({
+      number: item.number,
+      date: item.dueDate,
+      client: item.client?.name || "",
+      type: "Dospijeće računa",
+    })),
+    ...offerDeadlines.map((item) => ({
+      number: item.number,
+      date: item.validUntil,
+      client: item.client?.name || "",
+      type: "Rok ponude",
+    })),
+  ].sort((a, b) => new Date(a.date) - new Date(b.date)).slice(0, 12);
+
   return {
     revenue,
     costs,
@@ -130,6 +158,7 @@ async function buildReport(req, { excludeZeroQuantityMaterials = false } = {}) {
       count: invoices.filter((invoice) => toNumber(invoice.paidAmount) < toNumber(invoice.total)).length,
     },
     invoiceCount: invoices.length,
+    upcomingDeadlines,
   };
 }
 
@@ -206,6 +235,13 @@ router.get("/pdf", async (req, res, next) => {
       for (const liability of report.liabilities) {
         pdf.text(`${liability.period} · ${liability.amount.toFixed(2)} EUR`);
       }
+    }
+    pdf.moveDown().font("ErpSans-Bold").text("Nadolazeći rokovi");
+    pdf.font("ErpSans").fontSize(9);
+    if (!report.upcomingDeadlines.length) pdf.text("Nema nadolazećih rokova.");
+    for (const deadline of report.upcomingDeadlines) {
+      const date = new Date(deadline.date).toLocaleDateString("hr-HR");
+      pdf.text(`${date} · ${deadline.type} · ${deadline.number}${deadline.client ? ` · ${deadline.client}` : ""}`);
     }
     pdf.moveDown().font("ErpSans-Bold").text("Najčešće usluge u internim nacrtima");
     pdf.font("ErpSans").fontSize(9);
