@@ -81,26 +81,18 @@
   await loadFragment("[data-navbar]", "/components/navbar.html");
 
   const sidebarNav = document.querySelector(".sidebar-nav");
-  const reorderButton = document.querySelector(".sidebar-reorder-button");
-  const reorderResetButton = document.querySelector(".sidebar-reorder-reset");
   const sidebarOrderKey = "erp:sidebar-order";
-  const defaultSidebarOrder = sidebarNav
-    ? [...sidebarNav.querySelectorAll("a[data-page]")].map((link) => link.dataset.page)
-    : [];
-
-  function savedSidebarOrder() {
-    try {
-      const value = JSON.parse(localStorage.getItem(sidebarOrderKey) || "[]");
-      return Array.isArray(value) ? value : [];
-    } catch {
-      return [];
-    }
-  }
 
   function applySidebarOrder() {
     if (!sidebarNav) return;
     const links = [...sidebarNav.querySelectorAll("a[data-page]")];
-    const order = savedSidebarOrder();
+    let order = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(sidebarOrderKey) || "[]");
+      if (Array.isArray(saved)) order = saved;
+    } catch {
+      order = [];
+    }
     const byPage = new Map(links.map((link) => [link.dataset.page, link]));
     const ordered = [];
     order.forEach((page) => {
@@ -124,31 +116,10 @@
 
   applySidebarOrder();
 
-  if (sidebarNav && reorderButton) {
+  if (sidebarNav) {
     let dragging = null;
-
-    function setReorderMode(enabled) {
-      sidebarNav.closest(".sidebar")?.classList.toggle("sidebar-reorder-active", enabled);
-      reorderButton.setAttribute("aria-pressed", String(enabled));
-      if (reorderResetButton) reorderResetButton.hidden = !enabled;
-      reorderButton.title = enabled ? "Završi uređivanje redoslijeda" : "Uredi redoslijed izbornika";
-      sidebarNav.querySelectorAll("a[data-page]").forEach((link) => {
-        link.draggable = enabled;
-      });
-      if (!enabled) saveSidebarOrder();
-    }
-
-    reorderButton.addEventListener("click", () => {
-      setReorderMode(reorderButton.getAttribute("aria-pressed") !== "true");
-    });
-
-    reorderResetButton?.addEventListener("click", () => {
-      localStorage.removeItem(sidebarOrderKey);
-      const byPage = new Map([...sidebarNav.querySelectorAll("a[data-page]")].map((link) => [link.dataset.page, link]));
-      defaultSidebarOrder.forEach((page) => {
-        const link = byPage.get(page);
-        if (link) sidebarNav.append(link);
-      });
+    sidebarNav.querySelectorAll("a[data-page]").forEach((link) => {
+      link.draggable = true;
     });
 
     sidebarNav.addEventListener("dragstart", (event) => {
@@ -189,15 +160,17 @@
     });
 
     sidebarNav.addEventListener("keydown", (event) => {
-      if (!sidebarNav.closest(".sidebar")?.classList.contains("sidebar-reorder-active")) return;
       if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
       const link = event.target.closest("a[data-page]");
       if (!link) return;
       event.preventDefault();
-      const sibling = event.key === "ArrowUp" ? link.previousElementSibling : link.nextElementSibling;
-      if (!sibling?.matches("a[data-page]")) return;
-      if (event.key === "ArrowUp") link.previousElementSibling.before(link);
-      else link.nextElementSibling.after(link);
+      if (event.key === "ArrowUp" && link.previousElementSibling?.matches("a[data-page]")) {
+        link.previousElementSibling.before(link);
+      } else if (event.key === "ArrowDown" && link.nextElementSibling?.matches("a[data-page]")) {
+        link.nextElementSibling.after(link);
+      } else {
+        return;
+      }
       link.focus();
       saveSidebarOrder();
     });
