@@ -1,10 +1,8 @@
 const express = require("express");
 const Offer = require("../models/Offer");
 const Invoice = require("../models/Invoice");
-const WorkOrder = require("../models/WorkOrder");
 const { requireAuth } = require("../middleware/auth");
 const { createBusinessDocument } = require("../services/pdfService");
-const { calculateWorkOrderDocument } = require("../services/calculationService");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -38,21 +36,6 @@ router.get("/invoices/:id", async (req, res, next) => {
     const doc = await createBusinessDocument("Račun", item.number, item.snapshot?.client || item.client, item.items, item, {
       businessSnapshot: item.snapshot?.business,
       footer: "",
-    });
-    doc.pipe(res);
-  } catch (error) { next(error); }
-});
-
-router.get("/work-orders/:id", async (req, res, next) => {
-  try {
-    const item = await WorkOrder.findById(req.params.id).populate("client").populate("offer", "snapshot");
-    if (!item) return res.status(404).json({ success: false, message: "Radni nalog nije pronađen." });
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `inline; filename="${item.number}.pdf"`);
-    const totals = calculateWorkOrderDocument(item);
-    const doc = await createBusinessDocument("Radni nalog", item.number, item.client, totals.items, totals, {
-      businessSnapshot: item.offer?.snapshot?.business,
-      footer: item.description || item.notes || "",
     });
     doc.pipe(res);
   } catch (error) { next(error); }

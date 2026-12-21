@@ -33,7 +33,6 @@ function registerResourceRoutes(app) {
         const limit = Math.min(Number(req.query.limit) || 100, 500);
         const page = Math.max(Number(req.query.page) || 1, 1);
         let itemQuery = definition.model.find(query);
-        if (definition.model.schema.path("supplier")) itemQuery = itemQuery.populate("supplier", "name");
         if (definition.model.schema.path("client")) itemQuery = itemQuery.populate("client", "name");
         const [items, total] = await Promise.all([
           itemQuery.sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
@@ -65,7 +64,6 @@ function registerResourceRoutes(app) {
     router.get("/:id", async (req, res, next) => {
       try {
         let itemQuery = definition.model.findById(req.params.id);
-        if (definition.model.schema.path("supplier")) itemQuery = itemQuery.populate("supplier", "name");
         if (definition.model.schema.path("client")) itemQuery = itemQuery.populate("client", "name");
         const item = await itemQuery;
         if (!item) return res.status(404).json({ success: false, message: `${definition.name} nije pronađen.` });

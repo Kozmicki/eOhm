@@ -17,7 +17,6 @@ const offerItemSchema = new mongoose.Schema({
 const offerSchema = new mongoose.Schema({
   number: { type: String, required: true, unique: true, index: true },
   client: { type: mongoose.Schema.Types.ObjectId, ref: "Client", required: true, index: true },
-  project: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null },
   issueDate: { type: Date, required: true, default: Date.now },
   validUntil: { type: Date, required: true },
   description: { type: String, default: "" },
@@ -31,7 +30,6 @@ const offerSchema = new mongoose.Schema({
   paymentTerms: { type: String, default: "" },
   notes: { type: String, default: "" },
   status: { type: String, enum: ["nacrt", "poslana", "prihvaćena", "odbijena", "istekla", "stornirana"], default: "nacrt", index: true },
-  convertedWorkOrder: { type: mongoose.Schema.Types.ObjectId, ref: "WorkOrder", default: null },
   stockAllocation: { type: mongoose.Schema.Types.ObjectId, ref: "StockAllocation", default: null },
   archived: { type: Boolean, default: false },
   snapshot: { type: mongoose.Schema.Types.Mixed, default: {} },

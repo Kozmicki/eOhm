@@ -1,9 +1,7 @@
 const express = require("express");
 const Client = require("../models/Client");
 const Offer = require("../models/Offer");
-const WorkOrder = require("../models/WorkOrder");
 const Invoice = require("../models/Invoice");
-const Project = require("../models/Project");
 const { requireAuth, requireRole } = require("../middleware/auth");
 
 const router = express.Router();
@@ -39,13 +37,11 @@ router.get("/:id/history", async (req, res, next) => {
   try {
     const client = await Client.findById(req.params.id);
     if (!client) return res.status(404).json({ success: false, message: "Klijent nije pronađen." });
-    const [offers, workOrders, invoices, projects] = await Promise.all([
+    const [offers, invoices] = await Promise.all([
       Offer.find({ client: client.id }).select("number status total issueDate").sort({ createdAt: -1 }),
-      WorkOrder.find({ client: client.id }).select("number status plannedStart plannedEnd").sort({ createdAt: -1 }),
       Invoice.find({ client: client.id }).select("number status paymentStatus total paidAmount issueDate dueDate").sort({ createdAt: -1 }),
-      Project.find({ client: client.id }).select("name status budget startDate endDate").sort({ createdAt: -1 }),
     ]);
-    res.json({ success: true, client, history: { offers, workOrders, invoices, projects } });
+    res.json({ success: true, client, history: { offers, invoices } });
   } catch (error) { next(error); }
 });
 
@@ -79,9 +75,7 @@ router.post("/:id/permanent-delete", requireRole("administrator"), async (req, r
     if (!item) return res.status(404).json({ success: false, message: "Klijent nije pronađen." });
     await Promise.all([
       Offer.updateMany({ client: item.id }, { $set: { archived: true, status: "stornirana" } }),
-      WorkOrder.updateMany({ client: item.id }, { $set: { archived: true } }),
       Invoice.updateMany({ client: item.id }, { $set: { archived: true } }),
-      Project.updateMany({ client: item.id }, { $set: { archived: true } }),
     ]);
     await Client.findByIdAndDelete(item.id);
     res.json({ success: true, message: "Klijent je trajno obrisan." });
@@ -92,13 +86,11 @@ router.delete("/:id", requireRole("administrator", "manager"), async (req, res, 
   try {
     const item = await Client.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Klijent nije pronađen." });
-    const [offers, workOrders, invoices, projects] = await Promise.all([
+    const [offers, invoices] = await Promise.all([
       Offer.exists({ client: item.id }),
-      WorkOrder.exists({ client: item.id }),
       Invoice.exists({ client: item.id }),
-      Project.exists({ client: item.id }),
     ]);
-    if (offers || workOrders || invoices || projects) {
+    if (offers || invoices) {
       return res.status(409).json({ success: false, message: "Klijent ima povezane poslovne podatke. Arhivirajte ga umjesto brisanja." });
     }
     await item.deleteOne();

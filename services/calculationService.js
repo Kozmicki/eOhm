@@ -96,28 +96,6 @@ function calculateOffer(items = [], taxRate = 25) {
   };
 }
 
-function calculateWorkOrderDocument(order) {
-  const items = [...(order.items || [])];
-  const covered = new Map();
-  for (const item of items) {
-    if (!item.material) continue;
-    const id = String(item.material._id || item.material);
-    covered.set(id, (covered.get(id) || 0n) + BigInt(item.quantity.toString()));
-  }
-  for (const material of order.materials || []) {
-    const id = String(material.material?._id || material.material);
-    const count = BigInt(material.quantity.toString());
-    const available = covered.get(id) || 0n;
-    const used = count < available ? count : available;
-    covered.set(id, available - used);
-    if (count > used) items.push({
-      name: material.name, unit: material.unit, quantity: String(count - used),
-      unitPrice: material.unitPrice, discountPercent: "0",
-    });
-  }
-  return { ...calculateOffer(items, order.taxRate || "0"), taxRate: order.taxRate || "0" };
-}
-
 function calculateProfitability(expectedHours, distance, fuelCost, materialCost, assistantsCost, otherCosts, plannedPrice, actualCosts = 0) {
   const hoursScaled = scaledInteger(expectedHours ?? 0, 4, "Radni sati");
   const kmScaled = scaledInteger(distance ?? 0, 3, "Udaljenost");
@@ -150,4 +128,4 @@ function calculateProfitability(expectedHours, distance, fuelCost, materialCost,
   };
 }
 
-module.exports = { decimal, toNumber, toCents, fromCents, calculateOffer, calculateWorkOrderDocument, calculateProfitability };
+module.exports = { decimal, toNumber, toCents, fromCents, calculateOffer, calculateProfitability };

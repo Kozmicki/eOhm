@@ -31,9 +31,7 @@ initCrud({
       </section>`;
     document.querySelector("#history-content").innerHTML =
       section("Ponude", result.history.offers, (item) => `<tr><td>${escapeHtml(item.number)}</td><td>${escapeHtml(item.status)}</td><td>${escapeHtml(item.total?.$numberDecimal || "")} €</td></tr>`)
-      + section("Radni nalozi", result.history.workOrders, (item) => `<tr><td>${escapeHtml(item.number)}</td><td>${escapeHtml(item.status)}</td><td>${item.plannedStart ? new Date(item.plannedStart).toLocaleDateString("hr-HR") : "—"}</td></tr>`)
-      + section("Računi (interni nacrti)", result.history.invoices, (item) => `<tr><td>${escapeHtml(item.number)}</td><td>${escapeHtml(documentStatusLabels[item.status] || item.status)}</td><td>${escapeHtml(item.paymentStatus || "neplaćen")}</td><td>${escapeHtml(item.total?.$numberDecimal || "")} €</td></tr>`)
-      + section("Projekti", result.history.projects, (item) => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.status)}</td><td>${escapeHtml(item.budget?.$numberDecimal || "")} €</td></tr>`);
+      + section("Računi", result.history.invoices, (item) => `<tr><td>${escapeHtml(item.number)}</td><td>${escapeHtml(documentStatusLabels[item.status] || item.status)}</td><td>${escapeHtml(item.paymentStatus || "neplaćen")}</td><td>${escapeHtml(item.total?.$numberDecimal || "")} €</td></tr>`);
     historyModal.show();
   },
 });

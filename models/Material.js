@@ -4,7 +4,6 @@ const materialSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   code: { type: String, trim: true, default: "" },
   manufacturer: { type: String, default: "" },
-  supplier: { type: mongoose.Schema.Types.ObjectId, ref: "Supplier", default: null },
   purchasePrice: { type: mongoose.Schema.Types.Decimal128, required: true, default: "0" },
   salePrice: { type: mongoose.Schema.Types.Decimal128, required: true, default: "0" },
   quantity: { type: mongoose.Schema.Types.Decimal128, default: "0" },

@@ -4,15 +4,11 @@ const path = require("path");
 const router = express.Router();
 const pagesDirectory = path.join(__dirname, "..", "public", "pages");
 const pages = {
-  "/nadzorna-ploca": "dashboard.html",
   "/klijenti": "clients.html",
   "/ponude": "offers.html",
-  "/radni-nalozi": "work-orders.html",
   "/cjenik-usluga": "services.html",
-  "/projekti": "projects.html",
   "/racuni": "invoices.html",
   "/materijal-i-skladiste": "materials.html",
-  "/dobavljaci": "suppliers.html",
   "/troskovi": "expenses.html",
   "/alat-i-oprema": "equipment.html",
   "/dokumentacija": "documents.html",

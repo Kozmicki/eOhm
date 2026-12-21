@@ -17,9 +17,7 @@ const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const { requireAuth } = require("./middleware/auth");
 const authRoutes = require("./routes/authRoutes");
 const offerRoutes = require("./routes/offerRoutes");
-const workOrderRoutes = require("./routes/workOrderRoutes");
 const invoiceRoutes = require("./routes/invoiceRoutes");
-const dashboardRoutes = require("./routes/dashboardRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
 const accountingRoutes = require("./routes/accountingRoutes");
 const calculatorRoutes = require("./routes/calculatorRoutes");
@@ -29,9 +27,7 @@ const pdfRoutes = require("./routes/pdfRoutes");
 const clientRoutes = require("./routes/clientRoutes");
 const expenseRoutes = require("./routes/expenseRoutes");
 const serviceRoutes = require("./routes/serviceRoutes");
-const supplierRoutes = require("./routes/supplierRoutes");
 const materialRoutes = require("./routes/materialRoutes");
-const projectRoutes = require("./routes/projectRoutes");
 const pageRoutes = require("./routes/pageRoutes");
 const { registerResourceRoutes } = require("./routes/resourceRoutes");
 
@@ -133,9 +129,7 @@ app.get("/api/csrf-token", (req, res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
-app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/offers", offerRoutes);
-app.use("/api/work-orders", workOrderRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/accounting", accountingRoutes);
@@ -146,9 +140,7 @@ app.use("/api/pdf", pdfRoutes);
 app.use("/api/clients", clientRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/services", serviceRoutes);
-app.use("/api/suppliers", supplierRoutes);
 app.use("/api/materials", materialRoutes);
-app.use("/api/projects", projectRoutes);
 registerResourceRoutes(app);
 
 app.get("/api/health", (req, res) => {
@@ -164,7 +156,7 @@ app.get("/api/health", (req, res) => {
 
 app.get("/", (req, res) => {
   if (req.session?.user) {
-    const target = req.session.user.role === "radnik" ? "/klijenti" : "/nadzorna-ploca";
+    const target = "/klijenti";
     return res.redirect(302, target);
   }
   res.sendFile(path.join(publicDirectory, "index.html"));
@@ -172,7 +164,7 @@ app.get("/", (req, res) => {
 
 app.get("/index.html", (req, res) => {
   if (req.session?.user) {
-    const target = req.session.user.role === "radnik" ? "/klijenti" : "/nadzorna-ploca";
+    const target = "/klijenti";
     return res.redirect(302, target);
   }
   res.redirect(302, "/");

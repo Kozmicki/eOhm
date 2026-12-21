@@ -1,12 +1,10 @@
 const express = require("express");
 const Offer = require("../models/Offer");
-const WorkOrder = require("../models/WorkOrder");
-const Project = require("../models/Project");
 const BusinessSettings = require("../models/BusinessSettings");
 const Client = require("../models/Client");
 const Invoice = require("../models/Invoice");
 const { requireAuth, requireRole } = require("../middleware/auth");
-const { nextNumber, createWithAvailableNumber } = require("../services/numberingService");
+const { nextNumber } = require("../services/numberingService");
 const { calculateOffer } = require("../services/calculationService");
 const StockAllocation = require("../models/StockAllocation");
 const { stockTransaction, prepareMaterialItems, requestedMaterials, checkMaterialAvailability, syncAllocation, createAllocation, releaseIfUnused } = require("../services/stockAllocationService");
@@ -45,7 +43,7 @@ router.post("/", async (req, res, next) => {
       ? String(settings.vatRate?.toString ? settings.vatRate.toString() : settings.vatRate || 25)
       : "0";
     const number = await nextNumber("PON", "Offer");
-    const { number: ignoredNumber, status, archived, convertedWorkOrder, stockAllocation, snapshot: ignoredSnapshot, taxRate: ignoredTaxRate, ...input } = req.body;
+    const { number: ignoredNumber, status, archived, stockAllocation, snapshot: ignoredSnapshot, taxRate: ignoredTaxRate, ...input } = req.body;
     const saveOffer = async (session) => {
       const items = session ? await prepareMaterialItems(req.body.items, session) : req.body.items;
       const totals = calculateOffer(items, taxRate);
@@ -56,9 +54,8 @@ router.post("/", async (req, res, next) => {
         business: settings?.toObject(),
         items: totals.items.map((item) => ({ name: item.name, description: item.description, unit: item.unit, category: item.category, unitPrice: item.unitPrice })),
       };
-      const offer = new Offer({ ...input, number, status: "nacrt", archived: false, convertedWorkOrder: null, stockAllocation: null, ...totals, taxRate, snapshot });
+      const offer = new Offer({ ...input, number, status: "nacrt", archived: false, stockAllocation: null, ...totals, taxRate, snapshot });
       await offer.save(session ? { session } : {});
-      if (offer.project) await Project.findByIdAndUpdate(offer.project, { $addToSet: { offers: offer.id } }, session ? { session } : {});
       return offer;
     };
     const offer = req.body.items.some((item) => item.material || item.isMaterial)
@@ -69,7 +66,7 @@ router.post("/", async (req, res, next) => {
 
 router.get("/:id", async (req, res, next) => {
   try {
-    const item = await Offer.findById(req.params.id).populate("client").populate("project");
+    const item = await Offer.findById(req.params.id).populate("client");
     if (!item) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -80,7 +77,7 @@ router.put("/:id", async (req, res, next) => {
     const current = await Offer.findById(req.params.id);
     if (!current) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
     if (current.status !== "nacrt") return res.status(409).json({ success: false, message: "Moguće je uređivati samo ponude u nacrtu." });
-    const { taxRate, number, snapshot, status, convertedWorkOrder, stockAllocation, ...editable } = req.body;
+    const { taxRate, number, snapshot, status, stockAllocation, ...editable } = req.body;
     const updateOffer = async (session) => {
       const offer = await Offer.findById(req.params.id).session(session || null);
       if (!offer || offer.status !== "nacrt") throw Object.assign(new Error("Moguće je uređivati samo ponude u nacrtu."), { status: 409 });
@@ -93,9 +90,8 @@ router.put("/:id", async (req, res, next) => {
         const before = requestedMaterials(offer.items);
         const after = requestedMaterials(totals.items);
         const changed = [...new Set([...before.keys(), ...after.keys()])].some((id) => before.get(id) !== after.get(id));
-        if (changed && (await Invoice.exists({ stockAllocation: allocation.id, status: { $nin: ["odbijen", "storniran"] } }).session(session)
-          || await WorkOrder.exists({ stockAllocation: allocation.id }).session(session))) {
-          throw Object.assign(new Error("Materijal nije moguće mijenjati dok postoji povezani račun ili radni nalog."), { status: 409 });
+        if (changed && await Invoice.exists({ stockAllocation: allocation.id, status: { $nin: ["odbijen", "storniran"] } }).session(session)) {
+          throw Object.assign(new Error("Materijal nije moguće mijenjati dok postoji povezani račun."), { status: 409 });
         }
         await syncAllocation(allocation, totals.items, session);
       } else if (session) await checkMaterialAvailability(totals.items, session);
@@ -158,7 +154,6 @@ router.post("/:id/copy", async (req, res, next) => {
     delete data.updatedAt;
     data.number = await nextNumber("PON", "Offer");
     data.status = "nacrt";
-    data.convertedWorkOrder = null;
     const saveCopy = async (session) => {
       if (session) {
         data.items = await prepareMaterialItems(data.items, session);
@@ -178,59 +173,6 @@ router.post("/:id/copy", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post("/:id/convert", async (req, res, next) => {
-  try {
-    const offer = await Offer.findById(req.params.id);
-    if (!offer) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
-    if (offer.status !== "prihvaćena") return res.status(409).json({ success: false, message: "Ponuda mora imati status prihvaćena." });
-    if (offer.convertedWorkOrder) return res.status(409).json({ success: false, message: "Ponuda je već pretvorena u radni nalog." });
-    const convert = async (session) => {
-      const current = await Offer.findById(offer.id).session(session || null);
-      if (!current || current.status !== "prihvaćena" || current.convertedWorkOrder) {
-        throw Object.assign(new Error("Ponuda nije dostupna za pretvaranje u radni nalog."), { status: 409 });
-      }
-      if (current.stockAllocation) {
-        const allocation = await StockAllocation.findOneAndUpdate(
-          { _id: current.stockAllocation, released: false }, { $inc: { __v: 1 } }, { new: true, session }
-        );
-        if (!allocation) throw Object.assign(new Error("Materijal ponude više nije rezerviran."), { status: 409 });
-      }
-      const workOrder = await createWithAvailableNumber("RN", WorkOrder, {
-      client: current.client,
-      offer: current.id,
-      project: current.project,
-      location: req.body.location || "",
-      description: current.description,
-      items: current.items.map((item) => ({
-        service: item.service || null,
-        material: item.material || null,
-        isMaterial: item.isMaterial,
-        name: item.name,
-        description: item.description,
-        unit: item.unit,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        discountPercent: item.discountPercent,
-        lineTotal: item.lineTotal,
-        category: item.category,
-      })),
-      subtotal: current.subtotal,
-      taxRate: current.taxRate,
-      taxAmount: current.taxAmount,
-      total: current.total,
-      stockAllocation: current.stockAllocation,
-      status: "novi",
-      }, session);
-      current.convertedWorkOrder = workOrder.id;
-      await current.save(session ? { session } : {});
-      if (current.project) await Project.findByIdAndUpdate(current.project, { $addToSet: { workOrders: workOrder.id } }, session ? { session } : {});
-      return workOrder;
-    };
-    const workOrder = offer.stockAllocation ? await stockTransaction(convert) : await convert(null);
-    res.status(201).json({ success: true, item: workOrder });
-  } catch (error) { next(error); }
-});
-
 router.post("/:id/permanent-delete", requireRole("administrator"), async (req, res, next) => {
   try {
     const offer = await Offer.findById(req.params.id);
@@ -241,9 +183,7 @@ router.post("/:id/permanent-delete", requireRole("administrator"), async (req, r
         { _id: offer.id, ...(session ? {} : { stockAllocation: null }) }, options
       );
       if (!deleted) throw Object.assign(new Error("Ponuda se promijenila. Osvježite i pokušajte ponovno."), { status: 409 });
-      await WorkOrder.updateMany({ offer: offer.id }, { $set: { offer: null } }, options);
       await Invoice.updateMany({ offer: offer.id }, { $set: { offer: null } }, options);
-      await Project.updateMany({ offers: offer.id }, { $pull: { offers: offer.id } }, options);
       if (session) await releaseIfUnused(deleted.stockAllocation, session);
     };
     if (offer.stockAllocation) await stockTransaction(removeOffer);

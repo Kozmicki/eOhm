@@ -74,7 +74,6 @@
       title: "Ponuda",
       fields: [
         { name: "client", label: "Klijent", type: "select", optionsFrom: "clients", optionLabel: (item) => item.name, required: true },
-        { name: "project", label: "Projekt", type: "select", optionsFrom: "projects", optionLabel: (item) => item.name },
         { name: "issueDate", label: "Datum izdavanja", type: "date", required: true },
         { name: "validUntil", label: "Vrijedi do", type: "date", required: true },
         { name: "description", label: "Opis radova", type: "textarea", full: true },
@@ -96,7 +95,6 @@
         { name: "send", label: "Pošalji", when: (item) => item.status === "nacrt" },
         { name: "accept", label: "Prihvati", when: (item) => item.status === "poslana" },
         { name: "reject", label: "Odbij", when: (item) => item.status === "poslana" },
-        { name: "convert", label: "Radni nalog" },
       ],
       transform(body) {
         body.description = document.querySelector("#crud-fields").querySelector("textarea[name=description]").value;
@@ -132,10 +130,6 @@
         } else if (action === "reject") {
           await ErpApi.patch(`/api/offers/${item._id}/status`, { status: "odbijena" });
           flash("Ponuda je odbijena.", "success");
-          reload();
-        } else if (action === "convert") {
-          const result = await ErpApi.post(`/api/offers/${item._id}/convert`, {});
-          flash(`Kreiran je radni nalog ${result.item.number}.`, "success");
           reload();
         }
       },

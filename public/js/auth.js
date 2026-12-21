@@ -15,7 +15,7 @@ loginForm?.addEventListener("submit", async (event) => {
   try {
     const result = await ErpApi.post("/api/auth/login", body);
     ErpApi.resetCsrf();
-    window.location.href = result.user?.role === "radnik" ? "/klijenti" : "/nadzorna-ploca";
+    window.location.href = "/klijenti";
   } catch (error) {
     showMessage(error.message);
   }

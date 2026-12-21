@@ -1,7 +1,6 @@
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
-const mongoose = require("mongoose");
 const Expense = require("../models/Expense");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { upload, verifyFileSignature } = require("../middleware/upload");
@@ -12,23 +11,6 @@ router.use(requireRole("administrator", "manager"));
 
 function normalizeExpenseRelations(body) {
   const update = { ...body };
-  for (const field of ["supplier", "project"]) {
-    if (update[field] === undefined || update[field] === null || update[field] === "") {
-      update[field] = null;
-      continue;
-    }
-    const value = typeof update[field] === "object" && update[field]._id
-      ? update[field]._id
-      : update[field];
-    if (!mongoose.isValidObjectId(String(value))) {
-      const error = new Error(field === "supplier"
-        ? "Odabrani dobavljač nije valjan."
-        : "Odabrani projekt nije valjan.");
-      error.status = 400;
-      throw error;
-    }
-    update[field] = String(value);
-  }
   if (update.isOwnerDraw !== undefined) {
     update.isOwnerDraw = update.isOwnerDraw === true || update.isOwnerDraw === "true";
   }
@@ -48,7 +30,7 @@ router.get("/", async (req, res, next) => {
       const regex = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       query.$or = [{ description: regex }, { category: regex }];
     }
-    const items = await Expense.find(query).populate("supplier", "name").populate("project", "name").sort({ date: -1 }).limit(500);
+    const items = await Expense.find(query).sort({ date: -1 }).limit(500);
     res.json({ success: true, items });
   } catch (error) { next(error); }
 });
@@ -84,7 +66,7 @@ router.get("/:id/attachment", async (req, res, next) => {
 
 router.get("/:id", async (req, res, next) => {
   try {
-    const item = await Expense.findById(req.params.id).populate("supplier", "name").populate("project", "name");
+    const item = await Expense.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Trošak nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

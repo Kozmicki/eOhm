@@ -4,7 +4,6 @@ const Material = require("../models/Material");
 const StockAllocation = require("../models/StockAllocation");
 const Offer = require("../models/Offer");
 const Invoice = require("../models/Invoice");
-const WorkOrder = require("../models/WorkOrder");
 const { requireAuth, requireRole } = require("../middleware/auth");
 
 const router = express.Router();
@@ -17,7 +16,7 @@ router.get("/", async (req, res, next) => {
       const regex = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       query.$or = [{ name: regex }, { code: regex }, { manufacturer: regex }];
     }
-    const items = await Material.find(query).populate("supplier", "name").sort({ name: 1 }).limit(500);
+    const items = await Material.find(query).sort({ name: 1 }).limit(500);
     res.json({ success: true, items });
   } catch (error) { next(error); }
 });
@@ -79,7 +78,7 @@ router.post("/:id/movements", requireRole("administrator", "manager"), async (re
 
 router.get("/:id", async (req, res, next) => {
   try {
-    const item = await Material.findById(req.params.id).populate("supplier", "name");
+    const item = await Material.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -121,13 +120,12 @@ router.post("/:id/permanent-delete", requireRole("administrator"), async (req, r
   try {
     const material = await Material.findById(req.params.id);
     if (!material) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
-    const [allocation, offer, invoice, order] = await Promise.all([
+    const [allocation, offer, invoice] = await Promise.all([
       StockAllocation.exists({ "items.material": req.params.id }),
       Offer.exists({ "items.material": req.params.id }),
       Invoice.exists({ "items.material": req.params.id }),
-      WorkOrder.exists({ $or: [{ "items.material": req.params.id }, { "materials.material": req.params.id }] }),
     ]);
-    if (material.movements.length || allocation || offer || invoice || order) {
+    if (material.movements.length || allocation || offer || invoice) {
       return res.status(409).json({ success: false, message: "Materijal se ne može trajno obrisati jer se koristi u evidenciji zaliha. Možete ga arhivirati." });
     }
     const deleted = await Material.findOneAndDelete({ _id: req.params.id, movements: { $size: 0 } });

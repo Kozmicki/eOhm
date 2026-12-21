@@ -35,7 +35,6 @@ window.initCrud = function initCrud(config) {
     document.querySelector(config.selection.totalSelector).textContent = config.selection.formatTotal(total);
   };
   const views = {
-    projects: { active: "Aktivni projekti" },
     offers: { open: "Otvorene ponude" },
     invoices: { unpaid: "Neplaćeni računi" },
     "work-orders": { completed: "Završeni poslovi" },

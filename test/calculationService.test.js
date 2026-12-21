@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { calculateOffer, calculateWorkOrderDocument, calculateProfitability } = require("../services/calculationService");
+const { calculateOffer, calculateProfitability } = require("../services/calculationService");
 
 test("offer calculation applies discounts and tax with cent precision", () => {
   const result = calculateOffer([
@@ -26,25 +26,6 @@ test("offer calculation rejects decimal quantities", () => {
   assert.throws(() => calculateOffer([
     { name: "Kabel", quantity: "1.5", unitPrice: "2.50", discountPercent: "0" },
   ]), /cijeli broj/);
-});
-
-test("work order PDF totals include services and issued materials without duplicating reserved items", () => {
-  const result = calculateWorkOrderDocument({
-    taxRate: "25",
-    items: [
-      { name: "Usluga", quantity: "1", unitPrice: "100", discountPercent: "0" },
-      { material: "m1", name: "Kabel", quantity: "3", unitPrice: "10", discountPercent: "0" },
-    ],
-    materials: [
-      { material: "m1", name: "Kabel", quantity: "2", unitPrice: "10" },
-      { material: "m1", name: "Kabel", quantity: "2", unitPrice: "12" },
-      { material: "m2", name: "Ormar", quantity: "1", unitPrice: "20" },
-    ],
-  });
-  assert.equal(result.items.length, 4);
-  assert.equal(result.items[2].quantity.toString(), "1");
-  assert.equal(result.subtotal.toString(), "162.00");
-  assert.equal(result.total.toString(), "202.50");
 });
 
 test("profitability calculation reports cost variance and hourly profit", () => {

@@ -11,7 +11,7 @@ router.use(requireAuth);
 router.get("/", async (req, res, next) => {
   try {
     const query = req.query.archived !== undefined ? { archived: req.query.archived === "true" } : {};
-    const items = await Document.find(query).populate("client", "name").populate("workOrder", "number").sort({ createdAt: -1 });
+    const items = await Document.find(query).populate("client", "name").sort({ createdAt: -1 });
     res.json({ success: true, items });
   } catch (error) { next(error); }
 });
@@ -24,8 +24,6 @@ router.post("/", upload.single("file"), async (req, res, next) => {
       name: req.body.name || req.file.originalname,
       type: req.body.type || "ostalo",
       client: req.body.client || null,
-      project: req.body.project || null,
-      workOrder: req.body.workOrder || null,
       filePath: path.relative(path.join(__dirname, ".."), req.file.path).replace(/\\/g, "/"),
       mimeType: req.file.mimetype,
       size: req.file.size,

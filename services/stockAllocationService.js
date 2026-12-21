@@ -3,7 +3,6 @@ const Material = require("../models/Material");
 const StockAllocation = require("../models/StockAllocation");
 const Offer = require("../models/Offer");
 const Invoice = require("../models/Invoice");
-const WorkOrder = require("../models/WorkOrder");
 
 const decimal = (value) => mongoose.Types.Decimal128.fromString(String(value));
 
@@ -161,8 +160,7 @@ async function releaseIfUnused(allocationId, session) {
   if (!allocation) throw stockError("Evidencija zaliha više nije dostupna.");
   const offer = await Offer.exists({ stockAllocation: allocationId, status: "prihvaćena" }).session(session);
   const invoice = await Invoice.exists({ stockAllocation: allocationId, status: { $nin: ["odbijen", "storniran"] } }).session(session);
-  const workOrder = await WorkOrder.exists({ stockAllocation: allocationId }).session(session);
-  if (offer || invoice || workOrder) return;
+  if (offer || invoice) return;
   for (const entry of allocation.items) entry.issued = decimal(0);
   await syncAllocation(allocation, [], session);
   allocation.released = true;

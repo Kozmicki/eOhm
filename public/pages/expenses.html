@@ -30,8 +30,6 @@
         { name: "description", label: "Opis", required: true },
         { name: "amount", label: "Iznos (€)", type: "number", min: "0.01", step: "0.01", required: true },
         { name: "date", label: "Datum", type: "date", required: true },
-        { name: "supplier", label: "Dobavljač", type: "select", optionsFrom: "suppliers", optionLabel: (item) => item.name },
-        { name: "project", label: "Projekt", type: "select", optionsFrom: "projects", optionLabel: (item) => item.name },
         { name: "isOwnerDraw", label: "Privatna isplata vlasniku (ne uključuje se kao rashod)", type: "checkbox", full: true },
         { name: "notes", label: "Napomene", type: "textarea", full: true },
         { name: "attachment", label: "PDF prilog računa", type: "file", full: true },

@@ -31,9 +31,7 @@ const invoiceSchema = new mongoose.Schema({
   number: { type: String, required: true, unique: true, index: true },
   client: { type: mongoose.Schema.Types.ObjectId, ref: "Client", required: true, index: true },
   offer: { type: mongoose.Schema.Types.ObjectId, ref: "Offer", default: null },
-  workOrder: { type: mongoose.Schema.Types.ObjectId, ref: "WorkOrder", default: null },
   stockAllocation: { type: mongoose.Schema.Types.ObjectId, ref: "StockAllocation", default: null },
-  project: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null },
   issueDate: { type: Date, required: true, default: Date.now },
   dueDate: { type: Date, required: true },
   items: { type: [invoiceItemSchema], default: [] },
@@ -61,5 +59,4 @@ const invoiceSchema = new mongoose.Schema({
   snapshot: { type: mongoose.Schema.Types.Mixed, default: {} },
 }, { timestamps: true });
 
-invoiceSchema.index({ project: 1, issueDate: -1 });
 module.exports = mongoose.model("Invoice", invoiceSchema);

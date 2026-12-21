@@ -2,53 +2,11 @@ const invoiceLines = initLineItems("invoice-items");
 const paymentModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#payment-modal"));
 const externalResponsesModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#external-responses-modal"));
 const offerField = () => document.querySelector("#crud-form").elements.offer;
-const workOrderField = () => document.querySelector("#crud-form").elements.workOrder;
-const projectField = () => document.querySelector("#crud-form").elements.project;
 
 function addDays(date, days) {
   const copy = new Date(date);
   copy.setDate(copy.getDate() + days);
   return copy.toISOString().slice(0, 10);
-}
-
-async function loadProjectItems(projectId) {
-  if (!projectId) return;
-  try {
-    const [projectResult, offersResult, workOrdersResult] = await Promise.all([
-      ErpApi.get(`/api/projects/${projectId}`),
-      ErpApi.get(`/api/offers?project=${encodeURIComponent(projectId)}&archived=false`),
-      ErpApi.get(`/api/work-orders?project=${encodeURIComponent(projectId)}&archived=false`),
-    ]);
-    const project = projectResult.item;
-    const form = document.querySelector("#crud-form");
-    if (project.client?._id) form.elements.client.value = project.client._id;
-
-    const issueDate = project.startDate
-      ? String(project.startDate).slice(0, 10)
-      : new Date().toISOString().slice(0, 10);
-    form.elements.issueDate.value = issueDate;
-    form.elements.dueDate.value = project.endDate
-      ? String(project.endDate).slice(0, 10)
-      : addDays(issueDate, 30);
-    if (project.description && !form.elements.notes.value) form.elements.notes.value = project.description;
-
-    const offers = offersResult.items || [];
-    const workOrders = workOrdersResult.items || [];
-    if (offers.length) {
-      form.elements.offer.value = offers[0]._id;
-      await loadOfferItems(offers[0]._id);
-    } else if (workOrders.length) {
-      form.elements.workOrder.value = workOrders[0]._id;
-      const workOrder = await ErpApi.get(`/api/work-orders/${workOrders[0]._id}`);
-      invoiceLines.setItems(workOrder.item.items || [], { reserved: Boolean(workOrder.item.stockAllocation) });
-      invoiceLines.setOfferLocked(false);
-    } else {
-      invoiceLines.reset();
-      invoiceLines.setOfferLocked(false);
-    }
-  } catch (error) {
-    window.showErpMessage?.(error.message);
-  }
 }
 
 async function loadOfferItems(offerId) {
@@ -62,7 +20,6 @@ async function loadOfferItems(offerId) {
     const offer = result.item;
     const form = document.querySelector("#crud-form");
     if (offer.client?._id) form.elements.client.value = offer.client._id;
-    if (offer.project?._id) form.elements.project.value = offer.project._id;
     if (offer.issueDate) form.elements.issueDate.value = String(offer.issueDate).slice(0, 10);
     if (offer.validUntil) form.elements.dueDate.value = String(offer.validUntil).slice(0, 10);
     invoiceLines.setItems(offer.items || [], { reserved: Boolean(offer.stockAllocation) });
@@ -74,54 +31,12 @@ async function loadOfferItems(offerId) {
   }
 }
 
-async function loadWorkOrderItems(workOrderId) {
-  invoiceLines.setOfferLocked(false);
-  if (!workOrderId) {
-    return;
-  }
-  try {
-    const result = await ErpApi.get(`/api/work-orders/${workOrderId}`);
-    const workOrder = result.item;
-    const form = document.querySelector("#crud-form");
-    if (workOrder.client?._id) form.elements.client.value = workOrder.client._id;
-    if (workOrder.project?._id) form.elements.project.value = workOrder.project._id;
-    if (workOrder.offer?._id) form.elements.offer.value = workOrder.offer._id;
-
-    const issueDate = workOrder.actualStart
-      ? String(workOrder.actualStart).slice(0, 10)
-      : workOrder.plannedStart
-        ? String(workOrder.plannedStart).slice(0, 10)
-        : new Date().toISOString().slice(0, 10);
-    form.elements.issueDate.value = issueDate;
-    form.elements.dueDate.value = workOrder.actualEnd
-      ? String(workOrder.actualEnd).slice(0, 10)
-      : workOrder.plannedEnd
-        ? String(workOrder.plannedEnd).slice(0, 10)
-        : addDays(issueDate, 30);
-    if ((workOrder.description || workOrder.additionalWorks || workOrder.notes) && !form.elements.notes.value) {
-      form.elements.notes.value = [
-        workOrder.description,
-        workOrder.additionalWorks,
-        workOrder.notes,
-      ].filter(Boolean).join("\n");
-    }
-    invoiceLines.setItems(workOrder.items || [], { reserved: Boolean(workOrder.stockAllocation) });
-    invoiceLines.setOfferLocked(true);
-  } catch (error) {
-    workOrderField().value = "";
-    invoiceLines.reset();
-    window.showErpMessage?.(error.message);
-  }
-}
-
 initCrud({
   resource: "invoices",
   title: "Račun",
   fields: [
     { name: "client", label: "Klijent", type: "select", optionsFrom: "clients", optionLabel: (item) => item.name, required: true },
     { name: "offer", label: "Ponuda", type: "select", optionsFrom: "offers", optionLabel: (item) => item.number },
-    { name: "workOrder", label: "Radni nalog", type: "select", optionsFrom: "work-orders", optionLabel: (item) => item.number },
-    { name: "project", label: "Projekt", type: "select", optionsFrom: "projects", optionLabel: (item) => item.name },
     { name: "issueDate", label: "Datum izdavanja", type: "date", required: true },
     { name: "dueDate", label: "Rok dospijeća", type: "date", required: true },
     { name: "paymentMethod", label: "Način plaćanja", type: "select", options: ["transakcijski račun", "gotovina", "kartica", "virmansko", "ostalo"] },
@@ -159,7 +74,7 @@ initCrud({
   },
   onEdit(item) {
     invoiceLines.setItems(item.items, { reserved: Boolean(item.stockAllocation) });
-    invoiceLines.setOfferLocked(Boolean(item.offer || item.workOrder));
+    invoiceLines.setOfferLocked(Boolean(item.offer));
   },
   actions: [
     { name: "pdf", label: "PDF", icon: "file-earmark-pdf", compact: true },
@@ -207,8 +122,6 @@ initCrud({
 
 document.querySelector("#crud-form").addEventListener("change", (event) => {
   if (event.target === offerField()) loadOfferItems(event.target.value);
-  if (event.target === workOrderField()) loadWorkOrderItems(event.target.value);
-  if (event.target === projectField()) loadProjectItems(event.target.value);
 });
 
 document.querySelector("#payment-form").addEventListener("submit", async (event) => {

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-test("shared page setup makes modals focusable without overriding an explicit tabindex", () => {
+test("shared page setup makes modals focusable without overriding an explicit tabindex", async () => {
   const modals = [
     { attributes: {} },
     { attributes: { tabindex: "0" } },
@@ -14,13 +14,24 @@ test("shared page setup makes modals focusable without overriding an explicit ta
   const document = {
     body: { classList: { contains: () => false }, dataset: {} },
     querySelector: (selector) => selector === "[data-sidebar]" ? {} : null,
+    addEventListener() {},
     querySelectorAll: (selector) => {
+      if (selector === "[data-app-name]") return [];
       assert.equal(selector, ".modal:not([tabindex])");
       return modals.filter((modal) => !Object.hasOwn(modal.attributes, "tabindex"));
     },
   };
   const source = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
-  vm.runInNewContext(source, { document, fetch: () => new Promise(() => {}) });
+  const context = {
+    document,
+    fetch: async (url) => url === "/api/settings/app-name"
+      ? { ok: true, json: async () => ({ name: "Elektro Pec-Pec" }) }
+      : { ok: true, text: async () => "" },
+  };
+  context.location = {};
+  context.window = context;
+  vm.runInNewContext(source, context);
+  await new Promise(setImmediate);
 
   assert.equal(modals[0].attributes.tabindex, "-1");
   assert.equal(modals[1].attributes.tabindex, "0");
@@ -41,7 +52,7 @@ test("page description is attached to an accessible info button beside the title
     after(info) { this.info = info; },
   };
   const document = {
-    body: { classList: { contains: () => false }, dataset: { page: "projects", title: "Projekti" } },
+    body: { classList: { contains: () => false }, dataset: { page: "clients", title: "Klijenti" } },
     querySelector(selector) {
       if (selector === "#page-title") return title;
       if (selector === "[data-sidebar]" || selector === "[data-navbar]") return {};
@@ -53,17 +64,22 @@ test("page description is attached to an accessible info button beside the title
     addEventListener() {},
   };
   const source = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
-  vm.runInNewContext(source, {
+  const context = {
     document,
-    fetch: async () => ({ text: async () => "" }),
+    fetch: async (url) => url === "/api/settings/app-name"
+      ? { ok: true, json: async () => ({ name: "Elektro Pec-Pec" }) }
+      : { ok: true, text: async () => "" },
     ErpApi: { get: () => new Promise(() => {}) },
-  });
+  };
+  context.location = {};
+  context.window = context;
+  vm.runInNewContext(source, context);
   await new Promise(setImmediate);
 
   const [button, description] = title.info.children;
-  assert.equal(title.text, "Projekti");
+  assert.equal(title.text, "Klijenti");
   assert.equal(button.type, "button");
   assert.equal(button.attributes["aria-describedby"], description.id);
   assert.equal(description.attributes.role, "tooltip");
-  assert.match(description.textContent, /^Jedinstveni okvir za praćenje većeg posla/);
+  assert.match(description.textContent, /^Središte kontaktnih i identifikacijskih podataka klijenata/);
 });
