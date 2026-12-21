@@ -9,6 +9,15 @@ const path = require("path");
 const { z } = require("zod");
 
 const router = express.Router();
+
+router.get("/app-name", async (req, res, next) => {
+  try {
+    const settings = await BusinessSettings.findOne().select("name");
+    const name = String(settings?.name || "").trim();
+    res.json({ success: true, name: name || "Electron" });
+  } catch (error) { next(error); }
+});
+
 router.use(requireAuth, requireRole("administrator", "manager"));
 
 router.get("/", async (req, res, next) => {

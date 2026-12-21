@@ -41,7 +41,7 @@ test("line item selection searches service names and descriptions", () => {
   assert.match(lineItems, /serviceSearch\.addEventListener\("focus"/);
   assert.match(lineItems, /addRow\(\)/);
   assert.match(css, /\.service-search-results/);
-  assert.match(sidebar, />\s*<span>Electron<\/span>/);
+  assert.match(sidebar, />\s*<span data-app-name>Electron<\/span>/);
   assert.match(model, /default: "Electron"/);
 });
 

@@ -1,10 +1,37 @@
 (async () => {
+  function applyAppName(name) {
+    const appName = String(name || "").trim() || "Electron";
+    window.erpAppName = appName;
+    document.querySelectorAll("[data-app-name]").forEach((element) => {
+      element.textContent = appName;
+    });
+    const pageTitle = document.body.dataset.title;
+    document.title = document.body.classList.contains("auth-page")
+      ? appName
+      : `${pageTitle ? `${pageTitle} — ` : ""}${appName}`;
+  }
+
+  async function loadAppName() {
+    try {
+      const response = await fetch("/api/settings/app-name", { credentials: "same-origin" });
+      if (!response.ok) return;
+      const data = await response.json();
+      applyAppName(data.name);
+    } catch {
+      applyAppName("Electron");
+    }
+  }
+
+  window.applyErpAppName = applyAppName;
+  window.loadErpAppName = loadAppName;
+  await loadAppName();
+
   const footerHost = document.querySelector(".dashboard-content, .login-page");
   if (footerHost) {
     const footer = document.createElement("footer");
     footer.className = "app-footer";
     const copyright = document.createElement("span");
-    copyright.textContent = `© ${new Date().getFullYear()} Electron. Sva prava pridržana.`;
+    copyright.textContent = `© ${new Date().getFullYear()} ${window.erpAppName || "Electron"}. Sva prava pridržana.`;
     const credit = document.createElement("span");
     credit.textContent = "Developed by Nenad Kežić";
     footer.append(copyright, credit);

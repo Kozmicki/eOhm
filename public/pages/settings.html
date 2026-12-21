@@ -104,6 +104,7 @@
       for (const [name, value] of Object.entries(data.settings)) {
         if (form.elements[name]) form.elements[name].value = value?.$numberDecimal ?? value ?? "";
       }
+      window.applyErpAppName?.(data.settings.name);
       const status = await ErpApi.get("/api/auth/status");
       if (status.user?.role !== "administrator") {
         document.querySelector("#users-card").hidden = true;
@@ -122,7 +123,8 @@
       event.preventDefault();
       try {
         const body = Object.fromEntries(new FormData(event.target));
-        await ErpApi.put("/api/settings", body);
+        const result = await ErpApi.put("/api/settings", body);
+        window.applyErpAppName?.(result.settings.name);
         flash("Postavke su spremljene.", "success");
       } catch (error) { flash(error.message); }
     });
