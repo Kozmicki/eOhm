@@ -72,6 +72,7 @@
     initCrud({
       resource: "offers",
       title: "Ponuda",
+      sortable: true,
       fields: [
         { name: "client", label: "Klijent", type: "select", optionsFrom: "clients", optionLabel: (item) => item.name, required: true },
         { name: "issueDate", label: "Datum izdavanja", type: "date", required: true },

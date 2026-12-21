@@ -25,6 +25,7 @@
   <script>
     initCrud({
       resource: "expenses", title: "Trošak", upload: "attachment",
+      sortable: true,
       fields: [
         { name: "category", label: "Kategorija", required: true, type: "select", options: ["nabava materijala", "gorivo", "održavanje vozila", "alat", "servis opreme", "knjigovodstvo", "osiguranje", "doprinose", "porezi", "ostali poslovni troškovi"] },
         { name: "description", label: "Opis", required: true },

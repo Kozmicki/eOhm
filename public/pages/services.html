@@ -30,6 +30,7 @@
     initCrud({
       resource: "services",
       title: "Usluga",
+      sortable: true,
       fields: [
         { name: "name", label: "Naziv usluge", required: true },
         { name: "category", label: "Kategorija", required: true, type: "datalist", options: ["kućne elektroinstalacije", "industrijske instalacije", "štemanje", "polaganje kabela", "montaža utičnica", "montaža prekidača", "rasvjeta", "razvodni ormari", "LAN mreže", "video nadzor", "portafoni", "alarmni sustavi", "pametne instalacije", "solarni sustavi", "EV punjači", "ispitivanje instalacija", "servis i intervencije", "Elektroinstalacije", "Industrijske instalacije", "Mrežne instalacije", "Pametne instalacije", "Završna montaža", "Rasvjeta", "Razvodni ormari", "Ispitivanje i mjerenje", "Dolazak i organizacija", "TV i SAT instalacije", "Priključivanje uređaja", "Video nadzor", "Solarni sustavi", "Uzemljenje i zaštita", "Servis i održavanje", "Napojni vodovi", "Portafoni i videointerfoni", "Protuprovalni sustavi", "Kontrola pristupa", "Protupožarni sustavi", "Punjači za električna vozila", "Demontaža", "Kompletne instalacije", "Administracija", "Knauf i suhozidne pregrade", "Knauf spušteni stropovi", "Knauf obloge i obodna zaštita", "Knauf fasade i vanjske obloge"] },

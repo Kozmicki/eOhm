@@ -9,6 +9,7 @@ const supplierHistoryModal=bootstrap.Modal.getOrCreateInstance(document.querySel
 initCrud({
   resource:"suppliers",
   title:"Dobavljač",
+  sortable:true,
   fields:[
     {name:"name",label:"Naziv tvrtke",required:true},
     {name:"oib",label:"OIB"},

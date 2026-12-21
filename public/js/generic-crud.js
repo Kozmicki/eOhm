@@ -73,6 +73,72 @@ window.initCrud = function initCrud(config) {
     "amount", "total", "paidAmount", "purchasePrice", "salePrice",
     "laborPrice", "materialPrice", "unitPrice", "subtotal", "taxAmount",
   ]);
+  let sortColumn = null;
+  let sortDirection = "asc";
+
+  function sortItems(items) {
+    if (!sortColumn) return items;
+    const column = config.columns.find((item) => item.name === sortColumn);
+    if (!column) return items;
+    const numericFields = new Set(["amount", "total", "paidAmount", "purchasePrice", "salePrice", "laborPrice", "materialPrice", "unitPrice", "subtotal", "taxAmount", "quantity", "minimumStock"]);
+    const direction = sortDirection === "asc" ? 1 : -1;
+    return [...items].sort((left, right) => {
+      const a = valueFor(left, column);
+      const b = valueFor(right, column);
+      if (numericFields.has(sortColumn)) {
+        return (Number(a || 0) - Number(b || 0)) * direction;
+      }
+      if (/^\d{4}-\d{2}-\d{2}/.test(String(a)) || /^\d{4}-\d{2}-\d{2}/.test(String(b))) {
+        const aTime = new Date(a).getTime() || 0;
+        const bTime = new Date(b).getTime() || 0;
+        return (aTime - bTime) * direction;
+      }
+      return String(a).localeCompare(String(b), "hr", { numeric: true, sensitivity: "base" }) * direction;
+    });
+  }
+
+  function setupSortableHeaders() {
+    if (!config.sortable) return;
+    if (!tableBody || typeof tableBody.closest !== "function") return;
+    const headerRow = tableBody.closest("table")?.querySelector("thead tr");
+    if (!headerRow) return;
+    const headers = [...headerRow.children];
+    const offset = config.selection ? 1 : 0;
+    config.columns.forEach((column, index) => {
+      const header = headers[offset + index];
+      if (!header) return;
+      const label = header.textContent.trim();
+      header.innerHTML = "";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "crud-sort-button";
+      button.dataset.sortColumn = column.name;
+      button.setAttribute("aria-label", `Poredaj po: ${label}`);
+      button.textContent = label;
+      header.append(button);
+      header.classList.add("crud-sortable");
+      button.addEventListener("click", () => {
+        if (sortColumn === column.name) sortDirection = sortDirection === "asc" ? "desc" : "asc";
+        else {
+          sortColumn = column.name;
+          sortDirection = "asc";
+        }
+        headers.forEach((item) => {
+          item.classList.remove("crud-sort-active");
+          item.removeAttribute("aria-sort");
+          item.querySelector(".crud-sort-indicator")?.remove();
+        });
+        header.classList.add("crud-sort-active");
+        header.setAttribute("aria-sort", sortDirection === "asc" ? "ascending" : "descending");
+        const indicator = document.createElement("span");
+        indicator.className = "crud-sort-indicator";
+        indicator.textContent = sortDirection === "asc" ? " ▲" : " ▼";
+        indicator.setAttribute("aria-hidden", "true");
+        header.querySelector(".crud-sort-button")?.append(indicator);
+        load();
+      });
+    });
+  }
 
   fieldsContainer.innerHTML = config.fields.map((field) => {
     const required = field.required ? "required" : "";
@@ -133,7 +199,7 @@ window.initCrud = function initCrud(config) {
         for (const [key, value] of Object.entries(config.filters())) if (value) params.set(key, value);
       }
       const data = await ErpApi.get(`/api/${config.resource}?${params}`);
-      const items = data.items || [];
+      const items = sortItems(data.items || []);
       config.onLoaded?.(items);
       if (config.selection) {
         visibleItems = new Map(items.map((item) => [String(item._id), item]));
@@ -290,5 +356,6 @@ window.initCrud = function initCrud(config) {
     load();
   });
   if (window.currentUser && !canWrite()) document.querySelector("#new-button")?.setAttribute("hidden", "");
+  setupSortableHeaders();
   load();
 };

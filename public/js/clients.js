@@ -2,7 +2,7 @@ const escapeHtml = window.escapeErpHtml;
 const historyModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#history-modal"));
 
 initCrud({
-  resource: "clients", title: "Klijent",
+  resource: "clients", title: "Klijent", sortable: true,
   fields: [
     { name: "name", label: "Ime i prezime ili naziv tvrtke", required: true },
     { name: "type", label: "Vrsta klijenta", type: "select", options: ["fizička osoba", "tvrtka"] },

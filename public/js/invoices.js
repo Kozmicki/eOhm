@@ -34,6 +34,7 @@ async function loadOfferItems(offerId) {
 initCrud({
   resource: "invoices",
   title: "Račun",
+  sortable: true,
   fields: [
     { name: "client", label: "Klijent", type: "select", optionsFrom: "clients", optionLabel: (item) => item.name, required: true },
     { name: "offer", label: "Ponuda", type: "select", optionsFrom: "offers", optionLabel: (item) => item.number },

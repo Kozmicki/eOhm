@@ -35,7 +35,7 @@
   <script>
     const movementModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#movement-modal"));
     initCrud({
-      resource: "materials", title: "Materijal",
+      resource: "materials", title: "Materijal", sortable: true,
       fields: [
         { name: "name", label: "Naziv", required: true }, { name: "code", label: "Šifra" },
         { name: "manufacturer", label: "Proizvođač" },

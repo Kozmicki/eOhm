@@ -282,6 +282,19 @@ body {
   background: linear-gradient(90deg, rgb(59 130 246 / 30%), rgb(59 130 246 / 8%));
   box-shadow: inset 3px 0 #60a5fa;
 }
+.crud-sortable { cursor: pointer; user-select: none; }
+.crud-sort-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.crud-sort-button:hover, .crud-sortable.crud-sort-active .crud-sort-button { color: #2563eb; }
+.crud-sort-indicator { color: #2563eb; }
 .sidebar-nav a[data-page] {
   cursor: grab;
   user-select: none;

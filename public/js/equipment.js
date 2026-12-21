@@ -13,6 +13,7 @@ function equipmentPrice(item) {
 initCrud({
   resource: "equipment",
   title: "Oprema",
+  sortable: true,
   fields: [
     { name: "name", label: "Naziv", required: true },
     { name: "manufacturer", label: "Proizvođač" },

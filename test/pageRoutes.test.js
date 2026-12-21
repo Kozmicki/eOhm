@@ -66,6 +66,32 @@ test("invoice search and new button follow offer header layout", () => {
   assert.doesNotMatch(invoices, /flex-wrap|flex-grow-1/);
 });
 
+test("selected catalogue and inventory tables expose sortable columns", () => {
+  const generic = fs.readFileSync(require.resolve("../public/js/generic-crud.js"), "utf8");
+  const services = fs.readFileSync(require.resolve("../public/pages/services.html"), "utf8");
+  const equipment = fs.readFileSync(require.resolve("../public/js/equipment.js"), "utf8");
+  const clients = fs.readFileSync(require.resolve("../public/js/clients.js"), "utf8");
+  const suppliers = fs.readFileSync(require.resolve("../public/pages/suppliers.html"), "utf8");
+  const materials = fs.readFileSync(require.resolve("../public/pages/materials.html"), "utf8");
+  const offers = fs.readFileSync(require.resolve("../public/pages/offers.html"), "utf8");
+  const invoices = fs.readFileSync(require.resolve("../public/js/invoices.js"), "utf8");
+  const expenses = fs.readFileSync(require.resolve("../public/pages/expenses.html"), "utf8");
+  const css = fs.readFileSync(require.resolve("../public/css/style.css"), "utf8");
+
+  assert.match(generic, /function setupSortableHeaders/);
+  assert.match(generic, /sortItems/);
+  assert.match(generic, /crud-sort-indicator/);
+  assert.match(services, /sortable: true/);
+  assert.match(equipment, /sortable: true/);
+  assert.match(clients, /sortable: true/);
+  assert.match(suppliers, /sortable:true/);
+  assert.match(materials, /sortable: true/);
+  assert.match(offers, /sortable: true/);
+  assert.match(invoices, /sortable: true/);
+  assert.match(expenses, /sortable: true/);
+  assert.match(css, /\.crud-sortable/);
+});
+
 test("sidebar supports direct drag reordering without header actions", () => {
   const sidebar = fs.readFileSync(require.resolve("../public/components/sidebar.html"), "utf8");
   const main = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
