@@ -48,6 +48,15 @@ test("application displays monetary table values with euro formatting", () => {
   assert.match(invoices, /window\.formatErpCurrency/);
 });
 
+test("invoice table follows offer-style column order", () => {
+  const html = fs.readFileSync(require.resolve("../public/pages/invoices.html"), "utf8");
+  const script = fs.readFileSync(require.resolve("../public/js/invoices.js"), "utf8");
+
+  assert.ok(html.indexOf("<th>Broj</th>") < html.indexOf("<th>Klijent</th>"));
+  assert.ok(html.indexOf("<th>Klijent</th>") < html.indexOf("<th>Status dokumenta</th>"));
+  assert.match(script, /\{ name: "number" \}[\s\S]*\{ name: "client"[\s\S]*\{ name: "status"/);
+});
+
 test("sidebar supports direct drag reordering without header actions", () => {
   const sidebar = fs.readFileSync(require.resolve("../public/components/sidebar.html"), "utf8");
   const main = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");

@@ -52,11 +52,8 @@ initCrud({
     document.querySelector("#invoice-summary-outstanding").textContent = money.format(Math.max(total - paid, 0));
   },
   columns: [
-    { name: "number" }, { name: "client", format: (value) => value?.name || "-" },
-    { name: "issueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
-    { name: "dueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
-    { name: "total", format: (value) => window.formatErpCurrency(value) },
-    { name: "paidAmount", format: (value) => window.formatErpCurrency(value) },
+    { name: "number" },
+    { name: "client", format: (value) => value?.name || "-" },
     { name: "status", format: (value) => ({
       nacrt: "Nacrt",
       spreman_za_izdavanje: "Spreman za izdavanje",
@@ -65,6 +62,10 @@ initCrud({
       odbijen: "Odbijen",
       storniran: "Storniran",
     }[value] || value) },
+    { name: "issueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
+    { name: "dueDate", format: (value) => value ? new Date(value).toLocaleDateString("hr-HR") : "-" },
+    { name: "total", format: (value) => window.formatErpCurrency(value) },
+    { name: "paidAmount", format: (value) => window.formatErpCurrency(value) },
     { name: "paymentStatus" },
   ],
   transform(body) { body.items = invoiceLines.getItems(); return body; },
