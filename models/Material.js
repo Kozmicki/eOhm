@@ -16,6 +16,7 @@ const materialSchema = new mongoose.Schema({
     quantity: { type: mongoose.Schema.Types.Decimal128, required: true },
     unitPrice: { type: mongoose.Schema.Types.Decimal128, default: "0" },
     reason: { type: String, default: "" },
+    invoiceNumber: { type: String, trim: true, maxlength: 250, default: "" },
     date: { type: Date, default: Date.now },
     referenceType: String,
     referenceId: mongoose.Schema.Types.ObjectId,

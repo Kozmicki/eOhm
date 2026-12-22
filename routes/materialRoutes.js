@@ -42,11 +42,16 @@ router.post("/:id/movements", requireRole("administrator", "manager"), async (re
     if (type === "ispravak" && !req.body.absoluteQuantity) {
       return res.status(400).json({ success: false, message: "Ispravak zalihe mora sadržavati apsolutnu količinu." });
     }
+    const invoiceNumber = req.body.invoiceNumber ?? "";
+    if (typeof invoiceNumber !== "string" || invoiceNumber.trim().length > 250 || (type !== "ulaz" && invoiceNumber.trim())) {
+      return res.status(400).json({ success: false, message: "Broj računa dobavljača može sadržavati najviše 250 znakova i unosi se samo za ulaz zalihe." });
+    }
     const movement = {
       type,
       quantity,
       unitPrice: String(req.body.unitPrice || "0"),
       reason,
+      invoiceNumber: invoiceNumber.trim(),
       referenceType,
       referenceId: referenceId || undefined,
     };
