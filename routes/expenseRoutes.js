@@ -88,7 +88,7 @@ router.put("/:id", async (req, res, next) => {
   try {
     const update = normalizeExpenseRelations(req.body);
     delete update.attachment;
-    const item = await Expense.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    const item = await Expense.findByIdAndUpdate(req.params.id, update, { returnDocument: "after", runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Trošak nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -96,7 +96,7 @@ router.put("/:id", async (req, res, next) => {
 
 router.patch("/:id/archive", async (req, res, next) => {
   try {
-    const item = await Expense.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Expense.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Trošak nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

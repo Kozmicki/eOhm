@@ -86,7 +86,7 @@ router.post("/", async (req, res, next) => {
       let allocation = null;
       if (sourceAllocation) {
         allocation = await StockAllocation.findOneAndUpdate(
-          { _id: sourceAllocation, released: false }, { $inc: { __v: 1 } }, { new: true, session }
+          { _id: sourceAllocation, released: false }, { $inc: { __v: 1 } }, { returnDocument: "after", session }
         );
         if (!allocation) throw Object.assign(new Error("Materijal povezanog dokumenta više nije rezerviran."), { status: 409 });
       }
@@ -166,7 +166,7 @@ router.put("/:id", async (req, res, next) => {
       ...(offer ? { client: offer.client, offer: offer.id } : {}),
       paymentStatus: calculatePaymentStatus(current.paidAmount, updatedTotal, editable.dueDate || current.dueDate),
     };
-    const item = await Invoice.findOneAndUpdate({ _id: req.params.id, status: "nacrt", stockAllocation: null }, update, { new: true, runValidators: true });
+    const item = await Invoice.findOneAndUpdate({ _id: req.params.id, status: "nacrt", stockAllocation: null }, update, { returnDocument: "after", runValidators: true });
     if (!item) return res.status(409).json({ success: false, message: "Račun se promijenio. Osvježite i pokušajte ponovno." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -219,7 +219,7 @@ router.post("/:id/payments", async (req, res, next) => {
               paymentStatus: calculatePaymentStatus(fromCents(paid + amountCents), current.total, current.dueDate),
             },
           },
-          { new: true }
+          { returnDocument: "after" }
         );
         if (!updated) throw Object.assign(new Error("Uplata prelazi preostali iznos računa."), { status: 409 });
         try {
@@ -257,7 +257,7 @@ router.patch("/:id/status", async (req, res, next) => {
     if (!session) {
       const updated = await Invoice.findOneAndUpdate(
         { _id: item.id, status: current.status, stockAllocation: null },
-        { $set: { status: item.status } }, { new: true, runValidators: true }
+        { $set: { status: item.status } }, { returnDocument: "after", runValidators: true }
       );
       if (!updated) throw Object.assign(new Error("Račun se promijenio. Osvježite i pokušajte ponovno."), { status: 409 });
       return updated;
@@ -292,7 +292,7 @@ router.post("/:id/permanent-delete", requireRole("administrator"), async (req, r
 
 router.delete("/:id", async (req, res, next) => {
   try {
-    const item = await Invoice.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Invoice.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -300,7 +300,7 @@ router.delete("/:id", async (req, res, next) => {
 
 router.patch("/:id/archive", async (req, res, next) => {
   try {
-    const item = await Invoice.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Invoice.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Račun nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

@@ -86,7 +86,7 @@ router.put("/:id", requireRole("administrator", "manager"), async (req, res, nex
     if (!validateServicePrices(req.body)) {
       return res.status(400).json({ success: false, message: "Cijene moraju imati najviše dvije decimale." });
     }
-    const item = await Service.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const item = await Service.findByIdAndUpdate(req.params.id, req.body, { returnDocument: "after", runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Usluga nije pronađena." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -94,7 +94,7 @@ router.put("/:id", requireRole("administrator", "manager"), async (req, res, nex
 
 router.patch("/:id/archive", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Service.findByIdAndUpdate(req.params.id, { archived: true, active: false }, { new: true });
+    const item = await Service.findByIdAndUpdate(req.params.id, { archived: true, active: false }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Usluga nije pronađena." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -102,7 +102,7 @@ router.patch("/:id/archive", requireRole("administrator", "manager"), async (req
 
 router.delete("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Service.findByIdAndUpdate(req.params.id, { archived: true, active: false }, { new: true });
+    const item = await Service.findByIdAndUpdate(req.params.id, { archived: true, active: false }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Usluga nije pronađena." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

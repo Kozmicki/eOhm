@@ -79,7 +79,7 @@ router.put("/period", async (req, res, next) => {
     const item = await AccountingPeriod.findOneAndUpdate(
       { period: parsed.data.period },
       parsed.data,
-      { new: true, upsert: true, runValidators: true }
+      { returnDocument: "after", upsert: true, runValidators: true }
     );
     res.json({ success: true, item });
   } catch (error) { next(error); }

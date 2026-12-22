@@ -73,7 +73,7 @@ router.get("/:id", async (req, res, next) => {
 
 router.put("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Supplier.findByIdAndUpdate(req.params.id, normalizeSupplier(req.body), { new: true, runValidators: true });
+    const item = await Supplier.findByIdAndUpdate(req.params.id, normalizeSupplier(req.body), { returnDocument: "after", runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Dobavljač nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -81,7 +81,7 @@ router.put("/:id", requireRole("administrator", "manager"), async (req, res, nex
 
 router.patch("/:id/archive", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Supplier.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Supplier.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Dobavljač nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -89,7 +89,7 @@ router.patch("/:id/archive", requireRole("administrator", "manager"), async (req
 
 router.delete("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Supplier.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Supplier.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Dobavljač nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

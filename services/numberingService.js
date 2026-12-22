@@ -14,11 +14,11 @@ async function nextNumber(prefix, modelName) {
     counter = await Counter.findByIdAndUpdate(
       key,
       { $inc: { sequence: 1 } },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
     );
   } catch (error) {
     if (error.code !== 11000) throw error;
-    counter = await Counter.findByIdAndUpdate(key, { $inc: { sequence: 1 } }, { new: true });
+    counter = await Counter.findByIdAndUpdate(key, { $inc: { sequence: 1 } }, { returnDocument: "after" });
   }
   return `${prefix}-${year}-${String(counter.sequence).padStart(4, "0")}`;
 }

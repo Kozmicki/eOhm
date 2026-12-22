@@ -66,7 +66,7 @@ router.post("/:id/movements", requireRole("administrator", "manager"), async (re
       if (type === "izlaz") filter.quantity = { $gte: amount };
       update = { $inc: { quantity: delta }, $push: { movements: movement } };
     }
-    const item = await Material.findOneAndUpdate(filter, update, { new: true, runValidators: true });
+    const item = await Material.findOneAndUpdate(filter, update, { returnDocument: "after", runValidators: true });
     if (!item) {
       const exists = await Material.exists({ _id: req.params.id });
       if (!exists) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
@@ -94,7 +94,7 @@ router.put("/:id", requireRole("administrator", "manager"), async (req, res, nex
     } else if (editable.minimumStock !== undefined) {
       editable.minimumStock = "0";
     }
-    const item = await Material.findByIdAndUpdate(req.params.id, editable, { new: true, runValidators: true });
+    const item = await Material.findByIdAndUpdate(req.params.id, editable, { returnDocument: "after", runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -102,7 +102,7 @@ router.put("/:id", requireRole("administrator", "manager"), async (req, res, nex
 
 router.patch("/:id/archive", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Material.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Material.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -110,7 +110,7 @@ router.patch("/:id/archive", requireRole("administrator", "manager"), async (req
 
 router.delete("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Material.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Material.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

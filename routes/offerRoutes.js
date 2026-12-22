@@ -98,7 +98,7 @@ router.put("/:id", async (req, res, next) => {
       if (!session) {
         const updated = await Offer.findOneAndUpdate(
           { _id: offer.id, status: "nacrt", stockAllocation: null },
-          { $set: { ...editable, ...totals } }, { new: true, runValidators: true }
+          { $set: { ...editable, ...totals } }, { returnDocument: "after", runValidators: true }
         );
         if (!updated) throw Object.assign(new Error("Ponuda se promijenila. Osvježite i pokušajte ponovno."), { status: 409 });
         return updated;
@@ -124,7 +124,7 @@ router.patch("/:id/status", async (req, res, next) => {
       if (!session) {
         const updated = await Offer.findOneAndUpdate(
           { _id: item.id, status: item.status, stockAllocation: null },
-          { $set: { status: req.body.status } }, { new: true, runValidators: true }
+          { $set: { status: req.body.status } }, { returnDocument: "after", runValidators: true }
         );
         if (!updated) throw Object.assign(new Error("Ponuda se promijenila. Osvježite i pokušajte ponovno."), { status: 409 });
         return updated;
@@ -194,7 +194,7 @@ router.post("/:id/permanent-delete", requireRole("administrator"), async (req, r
 
 router.delete("/:id", async (req, res, next) => {
   try {
-    const item = await Offer.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Offer.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -202,7 +202,7 @@ router.delete("/:id", async (req, res, next) => {
 
 router.patch("/:id/archive", async (req, res, next) => {
   try {
-    const item = await Offer.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Offer.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Ponuda nije pronađena." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

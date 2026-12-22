@@ -55,7 +55,7 @@ router.get("/:id", async (req, res, next) => {
 
 router.put("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Client.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const item = await Client.findByIdAndUpdate(req.params.id, req.body, { returnDocument: "after", runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Klijent nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }
@@ -63,7 +63,7 @@ router.put("/:id", requireRole("administrator", "manager"), async (req, res, nex
 
 router.patch("/:id/archive", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Client.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Client.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Klijent nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

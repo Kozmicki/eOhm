@@ -44,7 +44,7 @@ router.get("/:id/download", async (req, res, next) => {
 
 router.delete("/:id", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
-    const item = await Document.findByIdAndUpdate(req.params.id, { archived: true }, { new: true });
+    const item = await Document.findByIdAndUpdate(req.params.id, { archived: true }, { returnDocument: "after" });
     if (!item) return res.status(404).json({ success: false, message: "Dokument nije pronađen." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

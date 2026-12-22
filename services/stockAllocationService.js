@@ -99,7 +99,7 @@ async function changeMaterial(materialId, amount, unitCost, allocationId, sessio
       referenceType: outbound ? "StockAllocation" : "StockAllocationReturn",
       referenceId: allocationId,
     } },
-  }, { new: true, session });
+  }, { returnDocument: "after", session });
   if (!updated) throw stockError("Nema dovoljne količine materijala na skladištu ili materijal više nije dostupan.");
 }
 
@@ -155,7 +155,7 @@ async function releaseIfUnused(allocationId, session) {
   if (!existing) throw stockError("Nedostaje evidencija zaliha dokumenta.");
   if (existing.released) return;
   const allocation = await StockAllocation.findOneAndUpdate(
-    { _id: allocationId, released: false }, { $inc: { __v: 1 } }, { new: true, session }
+    { _id: allocationId, released: false }, { $inc: { __v: 1 } }, { returnDocument: "after", session }
   );
   if (!allocation) throw stockError("Evidencija zaliha više nije dostupna.");
   const offer = await Offer.exists({ stockAllocation: allocationId, status: "prihvaćena" }).session(session);

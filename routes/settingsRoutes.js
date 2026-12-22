@@ -36,7 +36,7 @@ router.put("/", requireRole("administrator"), async (req, res, next) => {
   try {
     const { logoPath, ...editable } = req.body;
     if (/\beohm\b/i.test(String(editable.name || "").trim())) editable.name = "Electron";
-    const settings = await BusinessSettings.findOneAndUpdate({}, editable, { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true });
+    const settings = await BusinessSettings.findOneAndUpdate({}, editable, { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true });
     res.json({ success: true, settings });
   } catch (error) { next(error); }
 });
@@ -52,7 +52,7 @@ router.post("/logo", requireRole("administrator"), upload.single("logo"), async 
     const settings = await BusinessSettings.findOneAndUpdate(
       {},
       { logoPath: path.relative(path.join(__dirname, ".."), req.file.path).replace(/\\/g, "/") },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     res.json({ success: true, logoPath: settings.logoPath });
   } catch (error) {
@@ -114,7 +114,7 @@ router.put("/users/:id", requireRole("administrator"), async (req, res, next) =>
       return res.status(400).json({ success: false, message: "Ne možete ukloniti administratorska prava ili deaktivirati vlastiti račun." });
     }
     if (parsed.data.password) update.passwordHash = await bcrypt.hash(parsed.data.password, 12);
-    const user = await User.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    const user = await User.findByIdAndUpdate(req.params.id, update, { returnDocument: "after", runValidators: true });
     if (!user) return res.status(404).json({ success: false, message: "Korisnik nije pronađen." });
     if (req.params.id === req.session.user.id) {
       if (parsed.data.name !== undefined) req.session.user.name = user.name;
