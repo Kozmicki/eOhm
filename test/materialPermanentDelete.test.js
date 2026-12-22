@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Module = require("node:module");
 
-function loadDeleteHandler({ material, allocation = null, offer = null, invoice = null }) {
+function loadDeleteHandler({ material, allocation = null, offer = null, invoice = null, beforeDelete }) {
   const routePath = require.resolve("../routes/materialRoutes");
   const handlers = new Map();
   const calls = { deleteFilter: null };
@@ -21,6 +21,13 @@ function loadDeleteHandler({ material, allocation = null, offer = null, invoice 
       findById: async () => material,
       findOneAndDelete: async (filter) => {
         calls.deleteFilter = filter;
+        if (beforeDelete) beforeDelete(material);
+        const conditions = filter.movements.$not.$elemMatch.$or;
+        const used = (material.movements || []).some((movement) =>
+          !conditions[0].type.$nin.includes(movement.type)
+          || (movement.referenceType !== undefined && !conditions[1].referenceType.$nin.includes(movement.referenceType))
+          || (movement.referenceId !== undefined && movement.referenceId !== conditions[2].referenceId.$ne));
+        if (used) return null;
         return material;
       },
     },
@@ -36,12 +43,6 @@ function loadDeleteHandler({ material, allocation = null, offer = null, invoice 
   Module._load = function (request, parent, isMain) {
     if (parent?.filename === routePath) {
       if (request === "express") return { Router: () => router };
-      if (request === "mongoose") {
-        return { Types: { Decimal128: class Decimal128 {
-          constructor(value) { this.value = value; }
-          toString() { return this.value; }
-        } } };
-      }
       if (models[request]) return models[request];
     }
     return originalLoad.call(this, request, parent, isMain);
@@ -68,21 +69,28 @@ async function requestDelete(handler) {
   return response;
 }
 
-test("permanently deletes a material with no usage and ignores zero-quantity adjustments", async () => {
-  const material = { quantity: "0", movements: [{ quantity: "0" }] };
+test("permanently deletes unused material with stock, entries and adjustments", async () => {
+  const material = { quantity: "100", movements: [
+    { type: "ulaz", quantity: "80" },
+    { type: "ispravak", quantity: "20" },
+  ] };
   const { handler, calls } = loadDeleteHandler({ material });
 
   const response = await requestDelete(handler);
 
   assert.equal(response.statusCode, 200);
   assert.equal(response.body.success, true);
-  assert.equal(calls.deleteFilter.quantity.toString(), "0");
+  assert.ok(calls.deleteFilter);
 });
 
-test("keeps a material that has stock movement or document references", async (t) => {
+test("keeps material with usage or document references", async (t) => {
   const cases = [
-    { title: "non-zero stock movement", material: { quantity: "0", movements: [{ quantity: "1" }] } },
+    { title: "stock exit", material: { quantity: "99", movements: [{ type: "izlaz", quantity: "1" }] } },
+    { title: "referenced return", material: { quantity: "100", movements: [{ type: "ulaz", quantity: "1", referenceType: "StockAllocationReturn" }] } },
+    { title: "reference id", material: { quantity: "100", movements: [{ type: "ulaz", quantity: "1", referenceId: "document-id" }] } },
     { title: "offer reference", material: { quantity: "0", movements: [] }, offer: { _id: "offer-id" } },
+    { title: "invoice reference", material: { quantity: "0", movements: [] }, invoice: { _id: "invoice-id" } },
+    { title: "allocation reference", material: { quantity: "0", movements: [] }, allocation: { _id: "allocation-id" } },
   ];
 
   for (const scenario of cases) {
@@ -94,4 +102,15 @@ test("keeps a material that has stock movement or document references", async (t
       assert.equal(calls.deleteFilter, null);
     });
   }
+});
+
+test("rejects deletion if usage is recorded after the initial check", async () => {
+  const material = { quantity: "100", movements: [{ type: "ulaz", quantity: "100" }] };
+  const { handler } = loadDeleteHandler({
+    material,
+    beforeDelete: (item) => item.movements.push({ type: "izlaz", quantity: "1" }),
+  });
+
+  const response = await requestDelete(handler);
+  assert.equal(response.statusCode, 409);
 });

@@ -120,21 +120,23 @@ router.post("/:id/permanent-delete", requireRole("administrator"), async (req, r
   try {
     const material = await Material.findById(req.params.id);
     if (!material) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
-    const hasStockMovement = (material.movements || []).some((movement) => Number(movement.quantity?.toString()) !== 0);
-    const hasStockOnHand = Number(material.quantity?.toString() ?? 0) !== 0;
+    const hasUsage = (material.movements || []).some((movement) =>
+      !["ulaz", "ispravak"].includes(movement.type) || movement.referenceType || movement.referenceId);
     const [allocation, offer, invoice] = await Promise.all([
       StockAllocation.exists({ "items.material": req.params.id }),
       Offer.exists({ "items.material": req.params.id }),
       Invoice.exists({ "items.material": req.params.id }),
     ]);
-    if (hasStockMovement || hasStockOnHand || allocation || offer || invoice) {
-      return res.status(409).json({ success: false, message: "Materijal ima stanje ili kretanje zaliha ili je povezan s ponudom, računom ili evidencijom zaliha. Možete ga arhivirati." });
+    if (hasUsage || allocation || offer || invoice) {
+      return res.status(409).json({ success: false, message: "Materijal je korišten ili je povezan s ponudom, računom ili evidencijom zaliha. Možete ga arhivirati." });
     }
-    const zero = new mongoose.Types.Decimal128("0");
     const deleted = await Material.findOneAndDelete({
       _id: req.params.id,
-      quantity: zero,
-      movements: { $not: { $elemMatch: { quantity: { $gt: zero } } } },
+      movements: { $not: { $elemMatch: { $or: [
+        { type: { $nin: ["ulaz", "ispravak"] } },
+        { referenceType: { $exists: true, $nin: ["", null] } },
+        { referenceId: { $exists: true, $ne: null } },
+      ] } } },
     });
     if (!deleted) return res.status(409).json({ success: false, message: "Stanje materijala se promijenilo. Osvježite i pokušajte ponovno." });
     res.json({ success: true, message: "Materijal je trajno obrisan." });

@@ -342,7 +342,7 @@ window.initCrud = function initCrud(config) {
       updateSelectionTotal();
       load();
     }
-    if (deleteRecord && confirm("Trajno obrisati ovaj zapis? Ova se radnja ne može poništiti. Broj će biti dostupan za novi dokument.")) {
+    if (deleteRecord && confirm(config.deleteConfirmation || "Trajno obrisati ovaj zapis? Ova se radnja ne može poništiti. Broj će biti dostupan za novi dokument.")) {
       if (!canDelete()) return flash("Nemate ovlasti za brisanje podataka.");
       await ErpApi.post(`/api/${config.resource}/${deleteRecord.dataset.id}/permanent-delete`, {});
       selected.delete(deleteRecord.dataset.id);

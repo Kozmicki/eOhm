@@ -36,6 +36,7 @@
     const movementModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#movement-modal"));
     initCrud({
       resource: "materials", title: "Materijal", sortable: true,
+      deleteConfirmation: "Trajno obrisati materijal? Njegova zaliha i povijest kretanja također će se obrisati. Ova se radnja ne može poništiti.",
       fields: [
         { name: "name", label: "Naziv", required: true }, { name: "code", label: "Šifra" },
         { name: "manufacturer", label: "Proizvođač" },
