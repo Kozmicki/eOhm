@@ -13,7 +13,7 @@
 
   async function loadAppName() {
     try {
-      const response = await fetch("/api/settings/app-name", { credentials: "same-origin" });
+      const response = await fetch("/api/settings/app-name", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
       const data = await response.json();
       applyAppName(data.name);

@@ -32,7 +32,9 @@ test("application name is loaded from business settings", () => {
   const settingsPage = fs.readFileSync(require.resolve("../public/pages/settings.html"), "utf8");
 
   assert.match(settingsRoute, /router\.get\("\/app-name"/);
+  assert.match(settingsRoute, /set\("Cache-Control", "no-store"\)/);
   assert.match(main, /\/api\/settings\/app-name/);
+  assert.match(main, /cache: "no-store"/);
   assert.match(main, /applyErpAppName/);
   assert.match(index, /data-app-name/);
   assert.match(sidebar, /data-app-name/);

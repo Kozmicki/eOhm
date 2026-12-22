@@ -3,6 +3,32 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
+test("application name updates the page title and brand without using a cached response", async () => {
+  const brand = { textContent: "Elektro Pec-Pec" };
+  let fetchOptions;
+  const document = {
+    title: "Elektro Pec-Pec",
+    body: { classList: { contains: (name) => name === "auth-page" }, dataset: {} },
+    querySelector: () => null,
+    querySelectorAll: (selector) => selector === "[data-app-name]" ? [brand] : [],
+  };
+  const context = {
+    document,
+    fetch: async (_url, options) => {
+      fetchOptions = options;
+      return { ok: true, json: async () => ({ name: "eINSTALACIJE" }) };
+    },
+  };
+  context.window = context;
+  const source = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
+  vm.runInNewContext(source, context);
+  await new Promise(setImmediate);
+
+  assert.equal(brand.textContent, "eINSTALACIJE");
+  assert.equal(document.title, "eINSTALACIJE");
+  assert.equal(fetchOptions.cache, "no-store");
+});
+
 test("shared page setup makes modals focusable without overriding an explicit tabindex", async () => {
   const modals = [
     { attributes: {} },
