@@ -120,15 +120,22 @@ router.post("/:id/permanent-delete", requireRole("administrator"), async (req, r
   try {
     const material = await Material.findById(req.params.id);
     if (!material) return res.status(404).json({ success: false, message: "Materijal nije pronađen." });
+    const hasStockMovement = (material.movements || []).some((movement) => Number(movement.quantity?.toString()) !== 0);
+    const hasStockOnHand = Number(material.quantity?.toString() ?? 0) !== 0;
     const [allocation, offer, invoice] = await Promise.all([
       StockAllocation.exists({ "items.material": req.params.id }),
       Offer.exists({ "items.material": req.params.id }),
       Invoice.exists({ "items.material": req.params.id }),
     ]);
-    if (material.movements.length || allocation || offer || invoice) {
-      return res.status(409).json({ success: false, message: "Materijal se ne može trajno obrisati jer se koristi u evidenciji zaliha. Možete ga arhivirati." });
+    if (hasStockMovement || hasStockOnHand || allocation || offer || invoice) {
+      return res.status(409).json({ success: false, message: "Materijal ima stanje ili kretanje zaliha ili je povezan s ponudom, računom ili evidencijom zaliha. Možete ga arhivirati." });
     }
-    const deleted = await Material.findOneAndDelete({ _id: req.params.id, movements: { $size: 0 } });
+    const zero = new mongoose.Types.Decimal128("0");
+    const deleted = await Material.findOneAndDelete({
+      _id: req.params.id,
+      quantity: zero,
+      movements: { $not: { $elemMatch: { quantity: { $gt: zero } } } },
+    });
     if (!deleted) return res.status(409).json({ success: false, message: "Stanje materijala se promijenilo. Osvježite i pokušajte ponovno." });
     res.json({ success: true, message: "Materijal je trajno obrisan." });
   } catch (error) { next(error); }
