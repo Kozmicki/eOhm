@@ -5,13 +5,13 @@ const vm = require("node:vm");
 const Module = require("node:module");
 const Material = require("../models/Material");
 
-function movementHandler() {
+function materialHandler(path) {
   const routePath = require.resolve("../routes/materialRoutes");
   let handler;
   const router = {
     use() {}, get() {}, put() {}, patch() {}, delete() {},
-    post(path, ...callbacks) {
-      if (path === "/:id/movements") handler = callbacks.at(-1);
+    post(route, ...callbacks) {
+      if (route === path) handler = callbacks.at(-1);
     },
   };
   const originalLoad = Module._load;
@@ -20,6 +20,11 @@ function movementHandler() {
       if (request === "express") return { Router: () => router };
       if (request === "../models/Material") {
         return {
+          async create(data) {
+            const item = new Material(data);
+            await item.validate();
+            return item.toObject();
+          },
           async findOneAndUpdate(_filter, update) {
             const item = new Material({ name: "Kabel", movements: [update.$push.movements] });
             await item.validate();
@@ -40,24 +45,56 @@ function movementHandler() {
   return handler;
 }
 
-async function submitMovement(body) {
+async function submitMaterial(path, body) {
   const res = {
     statusCode: 200,
     status(code) { this.statusCode = code; return this; },
     json(value) { this.body = value; return this; },
   };
-  await movementHandler()({ params: { id: "material-id" }, body }, res, (error) => { throw error; });
+  await materialHandler(path)({ params: { id: "material-id" }, body }, res, (error) => { throw error; });
   return res;
 }
 
+test("new material saves initial stock and its supplier invoice as one stock entry", async () => {
+  const response = await submitMaterial("/", {
+    name: "Kabel", purchasePrice: "2.50", initialQuantity: "100", invoiceNumber: " ABC-12/2026 ",
+    quantity: "999", movements: [{ type: "izlaz", quantity: "10" }],
+  });
+  assert.equal(response.statusCode, 201);
+  assert.equal(response.body.item.quantity.toString(), "100");
+  assert.equal(response.body.item.movements.length, 1);
+  assert.equal(response.body.item.movements[0].type, "ulaz");
+  assert.equal(response.body.item.movements[0].quantity.toString(), "100");
+  assert.equal(response.body.item.movements[0].unitPrice.toString(), "2.50");
+  assert.equal(response.body.item.movements[0].invoiceNumber, "ABC-12/2026");
+
+  const empty = await submitMaterial("/", { name: "Kabel" });
+  assert.equal(empty.statusCode, 201);
+  assert.equal(empty.body.item.quantity.toString(), "0");
+  assert.equal(empty.body.item.movements.length, 0);
+});
+
+test("new material rejects an invoice without initial stock or invalid stock inputs", async () => {
+  for (const body of [
+    { name: "Kabel", invoiceNumber: "A-12" },
+    { name: "Kabel", initialQuantity: "-1" },
+    { name: "Kabel", initialQuantity: "1.5" },
+    { name: "Kabel", initialQuantity: false },
+    { name: "Kabel", initialQuantity: "1", invoiceNumber: "x".repeat(251) },
+  ]) {
+    const response = await submitMaterial("/", body);
+    assert.equal(response.statusCode, 400);
+  }
+});
+
 test("stock entries retain optional alphanumeric supplier invoice numbers", async () => {
-  const response = await submitMovement({
+  const response = await submitMaterial("/:id/movements", {
     type: "ulaz", quantity: "3", invoiceNumber: "  ABC-12/2026  ",
   });
   assert.equal(response.statusCode, 201);
   assert.equal(response.body.item.movements[0].invoiceNumber, "ABC-12/2026");
 
-  const withoutNumber = await submitMovement({ type: "ulaz", quantity: "1" });
+  const withoutNumber = await submitMaterial("/:id/movements", { type: "ulaz", quantity: "1" });
   assert.equal(withoutNumber.statusCode, 201);
   assert.equal(withoutNumber.body.item.movements[0].invoiceNumber, "");
 });
@@ -68,7 +105,7 @@ test("invalid supplier invoice numbers are rejected", async () => {
     { type: "ulaz", quantity: "1", invoiceNumber: 123 },
     { type: "izlaz", quantity: "1", invoiceNumber: "ABC" },
   ]) {
-    const response = await submitMovement(body);
+    const response = await submitMaterial("/:id/movements", body);
     assert.equal(response.statusCode, 400);
     assert.match(response.body.message, /Broj računa dobavljača/);
   }
@@ -87,6 +124,7 @@ test("stock entry form shows supplier invoice input and safely displays previous
     addEventListener() {},
   };
   const field = { hidden: false };
+  const initialStockFields = { hidden: false, disabled: false };
   const receipts = {
     children: [],
     replaceChildren() { this.children = []; },
@@ -96,7 +134,7 @@ test("stock entry form shows supplier invoice input and safely displays previous
   const context = {
     document: {
       querySelector(selector) {
-        return { "#movement-form": form, "#movement-invoice-field": field, "#movement-receipts": receipts }[selector] || {};
+        return { "#movement-form": form, "#movement-invoice-field": field, "#movement-receipts": receipts, "#initial-stock-fields": initialStockFields }[selector] || {};
       },
       createElement: () => ({}),
     },
@@ -123,4 +161,10 @@ test("stock entry form shows supplier invoice input and safely displays previous
   listeners.change();
   assert.equal(field.hidden, true);
   assert.equal(form.elements.invoiceNumber.disabled, true);
+  config.onEdit();
+  assert.equal(initialStockFields.hidden, true);
+  assert.equal(initialStockFields.disabled, true);
+  config.onNew();
+  assert.equal(initialStockFields.hidden, false);
+  assert.equal(initialStockFields.disabled, false);
 });

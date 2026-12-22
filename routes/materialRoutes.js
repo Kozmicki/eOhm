@@ -23,11 +23,29 @@ router.get("/", async (req, res, next) => {
 
 router.post("/", requireRole("administrator", "manager"), async (req, res, next) => {
   try {
+    const { initialQuantity = "0", invoiceNumber = "", quantity, movements, ...editable } = req.body;
     const minimumStock = req.body.minimumStock === undefined || req.body.minimumStock === ""
       ? "0"
       : String(req.body.minimumStock);
     if (!/^\d+$/.test(minimumStock)) return res.status(400).json({ success: false, message: "Minimalna zaliha mora biti cijeli broj." });
-    const item = await Material.create({ ...req.body, minimumStock, quantity: "0" });
+    const initial = initialQuantity === "" ? "0" : String(initialQuantity);
+    if (!["string", "number"].includes(typeof initialQuantity) || !/^\d+$/.test(initial) || !Number.isSafeInteger(Number(initial))) {
+      return res.status(400).json({ success: false, message: "Početna zaliha mora biti nenegativan cijeli broj." });
+    }
+    if (typeof invoiceNumber !== "string" || invoiceNumber.trim().length > 250) {
+      return res.status(400).json({ success: false, message: "Broj računa dobavljača može sadržavati najviše 250 znakova." });
+    }
+    if (invoiceNumber.trim() && Number(initial) === 0) {
+      return res.status(400).json({ success: false, message: "Za unos broja računa unesite početnu zalihu veću od nule." });
+    }
+    const initialMovements = Number(initial) > 0 ? [{
+      type: "ulaz",
+      quantity: initial,
+      unitPrice: editable.purchasePrice ?? "0",
+      reason: "Početna zaliha",
+      invoiceNumber: invoiceNumber.trim(),
+    }] : [];
+    const item = await Material.create({ ...editable, minimumStock, quantity: initial, movements: initialMovements });
     res.status(201).json({ success: true, item });
   } catch (error) { next(error); }
 });

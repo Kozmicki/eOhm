@@ -16,7 +16,13 @@
   </section></main>
   <div class="modal fade" id="crud-modal"><div class="modal-dialog modal-lg"><div class="modal-content">
     <div class="modal-header"><h2 class="modal-title h5" id="crud-modal-title">Materijal</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
-    <form id="crud-form"><div class="modal-body"><div id="crud-fields" class="row g-3"></div></div>
+    <form id="crud-form"><div class="modal-body"><div id="crud-fields" class="row g-3"></div>
+      <fieldset id="initial-stock-fields"><div class="row g-3 mt-1">
+        <div class="col-md-6"><label class="form-label" for="initial-quantity">Početna zaliha</label><input id="initial-quantity" class="form-control" name="initialQuantity" type="number" min="0" step="1"></div>
+        <div class="col-md-6"><label class="form-label" for="initial-invoice-number">Broj računa dobavljača (neobavezno)</label><input id="initial-invoice-number" class="form-control" name="invoiceNumber" type="text" maxlength="250"></div>
+        <div class="col-12"><small class="text-body-secondary">Za broj računa unesite početnu zalihu veću od nule.</small></div>
+      </div></fieldset>
+    </div>
       <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Odustani</button><button class="btn btn-primary" type="submit">Spremi</button></div></form>
   </div></div></div>
   <div class="modal fade" id="movement-modal"><div class="modal-dialog"><div class="modal-content">
@@ -38,6 +44,7 @@
     const movementModal = bootstrap.Modal.getOrCreateInstance(document.querySelector("#movement-modal"));
     const movementForm = document.querySelector("#movement-form");
     const invoiceField = document.querySelector("#movement-invoice-field");
+    const initialStockFields = document.querySelector("#initial-stock-fields");
     function updateInvoiceField() {
       const isEntry = movementForm.elements.type.value === "ulaz";
       invoiceField.hidden = !isEntry;
@@ -47,6 +54,8 @@
     initCrud({
       resource: "materials", title: "Materijal", sortable: true,
       deleteConfirmation: "Trajno obrisati materijal? Njegova zaliha i povijest kretanja također će se obrisati. Ova se radnja ne može poništiti.",
+      onNew() { initialStockFields.hidden = false; initialStockFields.disabled = false; },
+      onEdit() { initialStockFields.hidden = true; initialStockFields.disabled = true; },
       fields: [
         { name: "name", label: "Naziv", required: true }, { name: "code", label: "Šifra" },
         { name: "manufacturer", label: "Proizvođač" },
