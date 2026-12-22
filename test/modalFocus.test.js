@@ -20,6 +20,7 @@ test("application name updates the page title and brand without using a cached r
     },
   };
   context.window = context;
+  context.location = {};
   const source = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
   vm.runInNewContext(source, context);
   await new Promise(setImmediate);
@@ -27,6 +28,53 @@ test("application name updates the page title and brand without using a cached r
   assert.equal(brand.textContent, "eINSTALACIJE");
   assert.equal(document.title, "eINSTALACIJE");
   assert.equal(fetchOptions.cache, "no-store");
+});
+
+test("application name is applied to sidebar content loaded after the settings name", async () => {
+  const brands = [];
+  function fragmentHost() {
+    let markup = "";
+    return {
+      set innerHTML(value) {
+        markup = value;
+        const brand = { textContent: "Elektro Pec-Pec" };
+        brands.push(brand);
+      },
+      get innerHTML() { return markup; },
+    };
+  }
+  const sidebar = fragmentHost();
+  const navbar = fragmentHost();
+  const document = {
+    title: "",
+    body: { classList: { contains: () => false }, dataset: {} },
+    querySelector(selector) {
+      if (selector === "[data-sidebar]") return sidebar;
+      if (selector === "[data-navbar]") return navbar;
+      return null;
+    },
+    querySelectorAll(selector) {
+      if (selector === "[data-app-name]") return brands;
+      return [];
+    },
+    addEventListener() {},
+  };
+  const context = {
+    document,
+    fetch: async (url) => url === "/api/settings/app-name"
+      ? { ok: true, json: async () => ({ name: "eINSTALACIJE" }) }
+      : { ok: true, text: async () => '<span data-app-name>Elektro Pec-Pec</span>' },
+    ErpApi: { get: async () => ({ authenticated: false }) },
+    CustomEvent: class {},
+  };
+  context.window = context;
+  context.location = {};
+  const source = fs.readFileSync(require.resolve("../public/js/main.js"), "utf8");
+  vm.runInNewContext(source, context);
+  await new Promise(setImmediate);
+
+  assert.equal(brands.length, 2);
+  assert.ok(brands.every((brand) => brand.textContent === "eINSTALACIJE"));
 });
 
 test("shared page setup makes modals focusable without overriding an explicit tabindex", async () => {

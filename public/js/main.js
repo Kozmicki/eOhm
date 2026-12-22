@@ -75,6 +75,7 @@
     if (!host) return;
     const response = await fetch(url);
     host.innerHTML = await response.text();
+    applyAppName(window.erpAppName);
   }
 
   await loadFragment("[data-sidebar]", "/components/sidebar.html");
